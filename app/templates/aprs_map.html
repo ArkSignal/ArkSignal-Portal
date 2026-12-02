@@ -46,7 +46,7 @@
       if (LAB.mode !== "reading") { parts.push(esc(r.call)); plain.push(r.call); }
       if (LAB.mode !== "call" && val) { parts.push("<small>" + esc(val) + "</small>"); plain.push(val); }
       if (!parts.length) return;
-      LE.add({lat: r.lat, lon: r.lon, text: plain.join(" "), html: parts.join(" "), color: COL[r.kind] || "#8a9bb3", priority: isWx ? 0 : 1, onClick: function () { select(r.call, false); }});   // weather stations first, they carry a reading
+      LE.add({key: r.call, lat: r.lat, lon: r.lon, text: plain.join(" "), html: parts.join(" "), color: COL[r.kind] || "#8a9bb3", priority: isWx ? 0 : 1, onClick: function () { select(r.call, false); }});   // weather stations first, they carry a reading
     });
     LE.flush();
   }
@@ -72,7 +72,7 @@
       var m = L.circleMarker([r.lat, r.lon], {radius: rad, color: r.call === cardId ? "#fff" : COL[r.kind] || "#8a9bb3", weight: r.call === cardId ? 3 : 2, fillColor: COL[r.kind] || "#8a9bb3", fillOpacity: fresh ? .75 : .2}).addTo(group);
       m.bindTooltip("<b>" + esc(r.call) + "</b> · " + esc(KINDS[r.kind] || r.kind) + " · " + ago(r.last_heard), {className: "lv-tip"});
       m.on("click", function () { select(r.call, false); });
-      Colocate.track(map, "aprs", m, r.lat, r.lon);
+      Colocate.track(map, "aprs", m, r.lat, r.lon, r.call);
     });
     lastVis = vis; renderLabels(vis);
     renderList(vis); renderChips();

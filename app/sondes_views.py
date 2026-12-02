@@ -16,7 +16,7 @@ from .audit import audit
 from .cache import cached
 from .clientip import client_ip
 from .db import get_db
-from .settings import cfg, cfg_int
+from .settings import cfg, cfg_int, get_setting
 
 bp = Blueprint("sondes", __name__)
 from .privacy import PRIVACY   # the one list of location choices: Exact, Near, Close, General, Wide, Hidden
@@ -276,7 +276,7 @@ def api_map():
         out["range"] = [since.date().isoformat(), (until - timedelta(days=1)).date().isoformat()]
     if request.args.get("static", "1") != "0":
         out["stations"] = sd.map_stations()   # not cached: an owner's privacy choice must show at once
-        out["sites"] = cached(("sonde_map_sites",), lambda: sd.map_sites(), seconds=300)
+        out["sites"] = cached(("sonde_map_sites", get_setting("sonde_sites_stamp")), lambda: sd.map_sites(), seconds=300)
     resp = jsonify(out)
     resp.headers["Cache-Control"] = "public, max-age=5"
     return resp

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-27",
+  "updated": "2026-12-02",
   "items": [
     {
       "title": "Off-site copy to a NAS over HTTPS",
@@ -387,7 +387,7 @@
     },
     {
       "title": "Coverage Map",
-      "summary": "A map of what the network covers, with layers by type; repeaters, weather stations, radiosondes and mesh nodes join later.",
+      "summary": "A map of what the network covers, with layers by type: ADS-B, MLAT, weather stations, radiosondes, UAT, repeaters and mesh nodes.",
       "status": "done",
       "area": "Map"
     },

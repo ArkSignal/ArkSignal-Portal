@@ -214,7 +214,8 @@ def api_roads():
 def coverage():
     from . import maplayers
     return render_template("coverage.html", layers=maplayers.for_map(), label_scale=cfg("live_label_scale"), label_bg=cfg("live_label_bg"), wx_refresh=cfg_int("weather_refresh_minutes"), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"), coverage_days=cfg_int("coverage_days"),
-                           mlat_on=cfg("mlat_enabled") == "1", uat_on=cfg("uat_enabled") == "1", wx_on=cfg("wx_enabled") == "1", wx_live=cfg_int("wx_live_seconds"), sonde_on=cfg("sonde_enabled") == "1", sonde_live=cfg_int("sonde_live_seconds"))
+                           mlat_on=cfg("mlat_enabled") == "1", uat_on=cfg("uat_enabled") == "1", wx_on=cfg("wx_enabled") == "1", wx_live=cfg_int("wx_live_seconds"), sonde_on=cfg("sonde_enabled") == "1", sonde_live=cfg_int("sonde_live_seconds"),
+                           rep_on=cfg("repeater_enabled") == "1", mesh_on=cfg("mesh_enabled") == "1")
 
 
 @bp.route("/mlat/")

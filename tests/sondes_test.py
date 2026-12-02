@@ -244,7 +244,7 @@ check("the county counts include the receiving stations", all("sonde_stations" i
 
 # ---- the coverage map
 cv = anon.get(B + "/coverage").text
-check("the coverage map has the radiosonde receiving stations and the balloon flights as layers (and no longer lists radiosondes as coming later)", "Radiosonde receiving stations" in cv and "/api/sondes/stations.json" in cv and "Weather balloon flights, last 24 hours" in cv and 'COMING = ["Repeaters", "Mesh nodes"]' in cv)
+check("the coverage map has the radiosonde receiving stations and the balloon flights as layers (and no longer lists radiosondes as coming later)", "Radiosonde receiving stations" in cv and "/api/sondes/stations.json" in cv and "Weather balloon flights, last 24 hours" in cv and 'COMING' not in cv)
 stj = anon.get(B + "/api/sondes/stations.json").json()
 sj = {x["id"]: x for x in stj["stations"]}
 check("the stations come with how far each has heard a balloon, rounded like everywhere else, and no exact position", sj["KD5VCF-LR"]["reach_km"] and sj["KD5VCF-LR"]["reach_km"] > 5 and sj["KD5VCF-LR"]["lat"] == 34.7 and "CHASER-9" not in sj and not any(x in json.dumps(stj) for x in EXACT), sj.get("KD5VCF-LR"))

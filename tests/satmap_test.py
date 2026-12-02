@@ -55,7 +55,7 @@ try:
         check("the page says which place, hours and height it is for", "Passes over Little Rock" in J("return document.getElementById('lv').parentElement.innerText + document.body.innerText") and "next 48 hours" in J("return document.body.innerText"))
         J("document.querySelector('#lv-tbl tbody tr.it').click()"); time.sleep(1)
         check("choosing a pass shows when it rises, peaks and sets", all(x in J("return document.getElementById('c-body').innerText") for x in ("Rises", "Highest", "Sets")) and "Pass over Little Rock" in J("return document.getElementById('c-sub').textContent"))
-        rows = J("return Array.from(document.querySelectorAll('#lv-tbl tbody tr.it')).map(function(r){return r.cells[0].textContent})")
+        rows = J("return Array.from(document.querySelectorAll('#lv-tbl tbody tr.it')).map(function(r){return r.innerText})")
         check("the list is the passes in time order with their dates and times", len(rows) >= 2 and all(len(r) > 6 for r in rows), rows)
         d.get(B + "/radio/satellites/map?sat=90001&lat=34.7&lon=-92.3&q=Little+Rock&hours=1&min=80"); time.sleep(4)
         J("var b = document.getElementById('lv-filtbtn'); if (b && b.textContent.indexOf('Show') === 0) b.click()"); time.sleep(.5)

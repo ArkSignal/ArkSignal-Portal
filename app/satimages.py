@@ -482,3 +482,45 @@ def admin_image(iid, act):
     d.commit()
     audit("satimg.admin_" + act, target=i["name"], detail=f"#{iid}")
     return _admin_resp(True, {"hide": "The picture is hidden from the gallery.", "show": "The picture shows again.", "delete": "The picture is deleted."}[act])
+
+
+# ------------------------------------------------------------------ the gallery as data, for the API (api_radio.py)
+
+def api_gallery():
+    """Radio > Satellite Images as data: the public pictures members' receivers sent (newest first, filtered like the page by ?sat=, ?kind=, ?rx=, ?from=, ?to=, paged by ?page= and ?limit=), the animation loops among them, and the choices for each filter.
+    A picture's address is public (/sat/image/<id>); a loop's frames are at /sat/loop/<anchor>.json."""
+    _need()
+    d = get_db()
+    a = request.args
+    sat, kind = " ".join(a.get("sat", "").split())[:60], a.get("kind", "")
+    rx = int(a["rx"]) if a.get("rx", "").isdigit() else None
+    page = max(1, int(a["page"])) if a.get("page", "").isdigit() else 1
+    per = min(200, max(1, int(a["limit"]))) if a.get("limit", "").isdigit() else max(6, cfg_int("satimg_page"))
+    where, args = ["NOT i.hidden", "r.public", "r.enabled"], []
+    if sat:
+        where.append("i.satellite = %s"); args.append(sat)
+    if kind in KINDS:
+        where.append("r.kind = %s"); args.append(kind)
+    if rx:
+        where.append("r.id = %s"); args.append(rx)
+    for key, op in (("from", ">="), ("to", "<")):
+        t = a.get(key, "")
+        if re.match(r"^\d{4}-\d\d-\d\d$", t):
+            where.append(f"i.captured_at {op} %s::date" + (" + 1" if key == "to" else "")); args.append(t)
+    w = " AND ".join(where)
+    total = d.execute(f"SELECT COUNT(*) AS n FROM sat_images i JOIN sat_receivers r ON r.id = i.receiver_id WHERE {w}", args).fetchone()["n"]
+    rows = d.execute(f"SELECT i.id, i.satellite, i.product, i.captured_at, i.received_at, i.size, i.content_type, i.note, r.id AS rid, r.name AS rname, r.kind, r.place FROM sat_images i JOIN sat_receivers r ON r.id = i.receiver_id WHERE {w} "
+                     "ORDER BY i.captured_at DESC, i.id DESC LIMIT %s OFFSET %s", args + [per, (page - 1) * per]).fetchall()
+    norad = {}
+    for s in {x["satellite"] for x in rows if x["satellite"]}:
+        t = d.execute("SELECT norad FROM sat_tle WHERE upper(name) = upper(%s) LIMIT 1", (s,)).fetchone()
+        if t:
+            norad[s] = t["norad"]
+    sats = [x["satellite"] for x in d.execute("SELECT DISTINCT i.satellite FROM sat_images i JOIN sat_receivers r ON r.id = i.receiver_id WHERE NOT i.hidden AND r.public AND r.enabled AND i.satellite <> '' ORDER BY 1").fetchall()]
+    rxs = d.execute("SELECT DISTINCT r.id, r.name FROM sat_receivers r WHERE r.public AND r.enabled AND EXISTS (SELECT 1 FROM sat_images i WHERE i.receiver_id = r.id AND NOT i.hidden) ORDER BY r.name").fetchall()
+    return {"total": total, "page": page, "per_page": per, "images": [{"id": x["id"], "url": f"/sat/image/{x['id']}", "satellite": x["satellite"], "norad": norad.get(x["satellite"]), "product": x["product"], "captured": x["captured_at"].isoformat(),
+                                                                       "received": x["received_at"].isoformat() if x.get("received_at") else None, "size_bytes": x["size"], "content_type": x["content_type"], "note": x["note"],
+                                                                       "receiver": {"id": x["rid"], "name": x["rname"], "kind": x["kind"], "kind_label": KINDS.get(x["kind"], x["kind"]), "place": x["place"]}} for x in rows],
+            "loops": [{"anchor_image": l["anchor"], "frames_url": f"/sat/loop/{l['anchor']}.json", "count": l["count"], "first": l["first"].isoformat(), "last": l["last"].isoformat(), "satellite": l["satellite"], "product": l["product"],
+                       "receiver": l["receiver"], "receiver_id": l["rid"]} for l in loops_for_gallery(w, args)],
+            "filters": {"satellites": sats, "receivers": [{"id": x["id"], "name": x["name"]} for x in rxs], "kinds": KINDS}, "counts": counts()}

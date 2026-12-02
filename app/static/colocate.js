@@ -5,7 +5,7 @@
    Markers that are removed are forgotten by themselves; groups are worked out again when the map zooms or layers are added or removed. */
 (function () {
   "use strict";
-  var NEAR_M = 60, RADIUS_PX = 17, SPREAD_ZOOM = 12, OVERLAP_PX = 24, ORDER = ["adsb", "weather", "sonde"], SPREAD_SAME = {mesh: 1};   // kinds whose own markers also fan out when they share a spot (mesh nodes set up side by side)
+  var NEAR_M = 60, RADIUS_PX = 17, SPREAD_ZOOM = 12, OVERLAP_PX = 24, ORDER = ["adsb", "weather", "sonde"], SPREAD_SAME = {mesh: "nodes", aprs: "stations"};   // kinds whose own markers also fan out when they share a spot (mesh nodes set up side by side, APRS stations such as one call sign with several SSIDs), and what to call them
   function metres(a, b) {
     var dl = (b.lat - a.lat) * 111320, dn = (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180);
     return Math.sqrt(dl * dl + dn * dn);
@@ -45,7 +45,7 @@
         if (same && !(SPREAD_SAME[kinds[0]] && g.length >= 2)) return;
         if (same && zoom < SPREAD_ZOOM) {   // zoomed out, a crowd at one spot is one dot with a count (a ring of them would cover the map); zooming in or clicking the count spreads them out
           var bLat = g.reduce(function (t, e) { return t + e.lat; }, 0) / g.length, bLon = g.reduce(function (t, e) { return t + e.lon; }, 0) / g.length;
-          var badge = L.marker([bLat, bLon], {icon: L.divIcon({className: "", html: '<div style="min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#0b1422;color:#e8eef7;border:2px solid #e8eef7;font:700 11px/16px Inter,sans-serif;text-align:center;box-sizing:border-box;cursor:pointer" title="' + g.length + ' nodes at this spot: click to spread them out">' + g.length + "</div>", iconSize: [0, 0]}), zIndexOffset: 400, pane: "markerPane"});
+          var badge = L.marker([bLat, bLon], {icon: L.divIcon({className: "", html: '<div style="min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#0b1422;color:#e8eef7;border:2px solid #e8eef7;font:700 11px/16px Inter,sans-serif;text-align:center;box-sizing:border-box;cursor:pointer" title="' + g.length + ' ' + SPREAD_SAME[kinds[0]] + ' at this spot: click to spread them out">' + g.length + "</div>", iconSize: [0, 0]}), zIndexOffset: 400, pane: "markerPane"});
           badge.on("click", function () { map.setView([bLat, bLon], Math.max(SPREAD_ZOOM + 1, map.getZoom())); });
           badge.addTo(deco);
           return;

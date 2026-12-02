@@ -179,6 +179,8 @@ def create_app():
     app.register_blueprint(trauma_bp)
     from .repeaters_views import bp as repeaters_bp
     app.register_blueprint(repeaters_bp)
+    from .api_radio import bp as api_radio_bp
+    app.register_blueprint(api_radio_bp)
     from .aprs_views import bp as aprs_bp
     app.register_blueprint(aprs_bp)
     from .sondes_views import bp as sondes_bp

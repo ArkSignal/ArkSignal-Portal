@@ -31,7 +31,7 @@ def groups(tools):
     if cfg("rid_enabled") == "1":
         air += [H("Drones"), ("Drones", "/drones/"), ("Drone Map", "/drones/map"), ("My Remote ID Stations", "/my/drones")]
     air += [H("Mine"), ("My Feeders", "/my/")]   # the owner's own list of ADS-B feeders; the Weather group has the matching My Weather Stations
-    places = [("County Map", "/counties/"), ("Trauma Map", "/trauma/"), ("Airports", "/airports/"), ("Hospitals", "/hospitals/")]   # facilities and counties on the map; later repeaters, mesh nodes
+    places = [("County Map", "/counties/"), ("Trauma Map", "/trauma/"), ("Airports", "/airports/"), ("Hospitals", "/hospitals/")]   # facilities and counties on the map (repeaters and mesh nodes have their own maps and Coverage Map layers)
     net = [("Coverage Map", "/coverage")]
     net += [(t["name"], "/view/" + t["slug"]) for t in tools if t["slug"] in NETWORK_TOOLS]
     net.append(("Service Status", "/status"))

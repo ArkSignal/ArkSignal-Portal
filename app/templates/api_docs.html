@@ -3,7 +3,7 @@
 {% block title %}API{% endblock %}
 {% block content %}
 <h1><span>API</span> for Builders</h1>
-<div class="sub">The network's public data, for programs: aircraft, receiving stations, weather stations, radiosonde flights and repeaters, as JSON, with a key for each project and fair limits. It is free, for hobby, club, education and community projects.</div>
+<div class="sub">The network's public data, for programs: aircraft, receiving stations, weather stations, radiosonde flights, repeaters, APRS, satellites and mesh, as JSON, with a key for each project and fair limits. It is free, for hobby, club, education and community projects.</div>
 
 {% call sec('start', 'Getting Started', True) %}
   <ol class="plain" style="margin-top:0">
@@ -26,6 +26,17 @@ const data = await r.json();</pre>
   </table>
   <div class="help">A link here needs your key, so a browser asks for it (a program sends the header). <span class="mono">/api/v1/</span> lists them again, as JSON.</div>
 {% endcall %}
+
+{% if reference %}
+{% call sec('radio', 'APRS, Satellites and Mesh', True) %}
+  <p style="margin-top:0">These give every list, page and number the website shows for APRS, satellites and mesh. Lists take <span class="mono">limit</span> (default 500, at most 5000) and <span class="mono">offset</span> and say how many there are in all (<span class="mono">total</span>). Times are ISO 8601 in UTC; frequencies are in MHz.</p>
+  <table id="api-radio">
+    <tr><th>Address</th><th>Options</th><th>What It Returns</th></tr>
+    {% for k, path, params, about in reference %}<tr><td class="mono">{{ path }}</td><td class="mono dim">{{ params or "none" }}</td><td>{{ about }}</td></tr>{% endfor %}
+  </table>
+  <div class="help">What a member must sign in to see on the site (private feeds, claims, control of a node) is not in the API. Channel keys stay on the site.</div>
+{% endcall %}
+{% endif %}
 
 {% call sec('limits', 'Limits', True) %}
   <p style="margin-top:0">Each key may make <b>{{ per_min }} requests a minute</b> and <b>{{ '{:,}'.format(per_day) }} a day</b> (the day restarts at midnight UTC). Every answer says where you stand:</p>

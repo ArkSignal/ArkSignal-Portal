@@ -472,6 +472,12 @@ def trace_data(hex_, at=None):
         if at is not None:
             pick = max([i for i, b in enumerate(bounds) if b < len(pts) and pts[b][0] <= at] or [0])
         out = dict(meta, points=pts, leg=bounds[pick] if starts or at is not None else 0)
+        if meta.get("type") and current_app.config.get("HUB_URL"):   # the type description (H1T = helicopter...) and wake class pick the icon, as on the live feed: the Replay's files have no type at all
+            try:
+                info = _type_fields({"t": meta["type"]}, typedb.types(current_app.config["HUB_URL"], cfg_int("lookup_cache_hours")))
+                out.update({k: info[k] for k in ("td", "wtc") if k in info})
+            except Exception:
+                pass
         if at is not None:
             out["end"] = bounds[pick + 1] if pick + 1 < len(bounds) else len(pts)
         return out

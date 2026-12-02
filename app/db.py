@@ -433,6 +433,8 @@ MIGRATIONS = [
     "UPDATE settings SET value='members' WHERE key IN ('access_myflights','access_chat','access_messages','access_friends','access_matrix','access_bridges') AND value='everyone' AND NOT EXISTS (SELECT 1 FROM settings WHERE key='access_member_defaults_applied')",   # features that need a sign-in were saved as 'everyone' while that was the default for all of them: once, they become members only
     "INSERT INTO settings (key, value) VALUES ('access_member_defaults_applied', '1') ON CONFLICT (key) DO NOTHING",
     "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS website_approved BOOLEAN NOT NULL DEFAULT FALSE",
+    "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION",   # also added further down: the statement below needs them on a brand-new database
+    "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION",
     "UPDATE feeders SET website_approved = TRUE WHERE website_public AND lat BETWEEN 5 AND 84 AND lon BETWEEN -170 AND -50 AND NOT EXISTS (SELECT 1 FROM settings WHERE key='feeder_website_approved_once')",   # once: websites already shown by feeders inside North America stay shown
     "INSERT INTO settings (key, value) VALUES ('feeder_website_approved_once', '1') ON CONFLICT (key) DO NOTHING",
     "UPDATE settings SET value = value || ',61781,40908,43803,39444,59112,26931,60133,51850' WHERE key='satpass_tracked' AND NOT EXISTS (SELECT 1 FROM settings WHERE key='satpass_more_sats_added')",   # the satellites added later (AO-123, CAS-3H, JO-97, AO-73, SONATE-2, NO-44, GOES-19 and GOES-18): once, appended to a saved list so they show up
@@ -652,6 +654,7 @@ MIGRATIONS = [
     "speed DOUBLE PRECISION, course DOUBLE PRECISION, heading INTEGER, to_bow INTEGER, to_stern INTEGER, to_port INTEGER, to_starboard INTEGER, draught DOUBLE PRECISION, destination TEXT NOT NULL DEFAULT '', "
     "first_seen TIMESTAMPTZ NOT NULL DEFAULT now(), last_seen TIMESTAMPTZ NOT NULL DEFAULT now(), msgs BIGINT NOT NULL DEFAULT 0, station_id BIGINT REFERENCES ais_stations(id) ON DELETE SET NULL)",
     "CREATE INDEX IF NOT EXISTS ais_vessels_seen ON ais_vessels (last_seen DESC)",
+    "CREATE TABLE IF NOT EXISTS ais_parts (station_id INTEGER NOT NULL, chan TEXT NOT NULL, seq TEXT NOT NULL, num INTEGER NOT NULL, payload TEXT NOT NULL, fill INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL, at DOUBLE PRECISION NOT NULL, PRIMARY KEY (station_id, chan, seq, num))",
     "CREATE TABLE IF NOT EXISTS ais_positions (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, mmsi BIGINT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT now(), lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, speed DOUBLE PRECISION, course DOUBLE PRECISION)",
     "CREATE INDEX IF NOT EXISTS ais_positions_mmsi ON ais_positions (mmsi, ts DESC)",
     "CREATE TABLE IF NOT EXISTS ais_hidden (mmsi BIGINT PRIMARY KEY, reason TEXT NOT NULL DEFAULT '', hidden_by TEXT NOT NULL DEFAULT '', hidden_at TIMESTAMPTZ NOT NULL DEFAULT now())",

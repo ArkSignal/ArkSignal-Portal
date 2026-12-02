@@ -30,6 +30,9 @@ ENDPOINTS = [
     ("weather", "/api/v1/weather", "Weather stations", "The latest readings of members' weather stations."),
     ("sondes", "/api/v1/sondes", "Radiosonde flights", "Recent weather balloon flights with their tracks, status and where they were launched (data from SondeHub: keep the credit it comes with)."),
     ("repeaters", "/api/v1/repeaters", "Repeaters", "The amateur radio repeater directory (positions, frequencies, offsets, tones, modes)."),
+    ("aprs", "/api/v1/aprs/stations", "APRS", "APRS stations and their trails, APRS weather and the overview numbers: /api/v1/aprs/stations, /stations/<call>, /weather, /overview."),
+    ("satellites", "/api/v1/satellites", "Satellites", "The tracked satellites and their radios, passes over a place with sky tracks and tuning, live positions, and satellite pictures: /api/v1/satellites, /passes, /positions, /images."),
+    ("mesh", "/api/v1/mesh/nodes", "Mesh", "Mesh nodes, node pages and history, links, measured coverage, health, weather, planning and communities: /api/v1/mesh/overview, /nodes, /nodes/<id>, /nodes/<id>/history, /links, /coverage, /health, /weather, /planning, /communities."),
 ]
 SWITCHABLE = [e for e in ENDPOINTS if e[0] != "me"]   # an administrator can turn these off one by one (Admin > API Keys > Endpoints); a key's own page is always there
 
@@ -201,7 +204,9 @@ def docs():
         abort(404)
     on = [e for e in endpoint_states() if e["on"]]   # an endpoint an administrator switched off is not shown at all (Admin > API Keys > Endpoints still lists every one)
     data = [e["path"] for e in on if e["key"] != "me"]
-    return render_template("api_docs.html", endpoints=on, ex1=(data or ["/api/v1/me"])[0], ex2=(data[1:2] or data or ["/api/v1/me"])[0], member_keys=cfg("api_member_keys") == "1", per_min=cfg_int("api_rate_minute"), per_day=cfg_int("api_rate_day"), per_user=cfg_int("api_keys_per_user"))
+    from .api_radio import REFERENCE
+    ref = [r for r in REFERENCE if endpoint_on(r[0])]
+    return render_template("api_docs.html", reference=ref, endpoints=on, ex1=(data or ["/api/v1/me"])[0], ex2=(data[1:2] or data or ["/api/v1/me"])[0], member_keys=cfg("api_member_keys") == "1", per_min=cfg_int("api_rate_minute"), per_day=cfg_int("api_rate_day"), per_user=cfg_int("api_keys_per_user"))
 
 
 # ------------------------------------------------------------------ My Account > API Keys

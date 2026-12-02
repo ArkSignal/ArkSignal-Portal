@@ -91,7 +91,7 @@ adm.post(B + f"/admin/api-keys/{kid2}/revoke", data={"csrf_token": t}, headers=A
 check("and restore it", requests.get(B + "/api/v1/me", headers={"Authorization": "Bearer " + key2}).status_code == 200)
 # endpoints on and off
 H2 = {"Authorization": "Bearer " + key2}
-ep_all = {"csrf_token": t, "ep_aircraft": "1", "ep_feeders": "1", "ep_weather": "1", "ep_sondes": "1", "ep_repeaters": "1"}
+ep_all = {"csrf_token": t, "ep_aircraft": "1", "ep_feeders": "1", "ep_weather": "1", "ep_sondes": "1", "ep_repeaters": "1", "ep_aprs": "1", "ep_satellites": "1", "ep_mesh": "1"}
 check("the admin page has an Endpoints section with a switch for each endpoint", all(x in adm.get(B + "/admin/api-keys").text for x in ('name="ep_aircraft"', 'name="ep_weather"', 'name="ep_repeaters"', "Save Endpoints")))
 before = int(psql(f"select coalesce(sum(calls),0) from api_key_daily where key_id = {kid2}"))
 off = dict(ep_all); del off["ep_weather"]; del off["ep_sondes"]

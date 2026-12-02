@@ -45,15 +45,20 @@ r = requests.get(B + "/coverage")
 check("the coverage page is public and has the layer list", r.status_code == 200 and "ADS-B coverage" in r.text and 'id="lvmap"' in r.text and "Coverage Layers" in r.text)
 def setting(k, v): psql(f"INSERT INTO settings (key, value) VALUES ('{k}','{v}') ON CONFLICT (key) DO UPDATE SET value='{v}'")
 setting("public_cache_seconds", "0")
+was_ = {k: psql(f"SELECT value FROM settings WHERE key='{k}'") for k in ("repeater_enabled", "mesh_enabled")}
+setting("repeater_enabled", "1"); setting("mesh_enabled", "1")   # the repeater and mesh layers follow their own switches (put back below)
 setting("mlat_enabled", "1"); setting("uat_enabled", "1")
 on = requests.get(B + "/coverage").text
 setting("mlat_enabled", "0"); setting("uat_enabled", "0")
 off = requests.get(B + "/coverage").text
-check("coverage offers the MLAT and UAT layers only when they are switched on", on.count("enabled: true") == 5 and off.count("enabled: false") == 2, (on.count("enabled: true"), off.count("enabled: false")))   # MLAT and UAT, plus the layers of the weather stations, balloon receiving stations and balloon flights (on whenever those services are)
+for k_, v_ in was_.items():
+    psql(f"DELETE FROM settings WHERE key='{k_}'") if v_ == "" else setting(k_, v_)
+check("coverage offers the MLAT and UAT layers only when they are switched on", on.count("enabled: true") == 7 and off.count("enabled: false") == 2, (on.count("enabled: true"), off.count("enabled: false")))   # MLAT and UAT, plus the layers of the weather stations, balloon receiving stations and balloon flights (on whenever those services are)
 check("the Feeders page links to the coverage map", 'href="/coverage"' in requests.get(B + "/feeders/").text)
 cv = requests.get(B + "/api/coverage.json")
 check("the coverage data it draws from is available", cv.status_code == 200 and "stations" in cv.json())
 # Rebrand and About
+setting("site_tagline", "One network for what''s overhead, outdoors and on the air.")   # another suite may have saved the Settings page back with the apostrophe already escaped
 home = requests.get(B + "/").text
 check("the header shows the ArkSignal wordmark", '<a class="brand" href="/">Ark<span>Signal</span></a>' in home)
 check("the home page and the About page show the tagline", "One network for what&#39;s overhead, outdoors and on the air." in home and "overhead, outdoors and on the air" in requests.get(B + "/about").text)

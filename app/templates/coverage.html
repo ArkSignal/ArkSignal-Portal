@@ -110,9 +110,38 @@
         L.circleMarker([a.lat, a.lon], {radius: 4, color: "#4fb3ff", weight: 1, fillOpacity: .8}).bindPopup("<b>" + esc(a.flight || a.r || a.hex) + "</b><br>" + (a.alt != null && !a.gnd ? Number(a.alt).toLocaleString() + " ft" : "") + "<br><a href=\"/flight/" + encodeURIComponent(a.hex) + "\">Flight progress</a>").addTo(g); n++;
       });
       return n + " aircraft on UAT or ADS-R now";
+    }},
+    {id: "rep", label: "Repeaters", note: "Amateur radio repeaters in the directory with a known position. Green is active, gray is off the air or not checked. Click one for its page.", on: false, enabled: {{ 'true' if rep_on else 'false' }}, load: async function (g) { var A = this.area || {test: function () { return true; }};
+      var d = await (await fetch("/api/repeaters/map.json")).json(), n = 0, act = 0;
+      (d.repeaters || []).forEach(function (r) {
+        if (!A.test(r.lat, r.lon) || r.kind !== "repeater") return;
+        var on = r.status === "active", col = on ? "#3ee6a8" : "#8a9bb3";
+        L.circleMarker([r.lat, r.lon], {radius: 5, color: col, weight: 1.5, fillOpacity: on ? .7 : .25}).bindPopup("<b>" + esc(r.call || "Repeater") + "</b> " + (r.out / 1e6).toFixed(4) + " MHz" + (r.city ? "<br>" + esc(r.city) : "") + (r.modes && r.modes.length ? "<br>" + esc(r.modes.join(", ")) : "") + "<br><a href=\"/repeaters/" + r.id + "\">Repeater page</a>").addTo(g);
+        n++; if (on) act++;
+      });
+      return n + " repeater" + (n === 1 ? "" : "s") + ", " + act + " active";
+    }},
+    {id: "mesh", label: "Mesh nodes", note: "Meshtastic and MeshCore nodes heard in the last week that share a position, with an outline of how far each gateway was measured to hear (not a prediction). Click one for its page.", on: false, enabled: {{ 'true' if mesh_on else 'false' }}, load: async function (g) { var A = this.area || {test: function () { return true; }};
+      var res = await Promise.all([fetch("/api/mesh/nodes.json").then(function (r) { return r.json(); }), fetch("/api/mesh/coverage.json").then(function (r) { return r.json(); }).catch(function () { return {}; })]), d = res[0], cv = res[1], n = 0, gw = 0, far = 0;
+      (cv.gateways || []).forEach(function (s) {
+        if (s.lat == null || !A.test(s.lat, s.lon) || !s.sectors) return;
+        var pts = [], col = "hsl(" + hueOf(s.id) + ",70%,60%)", d2r = Math.PI / 180, la = s.lat * d2r, lo = s.lon * d2r;
+        s.sectors.forEach(function (km, i) {   // drawn like the Mesh Map's measured coverage: each ten-degree sector's farthest heard node
+          var b = (i * 10 + 5) * d2r, dd = Math.max(km, 0.3) / 6371;
+          var la2 = Math.asin(Math.sin(la) * Math.cos(dd) + Math.cos(la) * Math.sin(dd) * Math.cos(b));
+          pts.push([la2 / d2r, (lo + Math.atan2(Math.sin(b) * Math.sin(dd) * Math.cos(la), Math.cos(dd) - Math.sin(la) * Math.sin(la2))) / d2r]);
+        });
+        L.polygon(pts, {color: col, weight: 1.5, opacity: .85, fillColor: col, fillOpacity: .1, interactive: false}).addTo(g);
+        gw++; if ((s.reach_km || 0) > far) far = s.reach_km;
+      });
+      (d.nodes || []).forEach(function (m) {
+        if (m.lat == null || !A.test(m.lat, m.lon)) return;
+        L.circleMarker([m.lat, m.lon], {radius: 4, color: "#c58bff", weight: 1, fillOpacity: .75}).bindPopup("<b>" + esc(m.long_name || m.short_name || m.id) + "</b>" + (m.role_name ? "<br>" + esc(m.role_name) : "") + (m.hardware ? "<br>" + esc(m.hardware) : "") + "<br><a href=\"/mesh/" + encodeURIComponent(m.slug || m.id) + "\">Node page</a>").addTo(g);
+        n++;
+      });
+      return n + " mesh node" + (n === 1 ? "" : "s") + " with a position" + (gw ? ", " + gw + " gateway" + (gw === 1 ? "" : "s") + " measured; the longest reach is " + ArkUnits.text.dist(far) : "");
     }}
   ];
-  var COMING = ["Repeaters", "Mesh nodes"];
   var box = document.getElementById("layers"), state = {};
   LAYERS.filter(function (l) { return l.enabled !== false; }).forEach(function (l) {
     l.group = L.layerGroup([], (l.id === "sonde" || l.id === "balloons") ? {attribution: 'Radiosonde data: <a href="https://sondehub.org" target="_blank" rel="noopener">SondeHub</a> (CC BY-SA 2.0)'} : {}); state[l.id] = "";   // credits SondeHub in the map's credits while shown
@@ -130,7 +159,6 @@
     });
     if (l.on) { l.group.addTo(map); fill(); if (l.refresh) l.timer = setInterval(fill, l.refresh); }
   });
-  var soon = document.createElement("div"); soon.className = "dim"; soon.style.cssText = "font-size:.82rem;margin-top:8px"; soon.textContent = "Coming later: " + COMING.join(", ") + "."; box.appendChild(soon);
   function summary() {
     var keys = Object.keys(state).filter(function (k) { return state[k]; });
     document.getElementById("lv-count").textContent = keys.length ? keys.length + " layer" + (keys.length === 1 ? "" : "s") + " on" : "Pick a layer to see what it covers";

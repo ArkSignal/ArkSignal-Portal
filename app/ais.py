@@ -186,8 +186,19 @@ def push(token):
     if request.content_length and request.content_length > 2 * 1024 * 1024:
         return jsonify(error="too_large"), 413
     now = time.time()
-    asm = _asm.setdefault(st["id"], aisdecode.Assembler())
+    asm = aisdecode.Assembler()   # waiting first halves live in the database, since the next upload may land on the other worker
+    for r in d.execute("SELECT chan, seq, num, payload, fill, total, at FROM ais_parts WHERE station_id=%s", (st["id"],)).fetchall():
+        slot = asm.parts.setdefault((r["chan"], r["seq"]), {"at": r["at"], "n": r["total"], "p": {}, "fill": 0})
+        slot["p"][r["num"]] = r["payload"]
+        slot["fill"] = max(slot["fill"], r["fill"])
     msgs, lines = _messages(request.get_data(), request.content_type or "", asm, now)
+    d.execute("DELETE FROM ais_parts WHERE station_id=%s", (st["id"],))
+    for (chan, seq), slot in asm.parts.items():
+        if now - slot["at"] > asm.keep:
+            continue
+        for num, payload in slot["p"].items():
+            d.execute("INSERT INTO ais_parts (station_id, chan, seq, num, payload, fill, total, at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                      (st["id"], chan, seq, num, payload, slot["fill"], slot["n"], slot["at"]))
     n = _store(d, st["id"], msgs, now)
     d.execute("UPDATE ais_stations SET last_report=now(), msgs=msgs+%s WHERE id=%s", (len(msgs), st["id"]))
     _clean(d, now)

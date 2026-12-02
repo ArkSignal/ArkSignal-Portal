@@ -685,3 +685,95 @@ def page():
     tag_list = [t for t in TAGS if any(t[0] in m["tags"] for m in meta.values())]
     return render_template("satellites.html", meta=meta, tag_list=tag_list, rows=rows, up_now=up_now, fixed=fixed, els=els, picked=picked, lat=lat, lon=lon, label=label, others=others, hours=hours, min_el=min_el, now=now, info=INFO, radio=RADIO, compass=compass,
                            max_hours=cfg_int("satpass_max_hours"), groups=[(g, groups[g]) for g in order], narrowed=narrowed, status=st_all, status_on=cfg("satstatus_enabled") == "1", status_hours=max(6, cfg_int("satstatus_hours")))
+
+
+# ------------------------------------------------------------------ the same data as JSON, for the API (api_radio.py): the passes page, the satellite list and the map's positions
+
+GROUP_NAMES = (("Space Station", "Space station"), ("Weather Satellites", "Weather"), ("Amateur Radio Satellites", ""), ("Other Satellites", ""))
+
+
+def _group_of(norad):
+    k = (RADIO.get(norad) or {}).get("kind", "")
+    return "Space Station" if k.startswith("Space station") else "Weather Satellites" if k.startswith("Weather") else "Amateur Radio Satellites" if k else "Other Satellites"
+
+
+def _radio_json(r, st):
+    """One satellite's radios as the passes page lists them (frequencies in MHz), each with the newest operator report from AMSAT where there is one."""
+    radios = r.get("radios") or ([{"name": "", "up": r.get("up"), "down": r.get("down"), "mode": r.get("mode", ""), "tone": r.get("tone"), "lic": r.get("lic")}] if (r.get("up") or r.get("down")) else [])
+    out = []
+    for x in radios:
+        s = st.get(x.get("amsat")) if x.get("amsat") else None
+        out.append({"name": x.get("name", ""), "uplink_mhz": x.get("up"), "downlink_mhz": x.get("down"), "mode": x.get("mode", ""), "tone_hz": x.get("tone"), "license_needed": x.get("lic", r.get("lic")),
+                    "amsat_name": x.get("amsat"), "report": ({"label": s["label"], "level": s["level"], "when": s["when"], "text": s.get("text", "")} if s else None)})
+    return out
+
+
+def api_catalog():
+    """Every tracked satellite with what it is, how to work it, what it is used for, how recently operators heard it and how old its orbit data is."""
+    st = radio_status()
+    now = datetime.now(timezone.utc)
+    sats = []
+    for e in elements():
+        r = RADIO.get(e["norad"]) or {}
+        state, label = activity(e["norad"], st)
+        sats.append({"norad": e["norad"], "name": e["name"], "group": _group_of(e["norad"]), "kind": r.get("kind", ""), "map_kind": _kind(e["norad"]), "fixed_in_sky": bool(r.get("geo")), "tags": tags(e["norad"]),
+                     "activity": {"state": state, "label": label}, "notes": INFO.get(e["norad"], ""), "operating_note": r.get("op", ""), "works_when": {"sun": "sunlight only", "shadow": "earth's shadow only"}.get(r.get("light"), "any time"),
+                     "what_you_need": r.get("need", ""), "license_needed": r.get("lic"), "radios": _radio_json(r, st),
+                     "orbit_data": {"epoch": e["epoch"].isoformat() if e["epoch"] else None, "age_days": (now - e["epoch"]).days if e["epoch"] else None, "fetched": e["fetched"].isoformat() if e.get("fetched") else None, "source_group": e.get("group_name")},
+                     "pass_page": f"/radio/satellites?sat={e['norad']}"})
+    return {"satellites": sats, "groups": [g for g, _k in GROUP_NAMES if any(s["group"] == g for s in sats)], "tag_labels": dict(TAGS), "status_checked": cfg("satstatus_enabled") == "1",
+            "status_credit": "Operator reports: AMSAT status service (amsat.org)", "orbit_credit": "Orbit data: CelesTrak"}
+
+
+def _iso(t):
+    return t.isoformat() if t else None
+
+
+def api_passes():
+    """The Satellite Passes page as data: the passes over a place (typed place, ?lat= and ?lon=, or the site's map center) in the look-ahead, with the sky track, the light note, what to dial in and the Doppler shift; the satellites above the horizon now;
+    and the fixed satellites with where they stand in the sky. ?sat= (repeat or comma) narrows to some satellites."""
+    lat, lon, label, others = _place()
+    try:
+        hours = max(1, min(cfg_int("satpass_max_hours"), int(request.args.get("hours", cfg_int("satpass_hours")))))
+        min_el = max(0, min(80, int(request.args.get("min", cfg_int("satpass_min_elev")))))
+    except ValueError:
+        hours, min_el = cfg_int("satpass_hours"), cfg_int("satpass_min_elev")
+    els = elements()
+    want = {x for v in request.args.getlist("sat") for x in v.replace(" ", "").split(",") if x.isdigit()}
+    picked = want if want else {str(e["norad"]) for e in els}
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    obs = observer(lat, lon)
+    st_all = radio_status()
+    rows, up_now, fixed = [], [], []
+    for e in els:
+        if str(e["norad"]) not in picked:
+            continue
+        try:
+            sat = satrec(e["line1"], e["line2"])
+        except Exception:
+            continue
+        r = RADIO.get(e["norad"]) or {}
+        look_now = look(sat, obs, now)
+        if r.get("geo"):
+            if look_now is not None:
+                fixed.append({"norad": e["norad"], "name": e["name"], "azimuth": round(look_now[0], 1), "compass": compass(look_now[0]), "elevation": round(look_now[1], 1), "range_km": round(look_now[2]), "longitude": round(look_now[4], 2),
+                              "downlink_mhz": r.get("down"), "mode": r.get("mode", "")})
+            continue
+        if look_now is not None and look_now[1] > 0:
+            up_now.append({"norad": e["norad"], "name": e["name"], "azimuth": round(look_now[0], 1), "compass": compass(look_now[0]), "elevation": round(look_now[1], 1), "range_km": round(look_now[2])})
+        dn = r.get("down")
+        radios = r.get("radios") or [dict(name="", up=r.get("up"), down=dn)]
+        for p in passes(sat, obs, now, hours, min_el):
+            ln = light_note(sat, p, r.get("light"))
+            rows.append({"norad": e["norad"], "name": e["name"], "group": _group_of(e["norad"]), "rise": _iso(p["aos"]), "peak": _iso(p["tca"]), "set": _iso(p["los"]), "duration_seconds": p["duration"],
+                         "max_elevation": round(p["max_el"], 1), "rise_azimuth": round(p["az_aos"], 1), "rise_compass": compass(p["az_aos"]), "peak_azimuth": round(p["az_max"], 1), "set_azimuth": round(p["az_los"], 1), "set_compass": compass(p["az_los"]),
+                         "sky_track": [{"seconds": s, "azimuth": a, "elevation": el} for s, a, el in p["track"]],
+                         "downlink_mhz": dn, "mode": r.get("mode", ""), "other_downlinks_mhz": sorted({x["down"] for x in r.get("radios", []) if x["down"] and x["down"] != dn}),
+                         "doppler_at_rise_khz": round(doppler(sat, obs, p["aos"], dn), 2) if dn else None, "doppler_at_set_khz": round(doppler(sat, obs, p["los"], dn), 2) if dn else None,
+                         "tuning": [{"radio": t["name"], "steps": [{"seconds": s, "elevation": round(el, 1), "downlink_mhz": round(d, 5) if d else None, "uplink_mhz": round(u, 5) if u else None} for s, el, d, u in t["rows"]]}
+                                    for t in tuning(sat, obs, p, radios)],
+                         "light": ({"level": ln[0], "text": ln[1]} if ln else None), "operating_note": r.get("op", ""), "orbit_data_age_days": (now - e["epoch"]).days})
+    rows.sort(key=lambda x: x["rise"])
+    meta = {str(e["norad"]): {"tags": tags(e["norad"]), "activity": dict(zip(("state", "label"), activity(e["norad"], st_all)))} for e in els if str(e["norad"]) in picked}
+    return {"place": {"lat": lat, "lon": lon, "label": label, "other_matches": [{"label": o["label"], "lat": o["lat"], "lon": o["lon"]} for o in others]}, "generated": _iso(now), "hours": hours, "min_elevation": min_el,
+            "passes": rows, "above_horizon_now": up_now, "fixed_in_sky": fixed, "satellites": meta, "credit": "Orbit data: CelesTrak. Operator reports: AMSAT."}
