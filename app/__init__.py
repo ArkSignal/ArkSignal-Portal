@@ -179,6 +179,8 @@ def create_app():
     app.register_blueprint(trauma_bp)
     from .repeaters_views import bp as repeaters_bp
     app.register_blueprint(repeaters_bp)
+    from .guard import bp as guard_bp
+    app.register_blueprint(guard_bp)
     from .api_radio import bp as api_radio_bp
     app.register_blueprint(api_radio_bp)
     from .aprs_views import bp as aprs_bp
@@ -197,7 +199,7 @@ def create_app():
         conn = db.get_db()
         conn.execute("SELECT pg_advisory_lock(727001)")
         try:
-            db.init_db()
+            db.init_db_retrying()
             User.bootstrap_admin(os.environ.get("ADMIN_USERNAME", "admin"),
                                  os.environ.get("ADMIN_EMAIL", ""),
                                  os.environ.get("ADMIN_PASSWORD", ""))

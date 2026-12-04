@@ -81,6 +81,8 @@ check("ship types and kinds are named", ad.ship_type_name(31) == "Towing" and ad
 psql("DELETE FROM ais_stations"); psql("DELETE FROM ais_vessels"); psql("DELETE FROM ais_positions"); psql("DELETE FROM ais_hidden")
 for k in ("ais_enabled", "ais_area", "ais_hide_pleasure"):
     psql(f"DELETE FROM settings WHERE key = '{k}'")
+psql("DELETE FROM guard_stations")
+setting("ais_area", "29.5,-96.5,38.5,-86.5")   # a limited area, so the checks for what is outside it have something to refuse (the default is the whole world)
 adm = sess("marty", PW); me = sess("plain1", "plainpassword1"); other = sess("claimer1", "claimpassword1"); anon = requests.Session()
 
 g = anon.get(B + "/ais/")
@@ -182,4 +184,16 @@ setting("ais_enabled", "0")
 check("switched off, the pages and the upload address are gone", anon.get(B + "/ais/").status_code == 404 and requests.post(B + "/ais/push/" + newtok, data=pos_a(366666666, 34.9, -92.1)).status_code == 404 and not any(x["properties"] for x in anon.get(B + "/api/ais.geojson").json()["features"]))
 psql("DELETE FROM settings WHERE key = 'ais_enabled'")
 psql("DELETE FROM ais_stations"); psql("DELETE FROM ais_vessels"); psql("DELETE FROM ais_positions"); psql("DELETE FROM ais_hidden")
+def restart_step():
+    subprocess.run(["ssh", "-q", "nastemp", "echo $TEST_SUDO_PASSWORD | sudo -S -p '' /usr/local/bin/docker exec adsb-portal python -c 'from app import create_app; create_app()'"], capture_output=True, timeout=180)
+setting("ais_area", "29.5,-96.5,38.5,-86.5"); setting("rid_area", "1,1,2,2")
+psql("DELETE FROM settings WHERE key = 'feeder_areas_world_done'")
+restart_step()
+check("once, a saved copy of the old built-in area moves to the whole world (audited) and an area someone chose stays",
+      psql("select count(*) from settings where key = 'ais_area'") == "0" and psql("select value from settings where key = 'rid_area'") == "1,1,2,2"
+      and psql("select count(*) from audit_log where action = 'settings.worldwide' and target = 'ais_area'") != "0")
+setting("ais_area", "29.5,-96.5,38.5,-86.5")
+restart_step()
+check("after that one time, the same area saved again is kept", psql("select value from settings where key = 'ais_area'") == "29.5,-96.5,38.5,-86.5")
+psql("DELETE FROM settings WHERE key IN ('ais_area', 'rid_area')")
 print("ALL PASS" if ok_all else "SOME FAILED")

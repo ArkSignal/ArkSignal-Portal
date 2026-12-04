@@ -78,8 +78,8 @@ check("a public page does not carry the private nodes", "ZZ Map One" not in requ
 n3 = 0xD1000000 + t * 4 + 2
 for port, pl in ((4, ni("!%08x" % n3, "ZZ Public Hill")), (3, pos(35.6, -92.1))):
     requests.post(P + "/ingest", json={"envelope_b64": base64.b64encode(envelope(n3, port, pl, gw)).decode()}, timeout=20)
-time.sleep(2)
 pubset = lambda: {x["long_name"] for x in requests.get(B + "/api/mesh/nodes.json").json()["nodes"]}
+time.sleep(21)   # each web worker keeps the public node list for 20 seconds, and the check above just read it: after this every worker reads it afresh
 if "ZZ Public Hill" in pubset():
     ra = O1.get(B + "/api/mesh/private/nodes.json?community=pvm-one&public=1"); jn = {x["long_name"]: x for x in ra.json()["nodes"]}
     check("with Include public nodes the private map also has the public map's nodes, marked public, and keeps its own private ones", "ZZ Public Hill" in jn and jn["ZZ Public Hill"].get("public_only") is True and "ZZ Map One" in jn and not jn["ZZ Map One"].get("public_only") and "ZZ Map Two" not in jn, list(jn))

@@ -2,6 +2,13 @@ import os
 import re, requests, sys
 B=f"http://{os.environ.get('TEST_HOST', 'test-box.invalid')}:18430"
 PW=re.search(r"password: (\S+)", open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", *r"TEST_CREDENTIALS.md".split("\\"))).read()).group(1)
+# a reused connection the web server has just closed (a test that waits a couple of seconds between requests) is asked again; only reads are repeated, never a form post
+_ADAPTER_INIT = requests.adapters.HTTPAdapter.__init__
+def _adapter_init(self, *a, **k):
+    from urllib3.util.retry import Retry
+    k.setdefault("max_retries", Retry(total=2, redirect=False, status=0, other=0, respect_retry_after_header=False))   # an answer such as 429 is the test's to judge
+    _ADAPTER_INIT(self, *a, **k)
+requests.adapters.HTTPAdapter.__init__ = _adapter_init
 def sess(user, pw):
     s=requests.Session()
     t=re.search(r'name="csrf_token" value="([^"]+)"', s.get(B+"/my/login").text).group(1)

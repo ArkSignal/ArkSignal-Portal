@@ -1,0 +1,12 @@
+{% from "partials/_feedsec.html" import sec with context %}
+<div id="guard-admin">
+{% call sec('held', 'Stations Held or Watched (' ~ rows | length ~ ')', True, True) %}
+  {% if not on %}<p class="dim" style="margin-top:0">Feeder Protection is switched off.</p>{% endif %}
+  {% if rows %}<div style="overflow-x:auto"><table><tr><th>Station</th><th>Kind</th><th>Owner</th><th>State</th><th>Strikes</th><th>Reason</th><th></th></tr>
+    {% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.kind_label }}</td><td>{{ r.owner or '-' }}</td>
+      <td>{{ r.state | title }}{% if r.state == 'paused' %} until {{ r.paused_until.strftime('%b %d %H:%M') }} UTC{% endif %}</td><td>{{ r.strikes }}{% if r.pauses %} ({{ r.pauses }} pause{{ '' if r.pauses == 1 else 's' }}){% endif %}</td><td>{{ r.reason or '-' }}</td>
+      <td style="white-space:nowrap">{% for act, label in (('release', 'Release'), ('pause', 'Pause'), ('ban', 'Ban')) %}<form class="inline" method="post" action="/admin/feeder-protection/{{ r.kind }}/{{ r.station }}/{{ act }}" data-async data-async-target="#guard-admin" data-confirm="{{ label }} {{ r.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">{{ label }}</button></form> {% endfor %}</td></tr>
+    {% endfor %}</table></div>
+  {% else %}<p class="dim" style="margin:0">Nothing to look at: no station is paused, banned or has a strike.</p>{% endif %}
+{% endcall %}
+</div>

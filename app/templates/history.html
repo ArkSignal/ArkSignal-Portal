@@ -50,8 +50,8 @@ td.mk{width:34px}
     {% for f in rows %}
     <tr data-x data-hex="{{ f.hex }}" data-cs="{{ f.callsign or '' }}" data-lat="{{ f.start_lat if f.start_lat is not none else '' }}" data-lon="{{ f.start_lon if f.start_lon is not none else '' }}">
       <td class="mk" data-cs="{{ f.callsign or '' }}" data-mil="{{ 1 if f.mil else 0 }}"></td>
-      <td class="mono"><b>{% if f.callsign %}<a href="/history/?q={{ f.callsign | urlencode }}&amp;duration=8760" title="Every logged flight with this flight number">{{ f.callsign }}</a>{% else %}-{% endif %}</b></td>
-      <td>{% if f.reg %}<a href="/history/?q={{ f.reg | urlencode }}&amp;duration=8760" title="Every logged flight of this aircraft">{{ f.reg }}</a>{% endif %}</td>
+      <td class="mono"><b>{% if f.callsign %}<a href="/history/?q={{ f.callsign | urlencode }}&amp;duration=8760" rel="nofollow" title="Every logged flight with this flight number">{{ f.callsign }}</a>{% else %}-{% endif %}</b></td>
+      <td>{% if f.reg %}<a href="/history/?q={{ f.reg | urlencode }}&amp;duration=8760" rel="nofollow" title="Every logged flight of this aircraft">{{ f.reg }}</a>{% endif %}</td>
       <td class="x-airline"></td>
       <td>{{ f.type or '' }} <span class="dim x-model"></span></td>
       <td class="x-route"></td>
@@ -59,7 +59,7 @@ td.mk{width:34px}
       <td><time class="ts" datetime="{{ f.last_seen.isoformat() }}">{{ f.last_seen }}</time></td>
       <td>{{ (f.max_alt | u_ft) if f.max_alt is not none else '' }}</td>
       <td>{{ (f.max_gs | u_kt) if f.max_gs else '' }}</td>
-      <td><a class="btn small" style="margin:0" href="/flight/{{ f.hex }}?at={{ (f.first_seen.timestamp() + 1) | int }}">Flight Progress</a> <a class="btn small neutral" style="margin:0" href="/live?icao={{ f.hex }}&amp;only=1&amp;replay={{ (f.first_seen.timestamp() - 120) | int }}&amp;replaySpeed=20" rel="nofollow" title="Play this flight back on the live map">Replay</a></td>
+      <td><a class="btn small" style="margin:0" rel="nofollow" href="/flight/{{ f.hex }}?at={{ (f.first_seen.timestamp() + 1) | int }}">Flight Progress</a> <a class="btn small neutral" style="margin:0" href="/live?icao={{ f.hex }}&amp;only=1&amp;replay={{ (f.first_seen.timestamp() - 120) | int }}&amp;replaySpeed=20" rel="nofollow" title="Play this flight back on the live map">Replay</a></td>
     </tr>
     {% else %}
     <tr><td colspan="12" class="dim">No flights match that period{{ ' and search' if q }}. {% if not since %}Nothing has been recorded yet.{% endif %}</td></tr>

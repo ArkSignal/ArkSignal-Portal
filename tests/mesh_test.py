@@ -126,8 +126,11 @@ check("the service makes a publisher login in the broker", cr.get("ok"), cr)
 MCNAME = f"ZZ MC Hill {tagn}"
 priv = Ed25519PrivateKey.generate()
 raw, pubhex = mc_advert(priv, MCNAME, 2, 34.7465, -92.2896, hops=2)
-mc_send(mc_msg(raw))
-mcn = wait_for("/nodes/mc-" + pubhex)
+for _ in range(3):   # the service may be signing back in to the broker (the login just made changes its rules), and a packet sent then is not kept: an observer sends again
+    mc_send(mc_msg(raw))
+    mcn = wait_for("/nodes/mc-" + pubhex)
+    if mcn is not None:
+        break
 check("a MeshCore advert heard by an observer is stored (name, kind Repeater, position)", mcn is not None and mcn["node"]["network"] == "meshcore" and mcn["node"]["long_name"] == MCNAME and mcn["node"]["role_name"] == "Repeater" and abs(mcn["node"]["lat"] - 34.7465) < 1e-5 and abs(mcn["node"]["lon"] + 92.2896) < 1e-5, mcn)
 check("the observer that heard it, the signal and the hops are kept", mcn and any(h["gateway"] == "mc:" + "ab" * 32 and h["snr"] == 7 and h["rssi"] == -95 and h["hops"] == 2 and h["name"] == "ZZ Observer" for h in mcn["heard_by"]), mcn and mcn["heard_by"])
 priv2 = Ed25519PrivateKey.generate()

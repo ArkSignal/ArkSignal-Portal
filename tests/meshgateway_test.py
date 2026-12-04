@@ -39,6 +39,7 @@ def pos(lat, lon): return sfx(1, int(lat * 1e7)) + sfx(2, int(lon * 1e7)) + vi(3
 def regtok(s, path): return re.search(r'name="csrf_token" value="([^"]+)"', s.get(B + path).text).group(1)
 
 setting("mesh_enabled", "1"); setting("mesh_private_enabled", "1"); setting("mesh_communities_enabled", "1"); setting("mesh_gateway_silent_minutes", "180")
+requests.post(P + "/config", json={"private_enabled": "1"}, timeout=20)   # the service is told too: it may have been left off
 psql("DELETE FROM users WHERE username IN ('gwmember', 'gwteam', 'gwplain')")
 psql("DELETE FROM mesh_accounts WHERE label LIKE 'ZZ GW%'")
 mpsql("DELETE FROM nodes WHERE long_name LIKE 'GW %'"); mpsql("DELETE FROM pnodes WHERE long_name LIKE 'GW %'"); mpsql("DELETE FROM gw_status WHERE username LIKE 'gwmember-%'")
@@ -64,6 +65,7 @@ adm.post(B + "/admin/status/run", data={}, headers={"X-Requested-With": "XMLHttp
 check("Service Status has a line for it", "Public Meshtastic Server" in " | ".join(x["name"] for x in requests.get(B + "/api/status.json").json()["services"]))
 
 # ---- a member's login, then a gateway that uses it
+psql(f"SELECT setval(pg_get_serial_sequence('mesh_accounts', 'id'), {int(time.time()) - 1700000000})")   # login names carry the number: one the service has never seen
 tm = regtok(MEM, "/my/mesh")
 MEM.post(B + "/my/mesh/add", data={"csrf_token": tm, "label": "ZZ GW Hill", "nodes": ""}, allow_redirects=True)
 aid = psql("SELECT id FROM mesh_accounts WHERE label='ZZ GW Hill'")

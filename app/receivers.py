@@ -13,6 +13,7 @@ import threading
 import time
 from urllib.parse import urlparse
 
+from . import guard
 from .settings import cfg, cfg_int
 
 _lock = threading.Lock()
@@ -224,13 +225,19 @@ def sample_ranges(locations, aircraft, now=None, window=5, max_nm=450):
     return n
 
 
+def heard_with_position(now, keep):
+    """receiver key -> the aircraft it delivered a position for lately."""
+    with _lock:
+        return {rid: {a for a, t in d.items() if now - t <= keep} for rid, d in _seen_pos.items()}
+
+
 def start_range_sampler(app):
     import psycopg
     from . import rangestats
 
     def loop():
         time.sleep(20)
-        locations, loc_at, flushed_at, pruned_at = {}, 0.0, time.time(), 0.0
+        locations, loc_at, flushed_at, pruned_at, guarded_at = {}, 0.0, time.time(), 0.0, time.time()
         while True:
             try:
                 from .live import hub_aircraft
@@ -246,6 +253,15 @@ def start_range_sampler(app):
                         aircraft = {a["hex"]: (a["lat"], a["lon"], a.get("alt")) for a in data["aircraft"]
                                     if a.get("lat") is not None and (a.get("seen_pos") is None or a["seen_pos"] < 10)}
                         sample_ranges(locations, aircraft, now, cfg_int("range_position_seconds"), cfg_int("range_max_nm"))
+                    if now - guarded_at >= 60:      # Feeder Protection: one worker looks at what each ADS-B station sent
+                        guarded_at = now
+                        with psycopg.connect(app.config["DATABASE_URL"], autocommit=True) as lock_conn:
+                            if lock_conn.execute("SELECT pg_try_advisory_lock(727041)").fetchone()[0]:
+                                try:
+                                    where = {a["hex"]: (a["lat"], a["lon"]) for a in (data or {}).get("aircraft", []) if a.get("lat") is not None}
+                                    guard.check_adsb(heard_with_position(now, 30) if available() else {}, where)
+                                finally:
+                                    lock_conn.execute("SELECT pg_advisory_unlock(727041)")
                     if now - flushed_at >= 60:
                         flushed_at = now
                         samples = rangestats.take_samples()      # every worker measures; only one writes

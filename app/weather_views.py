@@ -50,6 +50,10 @@ def _ingest(token, read):
     gap = cfg_int("wx_push_min_seconds")
     if gap and row["last_report"] and (datetime.now(timezone.utc) - row["last_report"]).total_seconds() < gap:
         return "slow down", 429
+    from . import guard
+    held = guard.gate("weather", row["id"])
+    if held:
+        return held
     reading = read()
     if reading is None:
         return "no usable readings", 400

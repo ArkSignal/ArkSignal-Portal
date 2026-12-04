@@ -380,7 +380,12 @@ def push(token):
                 pass
     if not items:
         return jsonify({"ok": False, "error": "no frames"}), 400
+    from . import guard
+    held = guard.gate("sondes", row["id"], len(items))
+    if held:
+        return held
     n, bad = sd.push_frames(row, items)
+    guard.check_batch("sondes", row["id"], len(items), bad, "uploads that are not radiosonde frames")
     return jsonify({"ok": True, "accepted": n, "ignored": bad})
 
 

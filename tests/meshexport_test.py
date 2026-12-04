@@ -107,7 +107,7 @@ PK = {  # name: (login, topic, packet)
     "P5": ("zx-p1", "mshp/zzx1/2/e/LongFast/!feedbee1", envelope(N["5"], 4, nodeinfo(N["5"], "ZZ Exp Five"), bitfield=1)),
     "P6": ("zx-member", "msh/US/AR/2/e/LongFast/!feedbee1", envelope(N["6"], 4, b"", encrypted=True)),
 }
-def run(packets, listen=14):
+def run(packets, listen=40):   # publishing six packets through docker takes well over ten seconds on a loaded box
     lines = ["set -e"]
     lines.append(f"{DK} run --rm --network mesh_test eclipse-mosquitto:2 mosquitto_sub -h {TARGET} -t 'zzx/#' -F '%t %x' -W {listen} > /tmp/zzx_out.txt 2>/dev/null &")
     lines.append("sleep 4")
@@ -142,11 +142,11 @@ check("topics are prefix, community, then 2/e/channel/gateway (no community: str
 
 # hidden nodes, the site switch, a connector switched off
 requests.post(P + "/hide", json={"id": "!%08x" % N["7"]})
-got = run([("zx-member", "msh/US/AR/2/e/LongFast/!feedbee1", envelope(N["7"], 4, nodeinfo(N["7"], "ZZ Exp Seven")))], listen=9)
+got = run([("zx-member", "msh/US/AR/2/e/LongFast/!feedbee1", envelope(N["7"], 4, nodeinfo(N["7"], "ZZ Exp Seven")))], listen=25)
 check("a hidden node is never sent", not any(got.get(k) for k in "abcdefgh"), {k: len(v) for k, v in got.items()})
 requests.post(P + "/unhide", json={"id": "!%08x" % N["7"]})
 requests.post(P + "/exports/set", json={"enabled": "0"})
-got = run([PK["P1"]], listen=9)
+got = run([PK["P1"]], listen=25)
 check("with the site switch off nothing is sent", not got, {k: len(v) for k, v in got.items()})
 requests.post(P + "/exports/set", json={"enabled": "1"})
 

@@ -54,6 +54,8 @@ for t in ("rid_stations", "rid_drones", "rid_positions", "rid_hidden"):
     psql(f"DELETE FROM {t}" if t != "rid_stations" else "DELETE FROM rid_stations")
 for k in ("rid_enabled", "rid_area", "rid_store_operator"):
     psql(f"DELETE FROM settings WHERE key = '{k}'")
+psql("DELETE FROM guard_stations")
+setting("rid_area", "32.5,-95.5,37.5,-88.5")   # a limited area, so the checks for what is outside it have something to refuse (the default is the whole world)
 adm = sess("marty", PW); me = sess("plain1", "plainpassword1"); other = sess("claimer1", "claimpassword1"); anon = requests.Session()
 
 g = anon.get(B + "/drones/")

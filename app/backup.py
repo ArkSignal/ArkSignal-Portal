@@ -136,10 +136,14 @@ def create_backup(database_url, kind="manual"):
     """Write a backup and return (filename, manifest). Raises on failure."""
     if kind not in KINDS:
         raise ValueError("Unknown backup kind.")
-    now = datetime.now(timezone.utc)
-    name = f"portal-backup-{now:%Y%m%d-%H%M%S}-{kind}.tar.gz"
-    final = os.path.join(backup_dir(), name)
-    partial = final + ".partial"
+    while True:   # the name carries the time to the second: a backup already there (or being written) keeps it, and this one takes the next second
+        now = datetime.now(timezone.utc)
+        name = f"portal-backup-{now:%Y%m%d-%H%M%S}-{kind}.tar.gz"
+        final = os.path.join(backup_dir(), name)
+        partial = final + ".partial"
+        if not (os.path.exists(final) or os.path.exists(partial)):
+            break
+        time.sleep(0.2)
     counts = {}
     with psycopg.connect(database_url) as conn, tempfile.TemporaryDirectory() as tmp:
         conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ

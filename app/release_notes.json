@@ -1,5 +1,25 @@
 [
  {
+  "version": "1.9.14",
+  "released": "2026-12-04",
+  "title": "Feeder Protection, worldwide ships and drones, crawler controls, and two fixes",
+  "added": [
+   "Crawler controls for Flight History (Admin > Settings > Public Pages): robots.txt now turns AI training crawlers away from the whole site and keeps every crawler off history searches, sorted lists, later pages and downloads. Search engines still list the public pages, and AI services fetching a page because a person asked are not blocked. A listed crawler that searches the history anyway is refused, and a visitor who is not signed in can open only so many history searches a minute. Each part, and the list of crawler names, is a setting",
+   "Feeder Protection (Admin > Feeder Protection): rate limits on every upload address, checks for data that cannot be true (ships and drones jumping impossibly far, ADS-B aircraft farther than radio reaches, far too many messages, with a lower ceiling for unclaimed stations), and an automatic pause, then ban, for a station that keeps sending it. Administrators can release, pause or ban; every limit is a setting. A paused or banned ADS-B station leaves the public pages; its hub connection is not cut"
+  ],
+  "improved": [
+   "Flight History search results, sorted lists and later pages are marked so search engines do not list them or follow their links; the plain Flight History page is still listed",
+   "River Traffic and Drones now keep what stations anywhere in the world send. A site still holding the old built-in area is moved to the whole world once, with an audit entry; an area you chose yourself stays"
+  ],
+  "fixed": [
+   "Two backups made within the same second no longer share one file name, where the second replaced the first (or the clean-up of one removed the other)",
+   "The portal no longer fails to start when its start-up database work collides with a web worker that is already writing (a database deadlock): start-up tries again"
+  ],
+  "security": [
+   "Guessing AIS and drone upload addresses is throttled like the other upload addresses"
+  ]
+ },
+ {
   "version": "1.9.13",
   "released": "2026-12-02",
   "title": "API for APRS, satellites and mesh, Coverage Map repeaters and mesh, and a new-install fix",

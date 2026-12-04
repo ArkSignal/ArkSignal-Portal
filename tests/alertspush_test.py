@@ -40,6 +40,14 @@ def tick(arg=""):
     out = ssh(f"exec -w /app -e PYTHONPATH=/app adsb-portal python /tmp/alertspush_tick.py {arg} 2>&1")
     line = [l for l in out.splitlines() if l.startswith("{")]
     return json.loads(line[-1]) if line else {"error": out[-300:]}
+def sendpass(done):
+    """A notification pass. The test portal's own background sender runs too and may take the waiting notices first, so the outcome is judged, not which of the two sent them."""
+    for _ in range(10):
+        r = tick("send")
+        if done(r):
+            break
+        time.sleep(2)
+    return r
 def newdevice():
     priv = ec.generate_private_key(ec.SECP256R1())
     pub = priv.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
@@ -54,6 +62,7 @@ setting("push_endpoint_hosts", "fcm.googleapis.com,127.0.0.1")
 setting("alert_push_combine_minutes", "0")
 setting("alert_push_per_hour", "20")
 psql("DELETE FROM users WHERE username LIKE 'pushal%'")
+# the rules match only the made-up aircraft: the test portal's own alert loop also watches live traffic, and a real military or emergency aircraft would add events
 S = {}
 for n in ("pushala", "pushalb", "pushalc"):
     reg = requests.Session()
@@ -72,17 +81,17 @@ for n, ep in (("pushala", "/push/a"), ("pushalc", "/push/c/gone")):
 page = S["pushala"].get(B + "/my/alerts").text
 check("the alert form has the Also Notify box", "Also notify my phone or computer" in page and 'name="notify_push"' in page)
 for n in S:
-    ok, m, html = act(S[n], "/my/alerts/save", "/my/alerts", kind="military", value="", name="R-push", area_lat="", area_lon="", area_radius_nm="", alt_min_ft="", alt_max_ft="", cooldown_minutes="30", notify_push="1")
+    ok, m, html = act(S[n], "/my/alerts/save", "/my/alerts", kind="callsign_prefix", value="PUSH1", name="R-push", area_lat="", area_lon="", area_radius_nm="", alt_min_ft="", alt_max_ft="", cooldown_minutes="30", notify_push="1")
     check(f"{n}: a rule with the box ticked is saved", ok, m)
     if n == "pushala":
         check("it shows a phone tag in the list", '<span class="tag">phone</span>' in html)
-ok, m, html = act(S["pushala"], "/my/alerts/save", "/my/alerts", kind="emergency", value="", name="R-quiet", area_lat="", area_lon="", area_radius_nm="", alt_min_ft="", alt_max_ft="", cooldown_minutes="30")
+ok, m, html = act(S["pushala"], "/my/alerts/save", "/my/alerts", kind="callsign_prefix", value="QUIET9", name="R-quiet", area_lat="", area_lon="", area_radius_nm="", alt_min_ft="", alt_max_ft="", cooldown_minutes="30")
 check("a rule without the box is saved", ok, m)
 
 r1 = tick()
 check("one pass makes an event for each member's rule", r1.get("events", 0) >= 3 and r1["states"] == ["pending", "pending", "pending"], r1)
-r2 = tick("send")
-check("the notification pass sends one (the member with no device and the gone device do not count as sent)", r2.get("sent") == 1, r2)
+r2 = sendpass(lambda r: r.get("states") == ["sent", "failed", "failed"] and len(r.get("pushes", [])) == 2)
+check("the notification pass sends one (the member with no device and the gone device do not count as sent)", sum(p["ok"] for p in r2.get("pushes", [])) == 1, r2)
 check("event states follow: sent, failed (no device), failed (gone)", r2["states"] == ["sent", "failed", "failed"], r2)
 log = pushlog()
 paths = sorted(e["path"] for e in log)
@@ -100,8 +109,8 @@ r3 = tick()
 r4 = tick("send")
 check("over the hourly limit the match waits", r3["events"] >= 1 and r4["sent"] == 0 and "pending" in r4["states"], (r3, r4))
 setting("alert_push_per_hour", "20")
-r5 = tick("send")
-check("when the limit allows, the waiting match goes out", r5["sent"] == 1 and len([e for e in pushlog() if e["path"] == "/push/a"]) == 2, r5)
+r5 = sendpass(lambda r: len([e for e in pushlog() if e["path"] == "/push/a"]) >= 2)
+check("when the limit allows, the waiting match goes out", len([e for e in pushlog() if e["path"] == "/push/a"]) == 2, r5)
 setting("push_enabled", "0")
 psql("DELETE FROM alert_state")
 tick(); r6 = tick("send")

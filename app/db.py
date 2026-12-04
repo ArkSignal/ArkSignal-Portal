@@ -1,3 +1,5 @@
+import time
+
 import psycopg
 from flask import current_app, g
 from psycopg.rows import dict_row
@@ -645,6 +647,7 @@ MIGRATIONS = [
     "speed DOUBLE PRECISION, heading DOUBLE PRECISION, vspeed DOUBLE PRECISION, op_id TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', op_lat DOUBLE PRECISION, op_lon DOUBLE PRECISION, "
     "first_seen TIMESTAMPTZ NOT NULL DEFAULT now(), last_seen TIMESTAMPTZ NOT NULL DEFAULT now(), msgs BIGINT NOT NULL DEFAULT 0, station_id BIGINT REFERENCES rid_stations(id) ON DELETE SET NULL)",
     "CREATE INDEX IF NOT EXISTS rid_drones_seen ON rid_drones (last_seen DESC)",
+    "ALTER TABLE rid_drones ADD COLUMN IF NOT EXISTS pos_at DOUBLE PRECISION",
     "CREATE TABLE IF NOT EXISTS rid_positions (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, drone_id TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT now(), lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, alt DOUBLE PRECISION, speed DOUBLE PRECISION)",
     "CREATE INDEX IF NOT EXISTS rid_positions_drone ON rid_positions (drone_id, ts DESC)",
     "CREATE TABLE IF NOT EXISTS rid_hidden (drone_id TEXT PRIMARY KEY, reason TEXT NOT NULL DEFAULT '', hidden_by TEXT NOT NULL DEFAULT '', hidden_at TIMESTAMPTZ NOT NULL DEFAULT now())",
@@ -657,6 +660,8 @@ MIGRATIONS = [
     "CREATE TABLE IF NOT EXISTS ais_parts (station_id INTEGER NOT NULL, chan TEXT NOT NULL, seq TEXT NOT NULL, num INTEGER NOT NULL, payload TEXT NOT NULL, fill INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL, at DOUBLE PRECISION NOT NULL, PRIMARY KEY (station_id, chan, seq, num))",
     "CREATE TABLE IF NOT EXISTS ais_positions (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, mmsi BIGINT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT now(), lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, speed DOUBLE PRECISION, course DOUBLE PRECISION)",
     "CREATE INDEX IF NOT EXISTS ais_positions_mmsi ON ais_positions (mmsi, ts DESC)",
+    "CREATE TABLE IF NOT EXISTS guard_stations (kind TEXT NOT NULL, station TEXT NOT NULL, minute BIGINT NOT NULL DEFAULT 0, reqs INTEGER NOT NULL DEFAULT 0, items INTEGER NOT NULL DEFAULT 0, strikes INTEGER NOT NULL DEFAULT 0, strike_start DOUBLE PRECISION NOT NULL DEFAULT 0, strike_at DOUBLE PRECISION NOT NULL DEFAULT 0, pauses INTEGER NOT NULL DEFAULT 0, paused_until TIMESTAMPTZ, banned BOOLEAN NOT NULL DEFAULT FALSE, hid_feeder BOOLEAN NOT NULL DEFAULT FALSE, reason TEXT NOT NULL DEFAULT '', PRIMARY KEY (kind, station))",
+    "ALTER TABLE ais_vessels ADD COLUMN IF NOT EXISTS pos_at DOUBLE PRECISION",
     "CREATE TABLE IF NOT EXISTS ais_hidden (mmsi BIGINT PRIMARY KEY, reason TEXT NOT NULL DEFAULT '', hidden_by TEXT NOT NULL DEFAULT '', hidden_at TIMESTAMPTZ NOT NULL DEFAULT now())",
     "CREATE TABLE IF NOT EXISTS google_links (sub TEXT PRIMARY KEY, user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE, email TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', "
     "linked_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_login TIMESTAMPTZ, created_by_signup BOOLEAN NOT NULL DEFAULT FALSE)",
@@ -826,6 +831,19 @@ def close_db(_exc=None):
         d.close()
 
 
+def init_db_retrying(attempts=5):
+    """init_db, tried again when the database stops it to break a deadlock: the other web worker may already be running and writing while this one starts."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return init_db()
+        except psycopg.errors.DeadlockDetected:
+            get_db().rollback()
+            if attempt == attempts:
+                raise
+            current_app.logger.warning("start-up database work met a deadlock; trying again (%s of %s)", attempt + 1, attempts)
+            time.sleep(attempt)
+
+
 def init_db():
     d = get_db()
     d.execute(SCHEMA)
@@ -845,6 +863,12 @@ def init_db():
                 d.execute("DELETE FROM settings WHERE key=%s", (key,))
                 d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.rebrand', %s, 'old built-in text replaced by the new default')", (key,))
         d.execute("INSERT INTO settings (key, value) VALUES ('rebrand_arksignal_done', '1')")
+    # Feeders anywhere may feed (Feeder Protection), once: AIS and drone areas saved with the old built-in limit move to the new worldwide default. An area someone chose stays.
+    if not d.execute("SELECT 1 FROM settings WHERE key='feeder_areas_world_done'").fetchone():
+        for key, old in (("ais_area", "29.5,-96.5,38.5,-86.5"), ("rid_area", "32.5,-95.5,37.5,-88.5")):
+            if d.execute("DELETE FROM settings WHERE key=%s AND value=%s RETURNING key", (key, old)).fetchone():
+                d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.worldwide', %s, %s)", (key, f"{old} -> default (whole world)"))
+        d.execute("INSERT INTO settings (key, value) VALUES ('feeder_areas_world_done', '1')")
     # Built-in roles: User (auto-assigned at registration, no permissions) and
     # Admin (Super Admin). Neither can be deleted.
     d.execute("INSERT INTO roles (name, description, is_builtin) "

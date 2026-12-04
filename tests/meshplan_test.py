@@ -49,7 +49,7 @@ def node(i, name, lat, lon, role=0, gateways=(("!feedbeef", None),)):
     return "%08x" % nid
 mpsql("DELETE FROM nodes WHERE node_id >= 3221225472 AND node_id < 3238002688 AND long_name LIKE 'PlanTest%'")
 mpsql("DELETE FROM heard WHERE node_id NOT IN (SELECT node_id FROM nodes)")
-CA = [node(1 + i, f"PlanTest A{i}", 32.20 + i * 0.01, -95.30 + i * 0.005) for i in range(4)]       # a cluster nobody serves
+CA = [node(1 + i, f"PlanTest A{i}", 32.20 + i * 0.01, -95.30 + i * 0.005) for i in range(9)]       # a cluster nobody serves (nine, so it ranks high among whatever poorly served nodes other suites left behind)
 CB = [node(10 + i, f"PlanTest B{i}", 36.90 + i * 0.002, -89.00) for i in range(3)]                 # a cluster with a router beside it
 node(20, "PlanTest B Router", 36.905, -89.001, role=2)
 Cn = node(30, "PlanTest C Good", 35.00, -92.00, gateways=(("!feedbeef", 9.0), ("!feedbee0", 8.0)))   # two gateways, strong
@@ -64,14 +64,15 @@ check("the cluster with a router beside it gets none", not any(near(s, 36.90, -8
 check("a node two gateways hear strongly is not counted", not any(n["slug"] == Cn for s in sug for n in s["nodes"]))
 check("a node two gateways hear only weakly is", any(n["slug"] == Dn for s in sug for n in s["nodes"]), [s["nodes"] for s in sug][:3])
 check("the answer says how many nodes it looked at and how many are poorly served", r["active"] >= 9 and r["poor"] >= 5 and r["serving"] >= 1 and r["radius_km"] == 15, r)
-small = requests.get(P + "/plan?radius=2&snr=-5&results=30&sep=3", timeout=60).json()["suggestions"]
+small = requests.get(P + "/plan?radius=2&snr=-5&results=200&sep=3", timeout=60).json()["suggestions"]
 check("a smaller reach helps fewer nodes per place", [s for s in small if near(s, 32.21, -95.29)] and max(s["helps"] for s in small if near(s, 32.21, -95.29)) < a[0]["helps"])
 
 setting("mesh_enabled", "1")
 setting("mesh_plan_results", "30")   # the page shows the best places first: other suites leave poorly served nodes around, so ask for enough to see ours
+# a live node near the made-up cluster may be the place suggested for it, so the page is judged by the cluster's own nodes, not by an exact latitude
 anon = requests.Session()
 pg = anon.get(B + "/mesh/planning")
-check("the page lists the suggestion with its place and a map link, and explains that it is a guess", pg.status_code == 200 and "32.2" in pg.text and "PlanTest A" in pg.text and "/mesh/map?lat=" in pg.text and "guess" in pg.text, pg.status_code)
+check("the page lists the suggestion with its place and a map link, and explains that it is a guess", pg.status_code == 200 and "/mesh/map?lat=32." in pg.text and any("/mesh/" + s in pg.text for s in CA) and "PlanTest A" in pg.text and "guess" in pg.text, pg.status_code)
 check("the page counts the poorly served nodes", "Poorly served nodes" in pg.text)
 check("the menu has Router Planning", 'href="/mesh/planning"' in anon.get(B + "/mesh/").text)
 adm = sess("marty", PW)

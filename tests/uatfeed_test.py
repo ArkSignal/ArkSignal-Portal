@@ -101,12 +101,22 @@ check("the UAT panels follow the dashboard's time range (no fixed hour)", all("$
 check("the UAT Traffic panel is the hub map filtered to UAT (not the SkyAware978 page a local radio has), and setup.sh fills in its address", "http://feeder_url/uat-map" in uf and "feeder_url/uat-map" in open("../deploy/grafana/setup.sh", encoding="utf-8").read() and "filterSources=uat" in open("../deploy/grafana/setup.sh", encoding="utf-8").read())
 check("UAT Traffic is an ordinary text panel (a library panel is drawn from Grafana's stored copy and kept the old placeholder address) and no old address is left", all("libraryPanel" not in x for x in dj["panels"] if x.get("title") == "UAT Traffic") and "feeder_url:30980" not in uf)
 check("Prometheus scrapes the portal as the job the UAT panels read (dump978)", 'job_name: "dump978"' in open("../deploy/grafana/prometheus.yml", encoding="utf-8").read() and "/metrics/dump978" in open("../deploy/grafana/prometheus.yml", encoding="utf-8").read())
-air = [a for a in requests.get(B + "/api/aircraft.json").json().get("aircraft", []) if a.get("lat") is not None and a.get("hex")]
+def airborne():
+    return sorted((a for a in requests.get(B + "/api/aircraft.json").json().get("aircraft", []) if a.get("lat") is not None and a.get("hex")), key=lambda a: a.get("seen_pos") or 0)
+air, dm = airborne(), ""
 if air:
-    hx = air[0]["hex"]
-    psql(f"INSERT INTO feeder_uat_aircraft (feeder_uuid, icao, last_seen) VALUES ('{UAT_UUID}', '{hx}', now()) ON CONFLICT (feeder_uuid, icao) DO UPDATE SET last_seen = now()")
-    time.sleep(2)
-    dm = requests.get(B + "/metrics/dump978").text
+    for _ in range(15):   # an aircraft can age off the hub between the two requests: take the freshest again
+        now_air = airborne()
+        if now_air:
+            hx = now_air[0]["hex"]
+            psql(f"INSERT INTO feeder_uat_aircraft (feeder_uuid, icao, last_seen) VALUES ('{UAT_UUID}', '{hx}', now()) ON CONFLICT (feeder_uuid, icao) DO UPDATE SET last_seen = now()")
+            time.sleep(2)
+            dm = requests.get(B + "/metrics/dump978").text
+            if f'aircraft_position_lat{{address="{hx}"' in dm:
+                break
+            psql(f"DELETE FROM feeder_uat_aircraft WHERE feeder_uuid = '{UAT_UUID}' AND icao = '{hx}'")
+        else:
+            time.sleep(2)
     check("the dump978-style series carry a UAT aircraft the stations delivered, with its position and signal", f'aircraft_position_lat{{address="{hx}"' in dm and f'aircraft_position_lon{{address="{hx}"' in dm and "airground_state=" in dm, dm[:400])
     check("where the aircraft was is kept, for the farthest-aircraft figure after the hub has dropped it", psql(f"SELECT lat IS NOT NULL AND lon IS NOT NULL FROM feeder_uat_aircraft WHERE icao = '{hx}' LIMIT 1") == "t")
     check("and only UAT aircraft (the others the hub tracks are not in it)", dm.count("aircraft_position_lat{") <= 3, dm.count("aircraft_position_lat{"))

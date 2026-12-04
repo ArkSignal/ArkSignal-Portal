@@ -91,6 +91,7 @@ mp = requests.get(B + "/mesh/map").text
 check("the Mesh Map has the Direct Links layer toggle and its legend", 'id="mm-direct"' in mp and "Strong (SNR above 5 dB)" in mp and "Weak (below -5 dB)" in mp)
 npg = requests.get(B + f"/mesh/{A:08x}").text
 check("the node page lists the neighbors with the signal and the direction", "Neighbors (Direct)" in npg and "ZZ Link Bravo" in npg and "this node hears it" in npg and "it hears this node" in npg and "9.0" in npg)
+time.sleep(21)   # the portal keeps the mesh figures for a few seconds, and earlier steps just changed them
 ov = requests.get(B + "/mesh/").text
 st = requests.get(P + "/stats").json()
 check("the overview is a real overview: folding sections, tiles from the service's own numbers, no node table", all(x in ov for x in ('id="sec-glance"', 'id="sec-attention"', 'id="sec-map"', "Mesh at a Glance", "Needs Attention", "Online Now", "Gateways and Observers", "Direct Links", "Newly Seen Nodes", "Busiest Gateways")) and "<th" not in ov.split('id="sec-gateways"')[0])

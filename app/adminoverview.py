@@ -61,6 +61,10 @@ def build(user):
     fails = _n("SELECT COUNT(*) AS n FROM login_events WHERE NOT success AND ts > now() - interval '24 hours'")
     if fails >= 10:
         flag("warn", f"{fails} failed sign-ins in the last 24 hours.", "/admin/signins", "Sign-Ins")
+    from . import guard
+    held = guard.held_count()
+    if held:
+        flag("warn", f"{held} station{'s are' if held != 1 else ' is'} paused or banned by Feeder Protection.", "/admin/feeder-protection", "Review")
     orphans = _n("SELECT COUNT(*) AS n FROM feeders WHERE owner_id IS NULL AND NOT banned AND online")
     if orphans:
         flag("info", f"{orphans} station{'s are' if orphans != 1 else ' is'} online with no owner yet.", "/admin/feeders", "Feeders")

@@ -69,6 +69,8 @@ check("and its page says how it was last heard", "Relayed: heard over the air by
 check("its own community page shows it too", "CMS Hilltop" in O.get(B + f"/mesh/c/{SLUG}/nodes").text)
 # a node only passed on from the community's private feed waits for the Sharing choice
 nid2 = nid + 1
+setting("mesh_private_enabled", "1")   # off on a new database, and the service was told so
+requests.post(P + "/config", json={"private_enabled": "1"}, timeout=20)
 pass_on(penv(nid2, 4, ld(2, "CMS Private Hill") + ld(3, "CMSP") + vi(5, 9) + vi(7, 0)))
 pass_on(penv(nid2, 3, sfx(1, int(36.6 * 1e7)) + sfx(2, int(-91.1 * 1e7)) + vi(3, 100) + vi(23, 13)))
 time.sleep(1)
@@ -123,6 +125,8 @@ aud = psql("SELECT string_agg(detail, '|') FROM audit_log WHERE action='communit
 check("every change is in the audit log", "site map on" in aud and "public Meshtastic server on" in aud, aud)
 check("the settings exist", all(x in adm.get(B + "/admin/settings/mesh").text for x in ("Forward to the Public Meshtastic Server", "Forward: Public Topic Root")))
 mpsql("DELETE FROM nodes WHERE long_name LIKE 'CMS %'")
+psql("DELETE FROM settings WHERE key = 'mesh_private_enabled'")
+requests.post(P + "/config", json={"private_enabled": "0"}, timeout=20)
 psql("DELETE FROM communities WHERE slug LIKE 'cms-%'")
 psql("DELETE FROM users WHERE username LIKE 'cms%'")
 setting("mesh_forward_enabled", "0")

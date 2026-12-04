@@ -20,7 +20,7 @@
     <tr><td><b>Wi-Fi (NAN and beacon)</b></td><td>2.4 GHz Wi-Fi frames. Most newer drones; heard by an ESP32 or a laptop Wi-Fi card.</td></tr>
     <tr><td><b>Bluetooth 4 and 5</b></td><td>Legacy advertising and long-range (coded PHY). DJI and many others; heard by an ESP32-S3 or a Bluetooth 5 adapter.</td></tr>
   </table>
-  <p style="margin-bottom:0">The site keeps drones heard in the area it covers (<span class="mono">{{ area }}</span>: south, west, north, east) and ignores the rest.</p>
+  <p style="margin-bottom:0">{% if area == "-90,-180,90,180" %}Stations anywhere in the world are welcome: the site keeps drones heard wherever they are.{% else %}The site keeps drones heard in the area it covers (<span class="mono">{{ area }}</span>: south, west, north, east) and ignores the rest.{% endif %} A station that sends far too much, or data that cannot be true, is paused.</p>
 {% endcall %}
 
 {% call sec('what-you-need', 'What You Need', True) %}

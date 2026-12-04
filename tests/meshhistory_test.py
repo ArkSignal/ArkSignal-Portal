@@ -119,7 +119,7 @@ adm = sess("marty", PW)
 act(adm, "/admin/mesh/hide", "/admin/mesh", node="!" + slug, reason="history test")
 check("a node taken down is not named in Heard By", "Hist Test Node" not in anon.get(B + "/mesh/%08x" % M).text)
 check("a hidden node has no history and is not on Mesh Weather", requests.get(P + f"/nodes/!{slug}/history", timeout=10).status_code == 404 and "Hist Test Node" not in anon.get(B + "/mesh/weather").text and anon.get(B + f"/api/mesh/{slug}/history.json").status_code == 404)
-check("a hidden node is not on the Weather Map either", not any(x["id"] == "!" + slug for x in anon.get(B + "/api/weather.json?sources=mesh").json()["stations"]))
+check("a hidden node is not on the Weather Map either", not any(x["id"] == "!" + slug for x in anon.get(B + "/api/weather.json?sources=mesh&bbox=33,-94,37,-90").json()["stations"]))   # a view with an area is read afresh; the whole-map list is kept for 30 seconds
 act(adm, "/admin/mesh/unhide", "/admin/mesh", node="!" + slug)
 st = adm.get(B + "/admin/settings/mesh").text
 check("the retention choices are settings", "Keep Node Readings For" in st and "Keep One Reading per Node Every" in st)

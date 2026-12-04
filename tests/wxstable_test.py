@@ -14,11 +14,13 @@ o = webdriver.ChromeOptions(); o.add_argument("--headless=new"); o.add_argument(
 d = webdriver.Chrome(options=o); J = d.execute_script
 try:
     d.get(P + "/weather/map"); J("localStorage.setItem('lv.wm.sources', JSON.stringify({members:true,aprs:true,airport:true}))"); d.get(P + "/weather/map")
-    prev, changes = None, []
+    prev, total, changes = None, 0, []
     for i in range(22):
         time.sleep(2.5)
-        snap = J("return Array.from(document.querySelectorAll('#lvmap .leaflet-marker-icon')).map(function(e){var r=e.getBoundingClientRect(); return [Math.round(r.left/4)*4, Math.round(r.top/4)*4]})")
-        key = sorted(map(tuple, snap)); changes.append(0 if prev is None else len(set(key) ^ set(prev))); prev = key
+        snap = J("return Array.from(document.querySelectorAll('#lvmap .leaflet-marker-icon')).map(function(e){var r=e.getBoundingClientRect(); var m=/(\d+) stations averaged/.exec((e.title||'')+' '+e.textContent); return [Math.round(r.left/4)*4, Math.round(r.top/4)*4, m ? +m[1] : 1]})")
+        key = sorted((x, y) for x, y, n in snap); now = sum(n for x, y, n in snap)
+        live = prev is not None and i >= 12 and 0 < abs(now - total) <= 3   # a few stations started or stopped reporting (this site hears live weather): their label may move; a whole source dropping out is far more
+        changes.append(0 if prev is None or live else len(set(key) ^ set(prev))); prev, total = key, now
     check("the labels are drawn at most twice while loading", sum(1 for c in changes[:12] if c) <= 2, changes)
     check("and then they do not move at all", sum(changes[12:]) == 0, changes)
     check("no script errors", not [l["message"][:160] for l in d.get_log("browser") if l["level"] == "SEVERE" and "favicon" not in l["message"]])

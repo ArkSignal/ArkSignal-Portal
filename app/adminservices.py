@@ -4,7 +4,7 @@ Add a new settings section to the service it belongs to here; one that is not li
 
 # key, label, the settings sections of the service (names as on the Settings page)
 SERVICES = [
-    ("aircraft", "Aircraft and Feeders", ["ACARS", "Feeders", "Feeders and Claiming", "Achievements", "Kiosk Display", "Feeder Filter", "Aircraft Lookups", "Flight History", "History", "Range Statistics", "Alerts", "Interesting Aircraft", "Air Ambulance", "Drones"]),
+    ("aircraft", "Aircraft and Feeders", ["ACARS", "Feeders", "Feeders and Claiming", "Achievements", "Kiosk Display", "Feeder Filter", "Aircraft Lookups", "Flight History", "History", "Range Statistics", "Alerts", "Interesting Aircraft", "Air Ambulance", "Drones", "Feeder Protection"]),
     ("weather", "Weather and Balloons", ["Weather Stations", "Radiosondes", "Prediction Service"]),
     ("radio", "Radio", ["Repeaters", "APRS", "Space Weather", "Satellites", "Nets and Gateways", "River Traffic"]),
     ("mesh", "Mesh", ["Mesh Nodes"]),

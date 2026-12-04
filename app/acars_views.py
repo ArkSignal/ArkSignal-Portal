@@ -41,6 +41,10 @@ def push(token):
     items = acars.parse_body(request.get_data(cache=False))
     if not items:
         return jsonify({"ok": False, "error": "no messages"}), 400
+    from . import guard
+    held = guard.gate("acars", row["station_id"], len(items))
+    if held:
+        return held
     ok, d = acars.forward(row["station_id"], items)
     if not ok:
         return jsonify({"ok": False, "error": d}), 503

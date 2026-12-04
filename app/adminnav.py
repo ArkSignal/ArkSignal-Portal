@@ -21,6 +21,7 @@ GROUPS = [
         ("mlat", "MLAT", "/admin/mlat", "manage_feeders"),
         ("acars", "ACARS", "/admin/acars", "manage_feeders"),
         ("drones", "Drones", "/admin/drones", "manage_feeders"),
+        ("guard", "Feeder Protection", "/admin/feeder-protection", "manage_feeders"),
         ("planefence", "Planefence", "/admin/planefence/", "manage_settings"),
         ("hems", "Air Ambulance", "/admin/air-ambulance", "manage_map_data"),
         ("interesting", "Interesting Aircraft", "/admin/interesting", "manage_map_data"),

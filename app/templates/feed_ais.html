@@ -20,7 +20,7 @@
     <tr><td><b>Towboats, barges, cargo ships</b></td><td>The working river traffic. A good antenna near the Arkansas, White or Mississippi river will hear them for many miles.</td></tr>
     <tr><td><b>Pleasure craft</b></td><td>Many send a smaller Class B signal. The site shows them as pleasure craft; an administrator setting can hide that kind.</td></tr>
   </table>
-  <p style="margin-bottom:0">The site keeps vessels heard in the area it covers (<span class="mono">{{ area }}</span>: south, west, north, east) and ignores the rest.</p>
+  <p style="margin-bottom:0">{% if area == "-90,-180,90,180" %}Stations anywhere in the world are welcome: the site keeps vessels heard wherever they are.{% else %}The site keeps vessels heard in the area it covers (<span class="mono">{{ area }}</span>: south, west, north, east) and ignores the rest.{% endif %} A station that sends far too much, or data that cannot be true, is paused.</p>
 {% endcall %}
 
 {% call sec('what-you-need', 'What You Need', True) %}

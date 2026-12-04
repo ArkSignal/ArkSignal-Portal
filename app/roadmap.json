@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "items": [
     {
       "title": "Off-site copy to a NAS over HTTPS",
@@ -1429,6 +1429,18 @@
       "summary": "Channel use and airtime on the mesh node page, and temperature and dew point on weather station pages, keep two distinct colors in every theme.",
       "status": "done",
       "area": "Mesh"
+    },
+    {
+      "title": "Feeders anywhere in the world, with protection against bad data",
+      "summary": "River Traffic and Drones keep what stations anywhere send. Every upload address has rate limits and checks for data that cannot be true, and a station that keeps sending it is paused, then banned; administrators can release, pause or ban.",
+      "status": "done",
+      "area": "Feeders"
+    },
+    {
+      "title": "Keeping crawlers from overloading Flight History",
+      "summary": "AI training crawlers are asked to stay off the site, no crawler is to open history searches, and one that does anyway is refused or slowed down. Search engines still list the public pages.",
+      "status": "done",
+      "area": "Platform"
     }
   ]
 }

@@ -5,10 +5,12 @@ def check(name, cond, extra=""):
     global ok_all
     print(("PASS " if cond else "FAIL ") + name, "" if cond else extra); ok_all &= bool(cond)
 def ssh(cmd): return subprocess.run(["ssh", "-q", "nastemp", cmd], capture_output=True, text=True).stdout.strip()
+from concurrent.futures import ThreadPoolExecutor
 adm = sess("marty", PW)
 def many(path, n=24):
-    """Several requests, so both of the web server's worker processes answer at least once."""
-    return [requests.get(B + path).text for _ in range(n)]
+    """Several requests at once, so both of the web server's worker processes answer (one at a time, an idle server may give them all to the same one)."""
+    with ThreadPoolExecutor(8) as pool:
+        return list(pool.map(lambda _: requests.get(B + path).text, range(n)))
 def post(path, data):
     j = adm.post(B + path, data=dict(data, csrf_token=tok(adm, "/admin/updates")), headers={"X-Requested-With": "XMLHttpRequest"}).json(); return j["ok"], j["message"]
 base = dict(enabled="1", repo="ArkSignal/ArkSignal-Content", branch="main", minutes="2", token="", base="")

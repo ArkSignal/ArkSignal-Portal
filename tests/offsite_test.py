@@ -72,6 +72,7 @@ orphan = requests.post(B + "/internal/backup/start", headers=H, json={"kind": "s
 st4 = requests.post(B + "/internal/backup/start", headers=H, json={"kind": "small", "manual": True}).json()
 check("a run the service never reported on is closed as abandoned when the next one starts", psql(f"SELECT ok||'|'||detail FROM offsite_runs WHERE id={orphan['run_id']}").startswith("false|abandoned") and psql(f"SELECT ok IS NULL FROM offsite_runs WHERE id={st4['run_id']}") == "t")
 _snap = st4.get("db_backup")
+check("two snapshots made in the same moment have names of their own", psql(f"SELECT COUNT(*) FROM offsite_runs WHERE id IN ({orphan['run_id']}, {st4['run_id']}) AND source_backup = '{_snap}'") == "1", (orphan.get("db_backup"), _snap))
 check("while a small copy runs its database snapshot exists for the upload", bool(_snap) and _snap in adm.get(B + "/admin/backups").text, _snap)
 requests.post(B + "/internal/backup/report", headers=H, json={"run_id": st4["run_id"], "ok": True, "bytes": 10, "remote_name": "small/c"})
 check("when the run ends the snapshot is removed, so it never sits in Available Backups beside the nightly ones", _snap not in adm.get(B + "/admin/backups").text and psql(f"SELECT db_backup FROM offsite_runs WHERE id={st4['run_id']}") == "", _snap)

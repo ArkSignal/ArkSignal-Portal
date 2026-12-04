@@ -15,10 +15,11 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, abort, jsonify, render_template, request
 from flask_login import current_user, login_required
 
-from . import aisdecode, csrf, vault
+from . import aisdecode, csrf, guard, vault, weather
 from .action_response import action_response
 from .admin import permission_required
 from .audit import audit
+from .clientip import client_ip
 from .cache import cached
 from .db import get_db
 from .settings import cfg, cfg_int, map_area
@@ -122,7 +123,7 @@ def _messages(body, ctype, asm, now):
     return msgs, len(lines)
 
 
-def _store(d, station_id, msgs, now):
+def _store(d, station_id, msgs, now, seen=None):
     """Fold the messages of one batch into one position and one set of details per vessel, then write them."""
     south, west, north, east = _area()
     hidden = _hidden()
@@ -149,6 +150,15 @@ def _store(d, station_id, msgs, now):
             v.pop("lat")
         if "lon" in v and "lat" not in v:
             v.pop("lon")
+        if "lat" in v:
+            prev = d.execute("SELECT lat, lon, pos_at, station_id FROM ais_vessels WHERE mmsi=%s", (mmsi,)).fetchone()
+            bad = guard.enabled() and prev is not None and prev["station_id"] == station_id and guard.jumped(prev["lat"], prev["lon"], prev["pos_at"], v["lat"], v["lon"], now, cfg_int("guard_ship_max_knots") * 1.852)
+            if seen is not None:
+                seen["positions"] += 1
+                seen["bad"] += 1 if bad else 0
+            if bad:
+                for k in ("lat", "lon", "speed", "course", "heading", "status"):
+                    v.pop(k, None)
         cols = [c for c in ("lat", "lon", "speed", "course", "heading", "status", "name", "callsign", "imo", "ship_type", "to_bow", "to_stern", "to_port", "to_starboard", "draught", "destination") if c in v]
         if not cols:
             continue
@@ -156,6 +166,7 @@ def _store(d, station_id, msgs, now):
         sets = ", ".join(f"{c}=%s" for c in cols)
         d.execute(f"UPDATE ais_vessels SET {sets}, last_seen=now(), station_id=%s, msgs=msgs+%s WHERE mmsi=%s", [v[c] for c in cols] + [station_id, n, mmsi])
         if "lat" in v and "lon" in v:
+            d.execute("UPDATE ais_vessels SET pos_at=%s WHERE mmsi=%s", (now, mmsi))
             if now - _trail.get(mmsi, 0) >= cfg_int("ais_trail_seconds"):
                 d.execute("INSERT INTO ais_positions (mmsi, lat, lon, speed, course) VALUES (%s,%s,%s,%s,%s)", (mmsi, v["lat"], v["lon"], v.get("speed"), v.get("course")))
                 _trail[mmsi] = now
@@ -182,9 +193,14 @@ def push(token):
     d = get_db()
     st = d.execute("SELECT * FROM ais_stations WHERE token_hash=%s", (token_hash(token),)).fetchone()
     if st is None or not st["enabled"]:
+        if weather.too_many_bad_tokens(client_ip(), note=True):   # a run of unknown addresses from one place is guessing
+            return jsonify(error="slow_down"), 429
         return jsonify(error="unknown_address"), 404
     if request.content_length and request.content_length > 2 * 1024 * 1024:
         return jsonify(error="too_large"), 413
+    held = guard.gate("ais", st["id"], request.get_data().count(b"\n") + 1)
+    if held:
+        return held
     now = time.time()
     asm = aisdecode.Assembler()   # waiting first halves live in the database, since the next upload may land on the other worker
     for r in d.execute("SELECT chan, seq, num, payload, fill, total, at FROM ais_parts WHERE station_id=%s", (st["id"],)).fetchall():
@@ -199,10 +215,12 @@ def push(token):
         for num, payload in slot["p"].items():
             d.execute("INSERT INTO ais_parts (station_id, chan, seq, num, payload, fill, total, at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
                       (st["id"], chan, seq, num, payload, slot["fill"], slot["n"], slot["at"]))
-    n = _store(d, st["id"], msgs, now)
+    seen = {"positions": 0, "bad": 0}
+    n = _store(d, st["id"], msgs, now, seen)
     d.execute("UPDATE ais_stations SET last_report=now(), msgs=msgs+%s WHERE id=%s", (len(msgs), st["id"]))
     _clean(d, now)
     d.commit()
+    guard.check_batch("ais", st["id"], seen["positions"], seen["bad"], "ships jumping farther than a ship can move")
     return jsonify(ok=True, sentences=lines, messages=len(msgs), vessels=n)
 
 

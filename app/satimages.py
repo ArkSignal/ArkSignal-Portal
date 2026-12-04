@@ -111,6 +111,10 @@ def push(token):
     r = d.execute("SELECT * FROM sat_receivers WHERE token_hash=%s", (token_hash(token),)).fetchone()
     if r is None or not r["enabled"]:
         return jsonify(error="unknown_address"), 404
+    from . import guard
+    held = guard.gate("satimages", r["id"])
+    if held:
+        return held
     f = request.files.get("image") or next(iter(request.files.values()), None)
     data = f.read() if f else request.get_data()
     if len(data) > cfg_int("satimg_max_mb") * 1024 * 1024:

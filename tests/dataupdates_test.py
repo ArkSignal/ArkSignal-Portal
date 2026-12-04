@@ -8,6 +8,12 @@ def psql(sql):
     return subprocess.run(["ssh", "-q", "nastemp", f"echo $TEST_SUDO_PASSWORD | sudo -S -p '' /usr/local/bin/docker exec adsb-portal-db psql -U portal -d portal -tA -c \"{sql}\""], capture_output=True, text=True).stdout.strip()
 adm = sess("marty", PW)
 P = "/admin/data-updates/"
+def idle():
+    """Wait until no update is running: the portal's own schedule may have started one, and linked sources wait for each other."""
+    for _ in range(100):
+        if psql("select count(*) from settings where right(key, 8) = '_running' and value<>''") == "0":
+            return
+        time.sleep(3)
 def post(path, data):
     j = adm.post(B + P + path, data=dict(data, csrf_token=tok(adm, P)), headers={"X-Requested-With": "XMLHttpRequest"}).json(); return j["ok"], j["message"]
 check("the page needs sign-in", requests.get(B + P, allow_redirects=False).status_code in (302, 401, 403, 404))
@@ -36,6 +42,7 @@ check("a source address that is not https is refused", not post("trauma-url", {"
 ok, m = post("trauma-url", {"url": "https://example.com/trauma.csv"})
 check("an https address saves", ok and "https://example.com/trauma.csv" in adm.get(B + P).text, m)
 post("trauma-url", {"url": ""})
+idle()
 ok, m = post("trauma/run", {})
 check("a source with no address has nothing to do", ok and "started" in m)
 for _ in range(30):
@@ -43,6 +50,7 @@ for _ in range(30):
     if not psql("select value from settings where key='trauma_running'"):
         break
 check("and says so when it finishes", "Nothing to do" in psql("select value from settings where key='trauma_last_result'"), psql("select value from settings where key='trauma_last_result'"))
+idle()
 ok, m = post("places/run", {})
 check("Run Now starts the update in the background", ok and "started" in m, m)
 for _ in range(60):

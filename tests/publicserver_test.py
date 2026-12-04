@@ -10,7 +10,7 @@ def check(name, cond, extra=""):
 HOST = os.environ.get("TEST_HOST", "test-box.invalid")
 P = f"http://{HOST}:18482"
 DK = "echo $TEST_SUDO_PASSWORD | sudo -S -p '' /usr/local/bin/docker"
-def ssh(cmd, t=120): return subprocess.run(["ssh", "-q", "nastemp", cmd], capture_output=True, text=True, timeout=t).stdout
+def ssh(cmd, t=120): return subprocess.run(["ssh", "-q", "nastemp", cmd], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t).stdout   # what is watched is binary packets: any byte must read
 def psql(sql): return ssh(f"{DK} exec adsb-portal-db psql -U portal -d portal -tA -c \"{sql}\"").strip()
 def setting(k, v): psql(f"INSERT INTO settings (key, value) VALUES ('{k}','{v}') ON CONFLICT (key) DO UPDATE SET value='{v}'")
 try:
@@ -63,6 +63,10 @@ psql(f"INSERT INTO settings (key, value) VALUES ('mesh_up_password', '{PUB[1]}')
 setting("mesh_sync_seconds", "3600")
 apply()
 make_pub()
+for _ in range(45):   # the service tried the temporary login before it was made, and waits longer after each refusal (up to a minute)
+    if requests.get(P + "/forward/status", timeout=10).json().get("connected"):
+        break
+    time.sleep(2)
 f0 = requests.get(P + "/forward/status", timeout=10).json()
 check("the service has forwarding on, pointed at the other broker and root", f0["enabled"] and f0["host"] == "mesh-mqtt" and f0["root"] == "fwdtest/AR", f0)
 

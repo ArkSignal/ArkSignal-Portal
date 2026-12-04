@@ -15,10 +15,11 @@ import time
 from flask import Blueprint, abort, jsonify, render_template, request
 from flask_login import current_user, login_required
 
-from . import csrf, ridodecode, vault
+from . import csrf, guard, ridodecode, vault, weather
 from .action_response import action_response
 from .admin import permission_required
 from .audit import audit
+from .clientip import client_ip
 from .cache import cached
 from .db import get_db
 from .settings import cfg, cfg_int
@@ -133,7 +134,7 @@ def _num(v):
     return f if f == f and abs(f) < 1e9 else None
 
 
-def _store(d, station_id, reports, now):
+def _store(d, station_id, reports, now, seen=None):
     """The newest report of each drone in a batch, written as one position and one set of details per drone."""
     south, west, north, east = _area()
     hidden = _hidden()
@@ -171,7 +172,17 @@ def _store(d, station_id, reports, now):
     stored = 0
     for ident, v in by.items():
         n = v.pop("n")
-        cols = [c for c in ("lat", "lon", "alt_geo", "alt_baro", "height", "speed", "heading", "vspeed", "status", "id_type", "ua_type", "op_id", "description", "op_lat", "op_lon") if c in v]
+        if "lat" in v:
+            prev = d.execute("SELECT lat, lon, pos_at, station_id FROM rid_drones WHERE drone_id=%s", (ident,)).fetchone()
+            bad = guard.enabled() and prev is not None and prev["station_id"] == station_id and guard.jumped(prev["lat"], prev["lon"], prev["pos_at"], v["lat"], v["lon"], now, cfg_int("guard_drone_max_kmh"))
+            if seen is not None:
+                seen["positions"] += 1
+                seen["bad"] += 1 if bad else 0
+            if bad:
+                v.pop("lat"), v.pop("lon")
+            else:
+                v["pos_at"] = now
+        cols = [c for c in ("lat", "lon", "alt_geo", "alt_baro", "height", "speed", "heading", "vspeed", "status", "id_type", "ua_type", "op_id", "description", "op_lat", "op_lon", "pos_at") if c in v]
         if not cols:
             continue
         d.execute("INSERT INTO rid_drones (drone_id, first_seen, last_seen, station_id) VALUES (%s, now(), now(), %s) ON CONFLICT (drone_id) DO NOTHING", (ident, station_id))
@@ -205,16 +216,23 @@ def push(token):
     d = get_db()
     st = d.execute("SELECT * FROM rid_stations WHERE token_hash=%s", (token_hash(token),)).fetchone()
     if st is None or not st["enabled"]:
+        if weather.too_many_bad_tokens(client_ip(), note=True):   # a run of unknown addresses from one place is guessing
+            return jsonify(error="slow_down"), 429
         return jsonify(error="unknown_address"), 404
     if request.content_length and request.content_length > 2 * 1024 * 1024:
         return jsonify(error="too_large"), 413
     now = time.time()
     items = _items(request.get_data())[:cfg_int("rid_max_batch")]
+    held = guard.gate("drones", st["id"], len(items))
+    if held:
+        return held
     reports = [_from_item(i) for i in items]
-    n = _store(d, st["id"], reports, now)
+    seen = {"positions": 0, "bad": 0}
+    n = _store(d, st["id"], reports, now, seen)
     d.execute("UPDATE rid_stations SET last_report=now(), msgs=msgs+%s WHERE id=%s", (len(items), st["id"]))
     _clean(d, now)
     d.commit()
+    guard.check_batch("drones", st["id"], seen["positions"], seen["bad"], "drones jumping farther than a drone can fly")
     return jsonify(ok=True, items=len(items), drones=n)
 
 

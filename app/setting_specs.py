@@ -45,6 +45,11 @@ SPECS = [
     ("Public Pages", "seo_description", "Search Result Description", "text", "The short description search engines show under the site name (about 150 to 160 characters is best).", {"max": 300}),
     ("Public Pages", "seo_google_verification", "Google Search Console Code", "text", "The code from Search Console's HTML tag method (only the content value). Leave empty if you verify in DNS.", {"max": 120, "optional": True}),
     ("Public Pages", "seo_bing_verification", "Bing Webmaster Tools Code", "text", "The code from Bing Webmaster Tools' HTML meta tag method (only the content value).", {"max": 120, "optional": True}),
+    ("Public Pages", "crawler_block_ai", "AI Training Crawlers", "select", "Block tells the crawlers named below, in robots.txt, to stay off the whole site. Search engines, and AI services fetching a page because a person asked, are not on the list unless you add them. Allow leaves them out of robots.txt.", {"choices": [("1", "Block"), ("0", "Allow")]}),
+    ("Public Pages", "crawler_ai_agents", "AI Training Crawler Names", "text", "The names crawlers give themselves, separated by commas, for example GPTBot, CCBot. A visitor whose browser name contains one of them counts as that crawler.", {"max": 1000, "optional": True}),
+    ("Public Pages", "crawler_history_block", "Keep Crawlers Off History Searches", "select", "On tells every crawler, in robots.txt, not to open Flight History searches, sorted lists, later pages or downloads, and marks those pages noindex. The plain Flight History page stays listed.", {"choices": [("1", "On"), ("0", "Off")]}),
+    ("Public Pages", "crawler_refuse_listed", "Refuse Listed Crawlers on History Searches", "select", "On answers a crawler named above with a short refusal if it opens a Flight History search anyway.", {"choices": [("1", "On"), ("0", "Off")]}),
+    ("Public Pages", "crawler_history_per_minute", "History Searches per Minute", "int", "The most Flight History searches, sorts and pages one address may open in a minute without signing in. More are asked to wait. Each web worker counts separately, so with two workers the real ceiling can be up to twice this. 0 turns the limit off.", {"lo": 0, "hi": 1000}),
     ("Public Pages", "default_rank_period", "Default Ranking Period", "select",
      "The period the public feeders list opens on.", {"choices": PERIOD_CHOICES}),
     ("Public Pages", "default_rank_sort", "Default Ranking Order", "select",
@@ -375,7 +380,7 @@ SPECS = [
      "The area the Drone Map shows in full when it opens: south, west, north, east in degrees. Leave the default (the whole of Arkansas) to match the other maps.", {}),
     ("Drones", "rid_enabled", "Drone Remote ID", "select", "Remote ID broadcasts of drones that members' own receivers send: the Drones pages, the map, the Drones layer and the upload address. Off hides them and refuses uploads.", {"choices": [("1", "On"), ("0", "Off")]}),
     ("Drones", "rid_per_user", "Drones: Stations per Member", "int", "How many Remote ID stations one member can have.", {"lo": 1, "hi": 20}),
-    ("Drones", "rid_area", "Drones: Area Kept", "bounds", "Drones heard inside this box are kept (south, west, north, east in degrees); positions outside it are ignored.", {}),
+    ("Drones", "rid_area", "Drones: Area Kept", "bounds", "Drones heard inside this box are kept (south, west, north, east in degrees); positions outside it are ignored.", {"world": True}),
     ("Drones", "rid_max_batch", "Drones: Messages per Upload", "int", "The most messages read from one upload (a bridge sends batches every couple of seconds).", {"lo": 20, "hi": 5000}),
     ("Drones", "rid_trail_seconds", "Drones: Seconds Between Trail Points", "int", "How often a drone's position is added to its trail (its newest position is always kept).", {"lo": 1, "hi": 600}),
     ("Drones", "rid_keep_hours", "Drones: Hours of Trail Kept", "int", "How long the trail of where a drone has been is kept. Keep it short: a trail can show where a person lives or works.", {"lo": 1, "hi": 720}),
@@ -444,9 +449,26 @@ SPECS = [
     ("Private Messages", "pm_rate_per_hour", "Private Messages: Messages per Hour per Member", "int", "A member who sends more than this in an hour is asked to wait.", {"lo": 1, "hi": 1000}),
     ("Private Messages", "pm_min_days", "Private Messages: Days an Account Must Be Old to Send", "int", "A brand new account can read private messages at once but sends them only after this many days (0 for no wait). A guard against spam.", {"lo": 0, "hi": 365}),
     ("Private Messages", "pm_keep_days", "Private Messages: Days Messages Are Kept", "int", "Private messages older than this are deleted (0 keeps them until a member deletes them).", {"lo": 0, "hi": 3650}),
+    ('Feeder Protection', 'guard_enabled', 'Feeder Protection', 'select', 'Rate limits on upload addresses, checks for impossible data, and automatic pauses and bans. Off lets everything through.', {'choices': [('1', 'On'), ('0', 'Off')]}),
+    ('Feeder Protection', 'guard_requests_per_minute', 'Uploads per Minute per Station', 'int', 'A station sending more uploads than this in a minute is asked to slow down.', {'lo': 1, 'hi': 10000}),
+    ('Feeder Protection', 'guard_items_per_minute', 'Messages per Minute per Station', 'int', 'The same for the messages inside the uploads.', {'lo': 10, 'hi': 10000000}),
+    ('Feeder Protection', 'guard_strikes_to_pause', 'Strikes Before a Pause', 'int', 'A strike is one finding of data that cannot be true.', {'lo': 1, 'hi': 100}),
+    ('Feeder Protection', 'guard_strike_window_hours', 'Strikes Counted Over (Hours)', 'int', 'Strikes older than this are forgotten.', {'lo': 1, 'hi': 720}),
+    ('Feeder Protection', 'guard_strike_gap_seconds', 'Seconds Between Strikes', 'int', 'Findings closer together than this count once.', {'lo': 0, 'hi': 3600}),
+    ('Feeder Protection', 'guard_pause_hours', 'Length of a Pause (Hours)', 'int', 'How long a paused station is refused.', {'lo': 1, 'hi': 720}),
+    ('Feeder Protection', 'guard_pauses_to_ban', 'Pauses Before a Ban', 'int', 'With automatic bans on.', {'lo': 1, 'hi': 50}),
+    ('Feeder Protection', 'guard_bad_min', 'Impossible Items Needed for a Strike', 'int', 'Fewer than this in one upload never counts.', {'lo': 1, 'hi': 1000}),
+    ('Feeder Protection', 'guard_bad_percent', 'Impossible Share Needed for a Strike (Percent)', 'int', 'And at least this share of the upload.', {'lo': 1, 'hi': 100}),
+    ('Feeder Protection', 'guard_ship_max_knots', 'Fastest Believable Ship (Knots)', 'int', 'A ship that would have had to move faster than this since its last report from the same station is not believed.', {'lo': 30, 'hi': 1000}),
+    ('Feeder Protection', 'guard_drone_max_kmh', 'Fastest Believable Drone (Km/h)', 'int', 'The same for drones.', {'lo': 50, 'hi': 2000}),
+    ('Feeder Protection', 'guard_adsb_min_aircraft', 'ADS-B: Aircraft Needed to Judge a Station', 'int', 'Only aircraft one station alone hears are judged.', {'lo': 3, 'hi': 500}),
+    ('Feeder Protection', 'guard_adsb_max_nm', 'ADS-B: Farthest Believable Reception (Nautical Miles)', 'int', 'Aircraft farther than this from the station are impossible.', {'lo': 150, 'hi': 2000}),
+    ('Feeder Protection', 'guard_adsb_unclaimed_msgs', 'ADS-B: Messages per Second, Unclaimed Station', 'int', 'Above this an unclaimed station gets a strike (0 for no limit).', {'lo': 0, 'hi': 1000000}),
+    ('Feeder Protection', 'guard_adsb_max_msgs', 'ADS-B: Messages per Second, Claimed Station', 'int', 'Above this a claimed station gets a strike (0 for no limit).', {'lo': 0, 'hi': 1000000}),
+    ('Feeder Protection', 'guard_auto_ban', 'Ban Stations Automatically', 'select', 'After the set number of pauses the station is banned until an administrator releases it.', {'choices': [('1', 'On'), ('0', 'Off')]}),
     ("River Traffic", "ais_enabled", "River Traffic (AIS)", "select", "Radio-beacon positions of towboats, barges and boats that members' own AIS receivers send: the River Traffic pages, the map, the Marine Traffic layer and the upload address. Off hides them and refuses uploads.", {"choices": [("1", "On"), ("0", "Off")]}),
     ("River Traffic", "ais_per_user", "River Traffic: Stations per Member", "int", "How many AIS stations one member can have.", {"lo": 1, "hi": 20}),
-    ("River Traffic", "ais_area", "River Traffic: Area Kept", "bounds", "Vessels heard inside this box are kept (south, west, north, east in degrees); positions outside it are ignored. The default covers Arkansas, the lower Mississippi and the Arkansas river's mouth.", {}),
+    ("River Traffic", "ais_area", "River Traffic: Area Kept", "bounds", "Vessels heard inside this box are kept (south, west, north, east in degrees); positions outside it are ignored. The default is the whole world.", {"world": True}),
     ("River Traffic", "ais_max_batch", "River Traffic: Sentences per Upload", "int", "The most sentences read from one upload (a bridge sends batches every few seconds).", {"lo": 50, "hi": 5000}),
     ("River Traffic", "ais_trail_seconds", "River Traffic: Seconds Between Trail Points", "int", "How often a vessel's position is added to its trail (a vessel's newest position is always kept).", {"lo": 10, "hi": 3600}),
     ("River Traffic", "ais_keep_hours", "River Traffic: Hours of Trail Kept", "int", "How long the trail of where a vessel has been is kept.", {"lo": 1, "hi": 720}),
@@ -1225,6 +1247,8 @@ def validate(key, kind, label, raw, extra):
             sv, wv, nv, ev = [float(x) for x in raw.split(",")]
         except ValueError:
             return None, f"{label} must be four numbers separated by commas: south, west, north, east."
+        if extra.get("world") and -90 <= sv < nv <= 90 and -180 <= wv < ev <= 180:
+            return f"{sv:g},{wv:g},{nv:g},{ev:g}", None
         if not (-85 <= sv < nv <= 85 and -180 <= wv < ev <= 180) or nv - sv > 60 or ev - wv > 120:
             return None, f"{label} must run from south to north (-85 to 85) and from west to east (-180 to 180) and not be larger than a continent."
         return ",".join(str(x).rstrip("0").rstrip(".") if "." in str(x) else str(x) for x in (sv, wv, nv, ev)), None
