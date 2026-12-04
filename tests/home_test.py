@@ -148,6 +148,11 @@ check("a feeder already placed outside the area is left off the public pages and
 check("the admin page flags it", "Outside the allowed area" in adm.get(B + f"/admin/feeders/{ALPHA}").text)
 sql(f"update feeders set lat = 34.315231, lon = -92.410357 where uuid = '{ALPHA}'")
 check("back inside the area it is listed again", "PUB-ALPHA" in anon.get(B + "/feeders/").text)
+ok, m, _ = act(adm, "/admin/settings/save", "/admin/settings", **dict(base, feeder_area=""))
+sql(f"update feeders set lat = 39.92923, lon = 32.81864 where uuid = '{ALPHA}'")
+check("the allowed area can be saved empty, and then a feeder anywhere is listed", ok and "PUB-ALPHA" in anon.get(B + "/feeders/").text, m)
+sql("delete from settings where key = 'feeder_area'")
+sql(f"update feeders set lat = 34.315231, lon = -92.410357 where uuid = '{ALPHA}'")
 form["lat"], form["lon"] = "34.315231", "-92.410357"
 form["website"] = "https://alpha.example.org/"
 sql(f"update feeders set website = 'https://alpha.example.org/', website_public = true, website_approved = true where uuid = '{ALPHA}'")

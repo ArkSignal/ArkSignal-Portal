@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.9.15",
+  "released": "2026-12-04",
+  "title": "Allowed Feeder Area can be left empty",
+  "added": [],
+  "improved": [],
+  "fixed": [
+   "Allowed Feeder Area (Admin > Aircraft Settings) can now be saved empty, which allows feeders anywhere, as its description says",
+   "The message shown after saving is no longer see-through, so the side menu behind it does not mix with its text"
+  ],
+  "security": []
+ },
+ {
   "version": "1.9.14",
   "released": "2026-12-04",
   "title": "Feeder Protection, worldwide ships and drones, crawler controls, and two fixes",

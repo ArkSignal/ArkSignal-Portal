@@ -34,7 +34,7 @@ SPECS = [
     ("Feeders and Claiming", "claim_paste_days", "Claim by UUID Window (Days)", "int",
      "A feeder not seen for longer than this cannot be claimed by pasting its UUID.", {"lo": 1, "hi": 365}),
     ("Feeders and Claiming", "feeder_area", "Allowed Feeder Area (South, West, North, East)", "text",
-     "A feeder's location must be inside this box: four numbers, the south and north latitudes then the west and east longitudes. The default covers North America, Central America and the Caribbean. A feeder placed outside it cannot save that location and is left off the public Feeders pages, its link and the totals. Leave it empty to allow anywhere.", {"max": 80}),
+     "A feeder's location must be inside this box: four numbers, the south and north latitudes then the west and east longitudes. The default covers North America, Central America and the Caribbean. A feeder placed outside it cannot save that location and is left off the public Feeders pages, its link and the totals. Leave it empty to allow anywhere.", {"max": 80, "optional": True}),
     ("Feeders and Claiming", "feeder_website_review", "Feeder Website Links Need Approval", "select",
      "On: a website a member types for a feeder is not shown publicly until an administrator approves it (an administrator approves it by saving it on the feeder's Admin page with Show publicly ticked). Changing the address takes the approval away. Off: a member's website is shown as soon as they tick Show publicly.", {"choices": [("1", "On"), ("0", "Off")]}),
     ("Feeders and Claiming", "check_feeding_hours", "Am I Feeding Lookback (Hours)", "int",
