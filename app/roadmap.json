@@ -1432,7 +1432,7 @@
     },
     {
       "title": "Feeders anywhere in the world, with protection against bad data",
-      "summary": "River Traffic and Drones keep what stations anywhere send. Every upload address has rate limits and checks for data that cannot be true, and a station that keeps sending it is paused, then banned; administrators can release, pause or ban.",
+      "summary": "Aircraft, ships and drones are kept from stations anywhere. Every upload address has rate limits and checks for data that cannot be true, and a station that keeps sending it is paused, then banned; administrators can release, pause or ban.",
       "status": "done",
       "area": "Feeders"
     },

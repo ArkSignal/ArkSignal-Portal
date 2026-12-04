@@ -21,6 +21,8 @@ services:
       - READSB_LON=-92.30
       - READSB_ALT=350ft
       - READSB_RX_LOCATION_ACCURACY=0
+      # stations feed from anywhere: without this readsb drops every position more than 450 nm from the reference point above
+      - READSB_MAX_RANGE=0
       - PROMETHEUS_ENABLE=true
       # per-feeder tracking: UUID forwarding + clients.json (full UUID, source IP, msg/s, pos/s)
       # MLAT results: the hub connects to the MLAT server's BaseStation output (adsb-mlat, see ../mlat) and shows them as MLAT positions

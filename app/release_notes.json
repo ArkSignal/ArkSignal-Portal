@@ -1,5 +1,16 @@
 [
  {
+  "version": "1.9.16",
+  "released": "2026-12-04",
+  "title": "Aircraft positions from stations anywhere",
+  "added": [],
+  "improved": [],
+  "fixed": [
+   "Aircraft from stations far from Arkansas now get positions: the hub no longer throws away every position more than 450 nautical miles from its reference point. Updating restarts the hub once, so stations reconnect"
+  ],
+  "security": []
+ },
+ {
   "version": "1.9.15",
   "released": "2026-12-04",
   "title": "Allowed Feeder Area can be left empty",
