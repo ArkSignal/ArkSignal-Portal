@@ -31,7 +31,7 @@
 
 {% if loc %}
 <div class="panel" style="margin-top:14px;padding:0;overflow:hidden"><div id="stationmap" style="height:300px"></div></div>
-<div class="help" style="margin:6px 4px">{% if approx %}The location is approximate; the owner has chosen to share only a general area.{% else %}The owner has chosen to share the exact location.{% endif %}</div>
+<div class="help" style="margin:6px 4px">{% if f.loc_source == 'estimated' %}The location is estimated from the aircraft this station hears; its owner has not entered one.{% elif approx %}The location is approximate; the owner has chosen to share only a general area.{% else %}The owner has chosen to share the exact location.{% endif %}</div>
 {% endif %}
 
 <div class="panel" style="margin-top:14px">

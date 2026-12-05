@@ -1,0 +1,9 @@
+{# The country and state filter as a form of its own, for a list with no filter form (app/geo.py). Nothing shows until boundaries are loaded. #}
+{% if place %}
+<form class="panel filters placefilter" method="get" style="margin-bottom:12px">
+  {% for k, v in place['keep'] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  {% include "partials/_placefields.html" %}
+  <noscript><button class="btn small" type="submit">Show</button></noscript>
+  {% if place.shown is not none and place.shown != place.total %}<div class="dim" style="align-self:flex-end;padding-bottom:6px">Showing {{ place.shown }} of {{ place.total }}.</div>{% endif %}
+</form>
+{% endif %}

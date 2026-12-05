@@ -6,6 +6,7 @@ import urllib.parse
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from . import geo
 from . import mesh as ms
 from .action_response import action_response
 from .admin import permission_required
@@ -41,7 +42,8 @@ def nodes():
     hours = min(max(int(a["hours"]), 1), 2160) if a.get("hours", "").isdigit() else 168
     net = a.get("network", "") if a.get("network", "") in ("meshtastic", "meshcore") else ""
     rows = ms.nodes_cached(q, role, hours, a.get("placed") == "1", net)
-    return render_template("mesh_nodes.html", rows=rows[:400], total=len(rows), st=ms.stats(), args=a, q=q, role=role, hours=hours, network=net, credit=ms.CREDIT, roles=_roles(), colors=ms.ROLE_COLORS, resources=ms.RESOURCES)
+    rows, place = geo.apply(rows, lambda r: (r.get("lat"), r.get("lon")))
+    return render_template("mesh_nodes.html", place=place, rows=rows[:400], total=len(rows), st=ms.stats(), args=a, q=q, role=role, hours=hours, network=net, credit=ms.CREDIT, roles=_roles(), colors=ms.ROLE_COLORS, resources=ms.RESOURCES)
 
 
 def _roles():
@@ -169,7 +171,8 @@ def mesh_weather():
     _on()
     from . import weather as wx
     units = wx.units_for(request.args.get("units") if request.args.get("units") in ("imperial", "metric") else None)
-    return render_template("mesh_weather.html", rows=ms.weather(), imp=units != "metric", units=units, credit=ms.CREDIT)
+    rows, place = geo.apply(ms.weather(), lambda r: (r.get("lat"), r.get("lon")))
+    return render_template("mesh_weather.html", place=place, rows=rows, imp=units != "metric", units=units, credit=ms.CREDIT)
 
 
 @bp.route("/mesh/<nid>")

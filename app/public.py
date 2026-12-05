@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, jsonify, redirect, render_template, request
 from flask_login import current_user
 
+from . import geo
 from . import rangestats
 from .clientip import client_ip, is_private
 from .db import get_db
@@ -86,7 +87,8 @@ def feeders():
     for r in rows:
         for code, label in badges.get(r["uuid"], []):
             holders.setdefault(code, []).append(r["station_id"])
-    return render_template("feeders.html", badges=badges, achv_defs=ach.definitions() if cfg("achv_enabled") == "1" else [], achv_holders=holders, rows=rows, totals=fd.network_totals(), period=period, sort=sort, badge=cfg("official_badge_text"),
+    rows, place = geo.apply(rows, fd.public_location)   # a hidden location belongs to no area, so the filter gives nothing away
+    return render_template("feeders.html", place=place, badges=badges, achv_defs=ach.definitions() if cfg("achv_enabled") == "1" else [], achv_holders=holders, rows=rows, totals=fd.network_totals(), period=period, sort=sort, badge=cfg("official_badge_text"),
                            periods=fd.PUBLIC_PERIODS, sorts=fd.SORTS, points=_map_points(rows),
                            map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"))
 
@@ -322,15 +324,16 @@ def healthz():
 @bp.route("/airports/")
 def airports():
     q = request.args.get("q", "").strip()
-    region = request.args.get("region", "")
+    country, region = geo.chosen()
+    country = "" if country == geo.NOWHERE else country
     kind = request.args.get("kind", "")
     page = max(1, request.args.get("page", 1, type=int) or 1)
     per = cfg_int("page_size")
     sort = request.args.get("sort", "") if request.args.get("sort") in ap.SORTS else ""
     direction = "desc" if request.args.get("dir") == "desc" else "asc"
-    rows, total = ap.search(q, region, kind, per, (page - 1) * per, sort, direction)
+    rows, total = ap.search(q, region, kind, per, (page - 1) * per, sort, direction, country)
     args = {k: v for k, v in request.args.items() if k != "page" and v}
-    return render_template("airports.html", rows=rows, sort=sort, direction=direction, q=q, region=region, kind=kind, regions=ap.regions(),
+    return render_template("airports.html", rows=rows, sort=sort, direction=direction, q=q, region=region, kind=kind, place=ap.picker(country, region), home_country=ap.home()[0],
                            kinds=ap.TYPE_LABELS, pager={"page": page, "pages": max(1, -(-total // per)), "total": total, "args": args})
 
 

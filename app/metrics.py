@@ -43,6 +43,7 @@ def metrics():
         lines.append(f"adsb_portal_aircraft_tracked {hub['totals']['aircraft']}")
         metric("adsb_portal_aircraft_with_position", "Tracked aircraft with a position")
         lines.append(f"adsb_portal_aircraft_with_position {hub['totals']['with_position']}")
+    _place_info(lines, metric, "adsb_portal_station_info", "Country and state of a named station (none for a hidden location)", "station", [(r["station_id"], fd.public_location(r)) for r in rows])
     metric("adsb_portal_station_online", "1 when the named station is connected")
     for r in rows:
         lines.append(f'adsb_portal_station_online{{station="{_label(r["station_id"])}"}} {1 if r["online"] else 0}')
@@ -135,6 +136,28 @@ def metrics_dump978():
     return Response("\n".join(lines) + "\n", mimetype="text/plain; version=0.0.4")
 
 
+def _place_info(lines, metric, name, help_, key, items):
+    """One series per station (or balloon) saying which country and state it is in, for the dashboards' filters. `items` are (id, public position or None)."""
+    from . import geo
+    metric(name, help_)
+    for (ident, _pos), (country, state) in zip(items, geo.place_names([p for _i, p in items])):
+        lines.append(f'{name}{{{key}="{_label(ident)}",country="{_label(country)}",state="{_label(state)}"}} 1')
+
+
+def _places_present(lines, metric, name, help_, query):
+    """The countries and states that have anything to show, kept ten minutes: the choices of a dashboard whose numbers come from the portal's statistics."""
+    from . import geo
+    from .cache import cached
+    from .db import get_db
+
+    def load():
+        rows = get_db().execute(query).fetchall()
+        return sorted({p for p in geo.place_names([(float(r["lat"]), float(r["lon"])) if r["lat"] is not None else None for r in rows]) if p[0]})
+    metric(name, help_)
+    for country, state in cached((name,), load, 600):
+        lines.append(f'{name}{{country="{_label(country)}",state="{_label(state)}"}} 1')
+
+
 WX_FIELDS = [("temperature_f", "temp_f", "Temperature, degrees Fahrenheit"), ("dew_point_f", "dew_f", "Dew point, degrees Fahrenheit"), ("humidity_percent", "hum", "Relative humidity, percent"),
              ("pressure_inhg", "press_in", "Pressure, inches of mercury"), ("wind_mph", "wind_mph", "Wind speed, miles per hour"), ("gust_mph", "gust_mph", "Wind gust, miles per hour"),
              ("rain_today_in", "rain_day_in", "Rain so far today, inches"), ("rain_rate_in", "rain_rate_in", "Rain rate, inches per hour"), ("solar_wm2", "solar", "Solar radiation, watts per square meter"),
@@ -154,6 +177,8 @@ def _weather_metrics(lines, metric):
     lines.append(f"adsb_portal_wx_stations_total {len(stations)}")
     metric("adsb_portal_wx_stations_online", "Public weather stations that reported lately")
     lines.append(f"adsb_portal_wx_stations_online {sum(1 for s in stations if s['online'])}")
+    _place_info(lines, metric, "adsb_portal_wx_station_info", "Country and state of a public weather station", "station", [(s["sid"], s["loc"]) for s in stations])
+    _places_present(lines, metric, "adsb_portal_wx_place_info", "Countries and states the weather statistics hold stations in", "SELECT DISTINCT round(lat::numeric, 1) AS lat, round(lon::numeric, 1) AS lon FROM wx_station_dir")
     metric("adsb_portal_wx_station_online", "1 when the public weather station reported lately")
     for s in stations:
         lines.append(f'adsb_portal_wx_station_online{{station="{_label(s["sid"])}"}} {1 if s["online"] else 0}')
@@ -173,7 +198,7 @@ def _sonde_metrics(lines, metric):
     from .db import get_db
     try:
         c = sd.counts()
-        aloft = get_db().execute("SELECT serial, agency, kind, last_alt, last_vel_v, last_temp, max_alt, status, last_vel_v FROM sondes WHERE status = 'aloft' AND last_seen > now() - interval '30 minutes'").fetchall()
+        aloft = get_db().execute("SELECT serial, last_lat, last_lon, agency, kind, last_alt, last_vel_v, last_temp, max_alt, status, last_vel_v FROM sondes WHERE status = 'aloft' AND last_seen > now() - interval '30 minutes'").fetchall()
     except Exception:
         get_db().rollback()
         return
@@ -192,6 +217,9 @@ def _sonde_metrics(lines, metric):
     lines.append(f"adsb_portal_sondes_nws_flights_total {c['flights']['nws']}")
     metric("adsb_portal_sonde_stations_active", "Receiving stations heard in the last 24 hours")
     lines.append(f"adsb_portal_sonde_stations_active {c['stations']['active']}")
+    _place_info(lines, metric, "adsb_portal_sonde_info", "Country and state under a balloon in the air", "serial", [(r["serial"], (r["last_lat"], r["last_lon"])) for r in aloft])
+    _places_present(lines, metric, "adsb_portal_sonde_place_info", "Countries and states balloons were heard over in the last 90 days",
+                    "SELECT DISTINCT round(last_lat::numeric, 1) AS lat, round(last_lon::numeric, 1) AS lon FROM sondes WHERE last_seen > now() - interval '90 days' AND last_lat IS NOT NULL")
     metric("adsb_portal_sonde_altitude_m", "Altitude of a balloon in the air, meters")
     for r in aloft:
         if r["last_alt"] is not None:

@@ -528,6 +528,17 @@ MIGRATIONS = [
     "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS ground_elev_ft REAL",
     "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS privacy TEXT",
     "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS station_id_kind TEXT",
+    "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS loc_source TEXT",   # 'estimated' while the site filled the location in from the aircraft heard (stationauto.py)
+    "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS name_auto BOOLEAN NOT NULL DEFAULT FALSE",
+    "CREATE TABLE IF NOT EXISTS feeder_estimate (feeder_uuid TEXT PRIMARY KEY REFERENCES feeders(uuid) ON DELETE CASCADE, x DOUBLE PRECISION NOT NULL, y DOUBLE PRECISION NOT NULL, z DOUBLE PRECISION NOT NULL, w DOUBLE PRECISION NOT NULL, n BIGINT NOT NULL, first_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+    "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS mlat_auto BOOLEAN NOT NULL DEFAULT FALSE",
+    "DROP TABLE IF EXISTS station_airports",
+    "CREATE TABLE IF NOT EXISTS geo_shapes (id SERIAL PRIMARY KEY, country TEXT NOT NULL, region TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, country_name TEXT NOT NULL, area DOUBLE PRECISION NOT NULL, bbox BOX NOT NULL, shape POLYGON NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS geo_shapes_bbox ON geo_shapes USING gist (bbox)",
+    "CREATE INDEX IF NOT EXISTS airports_lat ON airports (lat)",
+    "CREATE INDEX IF NOT EXISTS airports_icao ON airports (lower(icao_code))",
+    "CREATE INDEX IF NOT EXISTS airports_local ON airports (lower(local_code))",
+    "CREATE INDEX IF NOT EXISTS airports_code ON airports (upper(coalesce(nullif(icao_code, ''), ident)))",
     "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ",
     "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS claim_method TEXT",
     "ALTER TABLE feeders ADD COLUMN IF NOT EXISTS setup_receiver TEXT",
@@ -869,6 +880,11 @@ def init_db():
             if d.execute("DELETE FROM settings WHERE key=%s AND value=%s RETURNING key", (key, old)).fetchone():
                 d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.worldwide', %s, %s)", (key, f"{old} -> default (whole world)"))
         d.execute("INSERT INTO settings (key, value) VALUES ('feeder_areas_world_done', '1')")
+    # Airports are loaded for the whole world, once: the old built-in choice (US) moves to the new default and is downloaded again. A different choice stays.
+    if not d.execute("SELECT 1 FROM settings WHERE key='airports_world_done'").fetchone():
+        if d.execute("DELETE FROM settings WHERE key='airport_countries' AND value='US' RETURNING key").fetchone():
+            d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.worldwide', 'airport_countries', 'US -> default (every country)')")
+        d.execute("INSERT INTO settings (key, value) VALUES ('airports_world_done', '1')")
     # Built-in roles: User (auto-assigned at registration, no permissions) and
     # Admin (Super Admin). Neither can be deleted.
     d.execute("INSERT INTO roles (name, description, is_builtin) "

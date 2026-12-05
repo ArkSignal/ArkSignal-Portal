@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, abort, jsonify, render_template, request
 from flask_login import current_user, login_required
 
+from . import geo
 from . import aisdecode, csrf, guard, vault, weather
 from .action_response import action_response
 from .admin import permission_required
@@ -340,9 +341,9 @@ def overview():
     cat = request.args.get("cat", "")
     hours = request.args.get("hours", "")
     hrs = int(hours) if hours.isdigit() and 1 <= int(hours) <= 720 else cfg_int("ais_list_hours")
-    rows = vessels(hrs, q, cat if cat in CATEGORIES else "")
+    rows, place = geo.apply(vessels(hrs, q, cat if cat in CATEGORIES else ""), lambda r: (r.get("lat"), r.get("lon")))
     c = counts()
-    return render_template("ais.html", rows=rows[:500], total=len(rows), c=c, q=q, cat=cat, hours=hrs, cats=CATEGORIES, by_cat=_icount(vessels(hrs)), credit=CREDIT, underway=cfg_int("ais_underway_minutes"))
+    return render_template("ais.html", place=place, rows=rows[:500], total=len(rows), c=c, q=q, cat=cat, hours=hrs, cats=CATEGORIES, by_cat=_icount(vessels(hrs)), credit=CREDIT, underway=cfg_int("ais_underway_minutes"))
 
 
 @bp.route("/ais/map")

@@ -56,6 +56,11 @@ def _where(a):
     st = a.get("status", "")
     if st in ("aloft", "landed", "lost"):
         w.append("s.status = %s"); params.append(st)
+    from . import geo
+    country, region = geo.resolve(a.get("country"), a.get("region"))
+    if country:
+        clause, values = geo.area_sql([("s.last_lat", "s.last_lon"), ("s.launch_lat", "s.launch_lon")], country, region)
+        w.append(clause); params += values
     return " AND ".join(w), params, d1, d2
 
 

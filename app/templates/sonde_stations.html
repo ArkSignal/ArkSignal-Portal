@@ -5,6 +5,7 @@
 <div class="sub">Stations that pick up radiosonde and balloon signals in and around Arkansas. Positions are shown the way their owners chose: rounded by default, exact only when the owner says so.</div>
 <p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="/my/sondes">Claim My Station</a> <a class="btn neutral" href="/sondes/map">Radiosonde Map</a> <a class="btn neutral" href="/feed/sondes">How to Feed</a></p>
 <div class="tfilterbar"><input type="search" class="tfilter" data-table="#sonde-st" placeholder="Search by call sign, software, antenna or owner" aria-label="Search receiving stations"><span class="dim tcount"></span></div>
+{% include "partials/_placefilter.html" %}
 <div class="panel" style="overflow-x:auto">
   <table class="sortable" id="sonde-st">
     <thead><tr><th data-sort="text">Station</th><th data-sort="text">Software</th><th data-sort="text">Antenna</th><th data-sort="num">Flights Heard</th><th data-sort="num">Last Heard</th><th data-sort="text">Position</th><th data-sort="text">Owner</th></tr></thead><tbody>

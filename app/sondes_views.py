@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, Response, abort, jsonify, redirect, render_template, request, url_for, flash
 from flask_login import current_user, login_required
 
+from . import geo
 from . import csrf
 from . import sondes as sd
 from .action_response import action_response
@@ -106,14 +107,15 @@ def flight_list():
         page = 1
     per = 40
     hours = int(a.get("hours", 168)) if a.get("hours", "168").isdigit() else 168
-    total, rows = sd.flights(hours=hours or None, agency=a.get("agency", ""), status=a.get("status", ""), q=a.get("q", "").strip(), kind=a.get("kind", ""), typ=a.get("type", ""), site=a.get("site", ""), station=a.get("station", ""), recovery=a.get("recovery", ""),
+    area_sql, area_args, place = geo.sql([("s.last_lat", "s.last_lon"), ("s.launch_lat", "s.launch_lon")])
+    total, rows = sd.flights(area=(area_sql, area_args), hours=hours or None, agency=a.get("agency", ""), status=a.get("status", ""), q=a.get("q", "").strip(), kind=a.get("kind", ""), typ=a.get("type", ""), site=a.get("site", ""), station=a.get("station", ""), recovery=a.get("recovery", ""),
                              limit=per, offset=(page - 1) * per, sort=a.get("sort", "last"), direction=a.get("dir", "desc"))
     types = [r["type"] for r in get_db().execute("SELECT DISTINCT type FROM sondes WHERE type <> '' ORDER BY type").fetchall()]
     sites = [dict(r) for r in get_db().execute("SELECT DISTINCT site_id, site_name FROM sondes WHERE site_id <> '' ORDER BY site_name").fetchall()]
     heard = [r["callsign"] for r in get_db().execute("SELECT DISTINCT callsign FROM sonde_heard WHERE callsign <> '' ORDER BY callsign").fetchall()]
     if a.get("station") and a["station"] not in heard:
         heard.append(a["station"])   # a station named in a link stays selected even when nobody has heard a balloon from it yet
-    return render_template("sondes_flights.html", heard=heard, rows=rows, total=total, page=page, pages=max(1, -(-total // per)), args=a, hours=hours, hours_choices=HOURS + [(0, "All time")], types=types, sites=sites, archive_on=cfg("sonde_archive_enabled") == "1", **_ctx())
+    return render_template("sondes_flights.html", place=place, heard=heard, rows=rows, total=total, page=page, pages=max(1, -(-total // per)), args=a, hours=hours, hours_choices=HOURS + [(0, "All time")], types=types, sites=sites, archive_on=cfg("sonde_archive_enabled") == "1", **_ctx())
 
 
 def _is_admin():
@@ -241,7 +243,8 @@ def station_list():
                               "(SELECT COUNT(*) FROM sonde_heard h WHERE lower(h.callsign) = lower(s.callsign)) AS flights FROM sonde_stations s LEFT JOIN users u ON u.id = s.owner_id "
                               "WHERE s.public AND NOT s.disabled ORDER BY s.last_seen DESC NULLS LAST, s.callsign").fetchall():
         rows.append({"row": s, "loc": sd.public_position(s)})
-    return render_template("sonde_stations.html", rows=rows, **_ctx())
+    rows, place = geo.apply(rows, lambda r: r["loc"])
+    return render_template("sonde_stations.html", place=place, rows=rows, **_ctx())
 
 
 @bp.route("/sondes/stations/<path:callsign>")

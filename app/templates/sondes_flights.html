@@ -15,6 +15,7 @@
   <div><label for="site">Launch site</label><select id="site" name="site"><option value="">All</option>{% for s in sites %}<option value="{{ s.site_id }}" {{ 'selected' if args.get('site') == s.site_id }}>{{ s.site_name }}</option>{% endfor %}</select></div>
   <div><label for="station">Heard by</label><input type="text" id="station" name="station" list="heard-stations" value="{{ args.get('station', '') }}" maxlength="40" placeholder="Start typing a call sign" autocomplete="off" style="width:190px"><datalist id="heard-stations">{% for c in heard %}<option value="{{ c }}"></option>{% endfor %}</datalist></div>
   <div><label for="sort">Sort by</label><select id="sort" name="sort"><option value="last">Last heard</option><option value="first" {{ 'selected' if args.get('sort') == 'first' }}>First heard</option><option value="max_alt" {{ 'selected' if args.get('sort') == 'max_alt' }}>Highest</option><option value="serial" {{ 'selected' if args.get('sort') == 'serial' }}>Serial</option><option value="site" {{ 'selected' if args.get('sort') == 'site' }}>Launch site</option></select></div>
+  {% include "partials/_placefields.html" %}
   <button class="btn small" type="submit" style="margin:0">Search</button>
 </form>
 {% if current_user.is_authenticated and archive_on %}

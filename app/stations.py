@@ -99,7 +99,7 @@ def release(uuid, user, force=False):
     f = get_owned(uuid, user) if not force else d.execute("SELECT * FROM feeders WHERE uuid=%s AND owner_id IS NOT NULL", (uuid,)).fetchone()
     if f is None:
         return False
-    d.execute("UPDATE feeders SET owner_id=NULL, station_id=NULL, station_id_kind=NULL, claimed_at=NULL, claim_method=NULL WHERE uuid=%s", (uuid,))
+    d.execute("UPDATE feeders SET owner_id=NULL, station_id=NULL, station_id_kind=NULL, name=CASE WHEN name_auto THEN NULL ELSE name END, name_auto=FALSE, mlat_user=CASE WHEN mlat_auto THEN NULL ELSE mlat_user END, mlat_auto=FALSE, claimed_at=NULL, claim_method=NULL WHERE uuid=%s", (uuid,))
     d.execute("INSERT INTO feeder_events (feeder_uuid, event, detail) VALUES (%s,'released',%s)", (uuid, user.username))
     d.commit()
     return True
@@ -145,7 +145,7 @@ def parse_details(form):
         if (lat is None) != (lon is None):
             raise ValueError("Enter both latitude and longitude, or leave both blank.")
         if not in_area(lat, lon):
-            raise ValueError("That location is outside the area this site covers (North America). Feeders elsewhere cannot be listed here.")
+            raise ValueError("That location is outside the area this site covers. Feeders elsewhere cannot be listed here.")
         v["lat"], v["lon"] = lat, lon
         height = _num(form.get("antenna_height_ft"), 0, 3000, "Antenna height")
         ref = form.get("height_ref", "")
@@ -198,7 +198,7 @@ def airport_candidate(lat, lon, exclude_uuid=None):
     Returns (station_id, airport row) or (None, None) when there is no location or no airport data."""
     if lat is None or lon is None:
         return None, None
-    near = [a for a in ap.nearest(lat, lon, 25, ("large_airport", "medium_airport", "small_airport"))
+    near = [a for a in ap.nearest(lat, lon, 25, ap.STATION_TYPES)
             if AIRPORT_IDENT_RE.match(a["ident"] or "")]
     if not near:
         return None, None
@@ -210,6 +210,20 @@ def airport_candidate(lat, lon, exclude_uuid=None):
     return None, a
 
 
+def fill_from_id(uuid, commit=True):
+    """The station name and MLAT user name take the station ID, wherever nobody typed their own (and follow it when it changes). Without a station ID what was filled in is removed."""
+    d = get_db()
+    n = d.execute("UPDATE feeders SET "
+                  "name = CASE WHEN name_auto OR COALESCE(name, '') = '' THEN station_id ELSE name END, "
+                  "name_auto = station_id IS NOT NULL AND (name_auto OR COALESCE(name, '') = ''), "
+                  "mlat_user = CASE WHEN mlat_auto OR COALESCE(mlat_user, '') = '' THEN station_id ELSE mlat_user END, "
+                  "mlat_auto = station_id IS NOT NULL AND (mlat_auto OR COALESCE(mlat_user, '') = '') "
+                  "WHERE uuid=%s", (uuid,)).rowcount
+    if commit:
+        d.commit()
+    return n
+
+
 def set_station_id(uuid, sid, kind):
     sid = sid.upper()
     if not STATION_ID_RE.match(sid):
@@ -218,6 +232,7 @@ def set_station_id(uuid, sid, kind):
         return False, f"{sid} is already in use."
     d = get_db()
     d.execute("UPDATE feeders SET station_id=%s, station_id_kind=%s WHERE uuid=%s", (sid, kind, uuid))
+    fill_from_id(uuid, commit=False)
     d.execute("INSERT INTO feeder_events (feeder_uuid, event, detail) VALUES (%s,'station_id',%s)", (uuid, sid))
     d.commit()
     return True, f"Station ID set to {sid}."

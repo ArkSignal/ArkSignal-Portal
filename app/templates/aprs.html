@@ -15,6 +15,7 @@
   <div><label for="kind">Kind</label><select id="kind" name="kind"><option value="">All</option>{% for k, l in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ l }}</option>{% endfor %}</select></div>
   <div><label for="hours">Heard within</label><select id="hours" name="hours">{% for h, l in [(1, 'the last hour'), (6, '6 hours'), (24, '24 hours'), (72, '3 days'), (168, '7 days')] %}<option value="{{ h }}" {{ 'selected' if hours == h }}>{{ l }}</option>{% endfor %}</select></div>
   <div><label style="margin:0 0 2px"><input type="checkbox" name="airports" value="0" {{ 'checked' if args.get('airports') == '0' }}> Hide airport weather</label></div>
+  {% include "partials/_placefields.html" %}
   <button class="btn small" type="submit" style="margin:0 0 2px">Search</button>
   <a class="btn small neutral" href="/aprs/map" style="margin:0 0 2px">APRS Map</a>
   <a class="btn small neutral" href="/aprs/weather" style="margin:0 0 2px">Weather</a>

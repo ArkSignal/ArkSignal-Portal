@@ -17,7 +17,8 @@
     <div><label for="dr-q">ID, Operator ID or Description</label><input type="text" id="dr-q" name="q" value="{{ q }}" maxlength="60" style="width:230px" placeholder="serial number or registration"></div>
     <div><label for="dr-kind">Status</label><select id="dr-kind" name="kind"><option value="">All</option>{% for k, kv in kinds.items() %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ kv[0] }}</option>{% endfor %}</select></div>
     <div><label for="dr-hours">Heard Within</label><select id="dr-hours" name="hours">{% for h, l in [(1, 'the last hour'), (6, '6 hours'), (24, '24 hours'), (72, '3 days'), (168, '7 days'), (720, '30 days')] %}<option value="{{ h }}" {{ 'selected' if hours == h }}>{{ l }}</option>{% endfor %}</select></div>
-    <button class="btn" type="submit" style="margin:0">Search</button><a class="btn neutral" href="/drones/" style="margin:0">Clear</a>
+    {% include "partials/_placefields.html" %}
+  <button class="btn" type="submit" style="margin:0">Search</button><a class="btn neutral" href="/drones/" style="margin:0">Clear</a>
   </form>
 {% endcall %}
 

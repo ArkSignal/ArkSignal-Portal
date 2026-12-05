@@ -129,7 +129,7 @@ def start_flightlog(app):
     threading.Thread(target=loop, name="flightlog", daemon=True).start()
 
 
-def _filters(q, day_from, day_to):
+def _filters(q, day_from, day_to, area=None):
     q = "".join(ch for ch in (q or "").upper() if ch.isalnum() or ch == "-")[:12]
     where, args = [], []
     if q:
@@ -146,20 +146,23 @@ def _filters(q, day_from, day_to):
     if day_to:
         where.append("first_seen < %s")
         args.append(day_to)
+    if area and area[0]:   # the country and state filter (geo.sql)
+        where.append(area[0])
+        args += area[1]
     return (" WHERE " + " AND ".join(where)) if where else "", args
 
 
-def count(conn, q="", day_from=None, day_to=None):
-    sql, args = _filters(q, day_from, day_to)
+def count(conn, q="", day_from=None, day_to=None, area=None):
+    sql, args = _filters(q, day_from, day_to, area)
     return conn.execute("SELECT COUNT(*) AS n FROM flight_log" + sql, args).fetchone()["n"]
 
 
 SORTS = {"flight": "callsign", "reg": "reg", "type": "type", "first": "first_seen", "last": "last_seen", "alt": "max_alt", "speed": "max_gs"}
 
 
-def search(conn, q="", day_from=None, day_to=None, limit=60, offset=0, sort="last", direction="desc"):
+def search(conn, q="", day_from=None, day_to=None, limit=60, offset=0, sort="last", direction="desc", area=None):
     """Earlier flights matching a callsign, registration, aircraft type or hex code (partial is fine), newest first, optionally within dates."""
-    where_sql, args = _filters(q, day_from, day_to)
+    where_sql, args = _filters(q, day_from, day_to, area)
     sql = ("SELECT id, hex, callsign, reg, type, first_seen, last_seen, start_lat, start_lon, end_lat, end_lon, max_alt, max_gs, positions, mil "
            "FROM flight_log" + where_sql + " ORDER BY " + SORTS.get(sort, "last_seen") + (" ASC" if direction == "asc" else " DESC") + " NULLS LAST, last_seen DESC LIMIT %s OFFSET %s")
     return conn.execute(sql, args + [limit, offset]).fetchall()

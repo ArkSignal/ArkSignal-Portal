@@ -850,8 +850,10 @@ def airports_admin():
 def airports_import():
     countries = request.form.get("countries", "").upper().replace(" ", "")
     codes = [c for c in countries.split(",") if c]
-    if not codes or not all(len(c) == 2 and c.isalpha() for c in codes):
-        return action_response(False, "Enter one or more two-letter country codes separated by commas, for example US or US,CA.",
+    if "ALL" in codes:
+        codes = ["ALL"]
+    if not codes or not all(c == "ALL" or (len(c) == 2 and c.isalpha()) for c in codes):
+        return action_response(False, "Enter ALL for every country, or two-letter country codes separated by commas, for example US or US,CA.",
                                redirect_endpoint="admin.airports_admin")
     set_setting("airport_countries", ",".join(codes))
     get_db().rollback()
@@ -1272,8 +1274,8 @@ def feeder_manage(uuid):
     elif action == "station_id":
         sid = request.form.get("station_id", "").strip()
         if not sid:
-            d.execute("UPDATE feeders SET station_id=NULL, station_id_kind=NULL WHERE uuid=%s", (uuid,))
-            d.commit()
+            d.execute("UPDATE feeders SET station_id=NULL, station_id_kind='none' WHERE uuid=%s", (uuid,))   # cleared on purpose: not filled in again by itself
+            st.fill_from_id(uuid)
             msg = "Station ID cleared."
         else:
             try:

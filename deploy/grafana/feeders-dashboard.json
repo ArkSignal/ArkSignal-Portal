@@ -7,7 +7,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "1m",
   "time": {
     "from": "now-24h",
@@ -428,7 +428,7 @@
       },
       "targets": [
         {
-          "expr": "max(adsb_portal_station_max_range_nm_30d)",
+          "expr": "max(adsb_portal_station_max_range_nm_30d{station=~\"$station\"})",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -679,6 +679,54 @@
   "templating": {
     "list": [
       {
+        "name": "country",
+        "label": "Country",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "ultrafeeder-prom"
+        },
+        "query": {
+          "query": "label_values(adsb_portal_station_info, country)",
+          "refId": "country"
+        },
+        "definition": "label_values(adsb_portal_station_info, country)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "state",
+        "label": "State or Province",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "ultrafeeder-prom"
+        },
+        "query": {
+          "query": "label_values(adsb_portal_station_info{country=~\"$country\"}, state)",
+          "refId": "state"
+        },
+        "definition": "label_values(adsb_portal_station_info{country=~\"$country\"}, state)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
         "name": "station",
         "label": "Station",
         "type": "query",
@@ -687,15 +735,14 @@
           "uid": "ultrafeeder-prom"
         },
         "query": {
-          "query": "label_values(adsb_portal_station_online, station)",
+          "query": "label_values(adsb_portal_station_info{country=~\"$country\",state=~\"$state\"}, station)",
           "refId": "stations"
         },
-        "definition": "label_values(adsb_portal_station_online, station)",
+        "definition": "label_values(adsb_portal_station_info{country=~\"$country\",state=~\"$state\"}, station)",
         "refresh": 2,
         "sort": 1,
         "multi": true,
         "includeAll": true,
-        "allValue": ".*",
         "current": {
           "selected": true,
           "text": "All",

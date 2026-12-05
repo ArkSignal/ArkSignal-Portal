@@ -246,7 +246,7 @@ def start_range_sampler(app):
                     if now - loc_at > 60:       # station locations change rarely
                         from .db import get_db
                         locations = {receiver_key(r["uuid"]): (r["uuid"], r["lat"], r["lon"]) for r in get_db().execute(
-                            "SELECT uuid, lat, lon FROM feeders WHERE lat IS NOT NULL AND lon IS NOT NULL AND NOT banned").fetchall()}
+                            "SELECT uuid, lat, lon FROM feeders WHERE lat IS NOT NULL AND lon IS NOT NULL AND loc_source IS NULL AND NOT banned").fetchall()}   # range is not measured from an estimate
                         loc_at = now
                     data, _err = hub_aircraft()
                     if data and locations and available():
@@ -259,7 +259,14 @@ def start_range_sampler(app):
                             if lock_conn.execute("SELECT pg_try_advisory_lock(727041)").fetchone()[0]:
                                 try:
                                     where = {a["hex"]: (a["lat"], a["lon"]) for a in (data or {}).get("aircraft", []) if a.get("lat") is not None}
-                                    guard.check_adsb(heard_with_position(now, 30) if available() else {}, where)
+                                    heard = heard_with_position(now, 30) if available() else {}
+                                    guard.check_adsb(heard, where)
+                                    try:
+                                        from . import stationauto
+                                        stationauto.run(heard, {a["hex"]: (a["lat"], a["lon"], a.get("alt")) for a in (data or {}).get("aircraft", [])
+                                                                if a.get("lat") is not None and (a.get("seen_pos") is None or a["seen_pos"] < 15)})
+                                    except Exception:
+                                        app.logger.exception("filling in station details failed")
                                 finally:
                                     lock_conn.execute("SELECT pg_advisory_unlock(727041)")
                     if now - flushed_at >= 60:

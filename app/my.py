@@ -255,7 +255,12 @@ def feeder_save(uuid):
         return action_response(False, err, redirect_endpoint="my.feeder", redirect_kwargs={"uuid": uuid})
     if (values.get("website") or "") != (old["website"] or ""):
         values["website_approved"] = False   # a new address is looked at by an administrator before it is shown
+    from . import stationauto
+    stationauto.owner_saved(old, values)
+    moved = values.get("lat") is not None and (values["lat"], values["lon"]) != (old["lat"], old["lon"])
     st.save_details(uuid, values)
+    if moved or not values.get("name") or not values.get("mlat_user"):
+        stationauto.name_station(uuid, force=moved)   # an automatic ID follows a corrected location; an emptied name takes the ID again
     audit("feeder.update", target=uuid)
     return action_response(True, "Station details saved.", redirect_endpoint="my.feeder", redirect_kwargs={"uuid": uuid})
 

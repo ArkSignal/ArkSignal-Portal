@@ -2,6 +2,12 @@
   "updated": "2026-12-04",
   "items": [
     {
+      "title": "Place filters and stations that fill themselves in",
+      "summary": "Lists and the feeder, weather and radiosonde dashboards filter by country and state; airports cover the whole world; a station with no entered location gets one estimated from the aircraft it hears, with a station ID and name from the nearest airport.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
       "title": "Off-site copy to a NAS over HTTPS",
       "summary": "The off-site copy can go to a NAS over WebDAV with HTTPS only (no port 22), proven end to end; the small copy starts right after the nightly backup and sends that same backup so nothing is dumped twice; copies that never reported back close themselves.",
       "status": "done",

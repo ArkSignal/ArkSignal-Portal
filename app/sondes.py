@@ -1078,8 +1078,10 @@ FLIGHT_SORTS = {"last": "s.last_seen", "first": "s.first_seen", "max_alt": "s.ma
 FALLING_SQL = "(COALESCE(s.last_vel_v, 0) < -1.0 OR COALESCE(s.max_alt - s.last_alt, 0) > 300)"
 
 
-def flights(hours=None, agency="", status="", q="", kind="", typ="", site="", limit=50, offset=0, sort="last", direction="desc", station="", recovery="", states=None, since=None, until=None, serial=""):
+def flights(hours=None, agency="", status="", q="", kind="", typ="", site="", limit=50, offset=0, sort="last", direction="desc", station="", recovery="", states=None, since=None, until=None, serial="", area=None):
     where, args = ["TRUE"], []
+    if area and area[0]:   # the country and state filter (geo.sql)
+        where.append(area[0]); args += area[1]
     if serial:
         where.append("lower(s.serial) = lower(%s)"); args.append(serial)
     if since is not None:   # history: flights that were in the air (or on the ground, still being heard) at any time between the two moments

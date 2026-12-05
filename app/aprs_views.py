@@ -5,6 +5,7 @@ import re
 from flask import Blueprint, abort, jsonify, redirect, render_template, request
 from flask_login import current_user
 
+from . import geo
 from . import aprs as ap
 from .action_response import action_response
 from .admin import permission_required
@@ -36,7 +37,8 @@ def overview():
     if a.get("airports") == "0":   # the airports' own weather, relayed over APRS, left out
         rows = [r for r in rows if not r["airport"]]
     st = ap.stats()
-    return render_template("aprs.html", rows=rows[:400], total=len(rows), st=st, args=a, kinds=ap.KIND_LABELS, hours=hours, kind=kind, q=q, credit=ap.CREDIT)
+    rows, place = geo.apply(rows, lambda r: (r.get("lat"), r.get("lon")))
+    return render_template("aprs.html", place=place, rows=rows[:400], total=len(rows), st=st, args=a, kinds=ap.KIND_LABELS, hours=hours, kind=kind, q=q, credit=ap.CREDIT)
 
 
 @bp.route("/aprs/weather")
@@ -47,7 +49,8 @@ def weather():
     hide = request.args.get("airports") == "0"
     if hide:
         rows = [w for w in rows if not w["airport"]]
-    return render_template("aprs_weather.html", rows=rows, credit=ap.CREDIT, hide_airports=hide)
+    rows, place = geo.apply(rows, lambda r: (r.get("lat"), r.get("lon")))
+    return render_template("aprs_weather.html", place=place, rows=rows, credit=ap.CREDIT, hide_airports=hide)
 
 
 @bp.route("/aprs/map")

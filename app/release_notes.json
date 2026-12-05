@@ -1,5 +1,24 @@
 [
  {
+  "version": "1.9.17",
+  "released": "2026-12-04",
+  "title": "Place filters, airports worldwide, and station details filled in",
+  "added": [
+   "Country and state filters on the lists: Feeders, River Traffic, Drones, APRS Stations and Weather, Weather Stations, Balloon Flights, Sonde Receiving Stations, ACARS Stations, Mesh Nodes and Weather, Nets, Winlink Gateways, Flight History and Airports. Your home area is listed first, and Admin > Settings > Places and Search chooses what lists open showing (everywhere by default)",
+   "Country and State choices on the feeder, weather and radiosonde statistics dashboards. Totals for the whole network and the aircraft statistics dashboard still cover everything",
+   "Airports from the whole world, with their runways and radio frequencies (downloaded again once after updating)",
+   "A station whose owner has not entered a location gets one estimated from the aircraft it hears, and a station ID from the nearest airport; the station name and MLAT user name take the station ID. Nothing a person entered is changed (Admin > Settings > Feeders and Claiming)",
+   "Country, state and province boundaries (Natural Earth, public domain) as a new scheduled update, shown on Service Status and credited on the About page"
+  ],
+  "improved": [],
+  "fixed": [
+   "Use Nearest Airport works for stations outside the United States",
+   "The radiosonde statistics dashboard opens showing every flight. Its Status box was starting on Aloft",
+   "The How High Flights Burst chart on the radiosonde statistics dashboard draws instead of showing an error"
+  ],
+  "security": []
+ },
+ {
   "version": "1.9.16",
   "released": "2026-12-04",
   "title": "Aircraft positions from stations anywhere",

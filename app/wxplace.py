@@ -28,8 +28,8 @@ def resolve(q):
     d, out = get_db(), []
     code = re.sub(r"[^A-Za-z0-9]", "", q).upper()
     if re.fullmatch(r"[A-Z0-9]{3,4}", code) and not q.isdigit():
-        for r in d.execute("SELECT ident, name, lat, lon, municipality, region FROM airports WHERE upper(ident)=%s OR upper(icao_code)=%s OR upper(iata_code)=%s OR upper(local_code)=%s ORDER BY scheduled_service DESC LIMIT 3",
-                           (code, code, code, code)).fetchall():
+        for r in d.execute("SELECT ident, name, lat, lon, municipality, region FROM airports WHERE upper(ident)=%s OR upper(icao_code)=%s OR upper(iata_code)=%s OR upper(local_code)=%s ORDER BY (upper(ident)=%s OR upper(coalesce(iata_code, ''))=%s) DESC, (country=%s) DESC, scheduled_service DESC LIMIT 3",
+                           (code, code, code, code, code, code, cfg("home_country").upper())).fetchall():
             out.append({"label": f"{r['name']} ({r['ident']})", "lat": r["lat"], "lon": r["lon"], "kind": "airport", "ident": r["ident"]})
     from . import places
     m = re.match(r"^(.*\S)\s+([A-Za-z]{2})$", q)

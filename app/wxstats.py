@@ -120,6 +120,11 @@ def selected(args):
     picks = [x for x in (args.get("stations") or "").split("|") if ":" in x][:200]
     if picks:
         where.append("(d.src || ':' || d.sid) = ANY(%s)"); params.append(picks)
+    from . import geo
+    country, region = geo.resolve(args.get("country"), args.get("region"))
+    if country:
+        clause, values = geo.area_sql([("d.lat", "d.lon")], country, region)
+        where.append(clause); params += values
     return " AND ".join(where), params
 
 

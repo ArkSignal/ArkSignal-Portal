@@ -16,6 +16,80 @@
  "templating": {
   "list": [
    {
+    "type": "query",
+    "name": "country",
+    "label": "Country",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ultrafeeder-prom"
+    },
+    "query": {
+     "query": "label_values(adsb_portal_wx_place_info, country)",
+     "refId": "country"
+    },
+    "definition": "label_values(adsb_portal_wx_place_info, country)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": false,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "hide": 0,
+    "allValue": ".*"
+   },
+   {
+    "type": "query",
+    "name": "state",
+    "label": "State or Province",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ultrafeeder-prom"
+    },
+    "query": {
+     "query": "label_values(adsb_portal_wx_place_info{country=~\"$country\"}, state)",
+     "refId": "state"
+    },
+    "definition": "label_values(adsb_portal_wx_place_info{country=~\"$country\"}, state)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": false,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "hide": 0,
+    "allValue": ".*"
+   },
+   {
+    "type": "query",
+    "name": "member",
+    "label": "Member Stations",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ultrafeeder-prom"
+    },
+    "query": {
+     "query": "label_values(adsb_portal_wx_station_info{country=~\"$country\",state=~\"$state\"}, station)",
+     "refId": "member"
+    },
+    "definition": "label_values(adsb_portal_wx_station_info{country=~\"$country\",state=~\"$state\"}, station)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": true,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "hide": 2
+   },
+   {
     "type": "custom",
     "name": "sources",
     "label": "Sources",
@@ -298,6 +372,14 @@
        {
         "key": "near",
         "value": "${near}"
+       },
+       {
+        "key": "country",
+        "value": "${country:raw}"
+       },
+       {
+        "key": "region",
+        "value": "${state:raw}"
        }
       ]
      },
@@ -401,6 +483,14 @@
        {
         "key": "near",
         "value": "${near}"
+       },
+       {
+        "key": "country",
+        "value": "${country:raw}"
+       },
+       {
+        "key": "region",
+        "value": "${state:raw}"
        }
       ]
      },
@@ -477,7 +567,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_stations_online",
+     "expr": "count(adsb_portal_wx_station_online{station=~\"$member\"} == 1)",
      "legendFormat": "",
      "refId": "A",
      "datasource": {
@@ -533,7 +623,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_stations_total",
+     "expr": "count(adsb_portal_wx_station_online{station=~\"$member\"})",
      "legendFormat": "",
      "refId": "A",
      "datasource": {
@@ -589,7 +679,7 @@
    },
    "targets": [
     {
-     "expr": "max(adsb_portal_wx_temperature_f)",
+     "expr": "max(adsb_portal_wx_temperature_f{station=~\"$member\"})",
      "legendFormat": "",
      "refId": "A",
      "datasource": {
@@ -645,7 +735,7 @@
    },
    "targets": [
     {
-     "expr": "min(adsb_portal_wx_temperature_f)",
+     "expr": "min(adsb_portal_wx_temperature_f{station=~\"$member\"})",
      "legendFormat": "",
      "refId": "A",
      "datasource": {
@@ -701,7 +791,7 @@
    },
    "targets": [
     {
-     "expr": "max(adsb_portal_wx_gust_mph)",
+     "expr": "max(adsb_portal_wx_gust_mph{station=~\"$member\"})",
      "legendFormat": "",
      "refId": "A",
      "datasource": {
@@ -757,7 +847,7 @@
    },
    "targets": [
     {
-     "expr": "max(adsb_portal_wx_rain_today_in)",
+     "expr": "max(adsb_portal_wx_rain_today_in{station=~\"$member\"})",
      "legendFormat": "",
      "refId": "A",
      "datasource": {
@@ -813,7 +903,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_temperature_f",
+     "expr": "adsb_portal_wx_temperature_f{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {
@@ -862,7 +952,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_humidity_percent",
+     "expr": "adsb_portal_wx_humidity_percent{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {
@@ -911,7 +1001,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_pressure_inhg",
+     "expr": "adsb_portal_wx_pressure_inhg{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {
@@ -960,7 +1050,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_wind_mph",
+     "expr": "adsb_portal_wx_wind_mph{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {
@@ -1009,7 +1099,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_gust_mph",
+     "expr": "adsb_portal_wx_gust_mph{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {
@@ -1058,7 +1148,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_rain_today_in",
+     "expr": "adsb_portal_wx_rain_today_in{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {
@@ -1107,7 +1197,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_solar_wm2",
+     "expr": "adsb_portal_wx_solar_wm2{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {
@@ -1156,7 +1246,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_wx_uv_index",
+     "expr": "adsb_portal_wx_uv_index{station=~\"$member\"}",
      "legendFormat": "{{station}}",
      "refId": "A",
      "datasource": {

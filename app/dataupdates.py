@@ -36,6 +36,12 @@ def _airports():
     return f"{c['airports']} airports, {c['frequencies']} frequencies, {c['runways']} runways"
 
 
+def _boundaries():
+    from . import geo
+    c = geo.import_boundaries()
+    return f"{c['areas']} states and provinces in {c['countries']} countries"
+
+
 def _places():
     from . import places
     c = places.import_places()
@@ -145,6 +151,7 @@ def _dmrlists():
 
 
 JOBS = [
+    Job("boundaries", "Country and State Boundaries", "The outline of every state and province in the world (Natural Earth, public domain), behind the country and state filters on the lists", _boundaries, first_now=True),
     Job("places", "Places", "Cities, ZIP areas and counties for map search (US Census Bureau)", _places),
     Job("counties", "County Outlines", "The shape of every county of the configured states (US Census Bureau TIGERweb), for the County Map and the county pages", _counties),
     Job("sondesites", "Balloon Launch Sites", "Where radiosondes are launched, from SondeHub (National Weather Service sites are recognized by their station number); used to name a flight's launch site", _sondesites),
@@ -300,6 +307,10 @@ def due(key, now, tz):
         now_ = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
         if not (last and now_ - datetime.fromisoformat(last) < timedelta(hours=6)) and not (attempt and now_ - datetime.fromisoformat(attempt) < timedelta(hours=6)):
             return True   # a satellite was added to the chosen list: fetch its orbit data now, not at the next daily time
+    if key == "airports" and last_ok(key) and ap.choice_changed():
+        attempt = get_setting(f"{key}_last_attempt") or None
+        if not (attempt and now - datetime.fromisoformat(attempt) < timedelta(hours=6)):
+            return True   # other countries are chosen than the loaded data was downloaded for (the default became the whole world)
     job = next((j for j in JOBS if j.key == key), None)
     hhmm = "00:00" if job and job.first_now and not last_ok(key) else cfg("airports_update_time")   # a job that has never run does not wait for the daily time
     return ap.update_due(now, last_ok(key), get_setting(f"{key}_last_attempt") or None, days, hhmm, tz)

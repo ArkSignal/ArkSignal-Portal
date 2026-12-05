@@ -20,6 +20,7 @@
     <select id="period" name="period">{% for k, v in periods.items() %}<option value="{{ k }}" {{ 'selected' if k == period }}>{{ v[0] }}</option>{% endfor %}</select></div>
   <div><label for="sort">Rank By</label>
     <select id="sort" name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if k == sort }}>{{ v[0] }}</option>{% endfor %}</select></div>
+  {% include "partials/_placefields.html" %}
   <button class="btn small" type="submit">Apply</button>
 </form>
 

@@ -9,7 +9,8 @@
   <form method="get" action="/radio/winlink" class="tfilterbar" style="align-items:flex-end">
     <div><label for="wl-q">Near (Place, ZIP Code or Airport), or Search the List</label><input type="search" id="wl-q" name="q" value="{{ q }}" maxlength="120" style="width:280px" placeholder="Conway AR, KLIT, 72032"></div>
     <div><label for="wl-m">Mode</label><select id="wl-m" name="mode"><option value="">Any</option>{% for m in modes %}<option value="{{ m }}" {{ 'selected' if mode == m }}>{{ m }}</option>{% endfor %}</select></div>
-    <button class="btn" type="submit" style="margin:0">Show Gateways</button>
+    {% include "partials/_placefields.html" %}
+  <button class="btn" type="submit" style="margin:0">Show Gateways</button>
   </form>
   {% if here %}<p class="help">Distances are from <b>{{ label }}</b>.</p>{% endif %}
 {% endcall %}

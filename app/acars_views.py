@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from . import geo
 from . import acars
 from . import csrf
 from . import stations as st
@@ -115,7 +116,8 @@ def api_stats():
 @bp.route("/acars/stations/")
 def stations_page():
     _need()
-    return render_template("acars_stations.html", rows=acars.public_stations(), online=acars.is_online, shown=acars.shown_position, modes=acars.MODES)
+    rows, place = geo.apply(acars.public_stations(), lambda r: acars.shown_position(r))
+    return render_template("acars_stations.html", place=place, rows=rows, online=acars.is_online, shown=acars.shown_position, modes=acars.MODES)
 
 
 @bp.route("/acars/stations/<sid>")

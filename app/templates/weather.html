@@ -83,10 +83,11 @@
 </div></details>
 
 <details class="panel setsec" id="sec-stations" open style="margin-top:14px;overflow-x:auto"><summary><span class="role-name">Stations</span></summary><div class="secbody">
+  {% include "partials/_placefilter.html" %}
   <div class="tfilterbar"><input type="search" class="tfilter" data-table="#wxlist" placeholder="Search stations by ID, name or owner" aria-label="Search stations"><span class="dim tcount"></span></div>
   <table class="sortable" id="wxlist">
     <tr><th data-sort="text">Station</th><th data-sort="text">Owner</th><th data-sort="text">Status</th><th data-sort="num">Temperature</th><th data-sort="num">Humidity</th><th data-sort="num">Wind</th><th data-sort="num">Pressure</th><th data-sort="num">Rain Today</th><th data-sort="num">Updated</th></tr>
-    {% for r in rows %}
+    {% for r in listed %}
     <tr data-search="{{ r.sid }} {{ r.name }} {{ r.owner }}">
       <td><a href="/weather/{{ r.sid }}"><b class="mono">{{ r.sid }}</b></a>{% if r.name and r.name != r.sid %}<br><span class="dim">{{ r.name }}</span>{% endif %}</td>
       <td>{{ r.owner }}</td>

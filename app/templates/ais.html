@@ -17,7 +17,8 @@
     <div><label for="ais-q">Name, MMSI, Call Sign or Destination</label><input type="text" id="ais-q" name="q" value="{{ q }}" maxlength="60" style="width:230px" placeholder="MISS QUEEN or 366123456"></div>
     <div><label for="ais-cat">Kind</label><select id="ais-cat" name="cat"><option value="">All</option>{% for k, cv in cats.items() %}<option value="{{ k }}" {{ 'selected' if k == cat }}>{{ cv[0] }} ({{ by_cat[k] }})</option>{% endfor %}</select></div>
     <div><label for="ais-hours">Heard Within</label><select id="ais-hours" name="hours">{% for h, l in [(1, 'the last hour'), (6, '6 hours'), (24, '24 hours'), (72, '3 days'), (168, '7 days'), (720, '30 days')] %}<option value="{{ h }}" {{ 'selected' if hours == h }}>{{ l }}</option>{% endfor %}</select></div>
-    <button class="btn" type="submit" style="margin:0">Search</button><a class="btn neutral" href="/ais/" style="margin:0">Clear</a>
+    {% include "partials/_placefields.html" %}
+  <button class="btn" type="submit" style="margin:0">Search</button><a class="btn neutral" href="/ais/" style="margin:0">Clear</a>
   </form>
 {% endcall %}
 

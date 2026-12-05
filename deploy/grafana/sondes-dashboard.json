@@ -16,6 +16,80 @@
  "templating": {
   "list": [
    {
+    "type": "query",
+    "name": "country",
+    "label": "Country",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ultrafeeder-prom"
+    },
+    "query": {
+     "query": "label_values(adsb_portal_sonde_place_info, country)",
+     "refId": "country"
+    },
+    "definition": "label_values(adsb_portal_sonde_place_info, country)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": false,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "hide": 0,
+    "allValue": ".*"
+   },
+   {
+    "type": "query",
+    "name": "state",
+    "label": "State or Province",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ultrafeeder-prom"
+    },
+    "query": {
+     "query": "label_values(adsb_portal_sonde_place_info{country=~\"$country\"}, state)",
+     "refId": "state"
+    },
+    "definition": "label_values(adsb_portal_sonde_place_info{country=~\"$country\"}, state)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": false,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "hide": 0,
+    "allValue": ".*"
+   },
+   {
+    "type": "query",
+    "name": "balloon",
+    "label": "Balloons",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ultrafeeder-prom"
+    },
+    "query": {
+     "query": "label_values(adsb_portal_sonde_info{country=~\"$country\",state=~\"$state\"}, serial)",
+     "refId": "balloon"
+    },
+    "definition": "label_values(adsb_portal_sonde_info{country=~\"$country\",state=~\"$state\"}, serial)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": true,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "hide": 2
+   },
+   {
     "type": "custom",
     "name": "kinds",
     "label": "Kinds",
@@ -49,18 +123,18 @@
     "type": "custom",
     "name": "status",
     "label": "Status",
-    "query": ",aloft,landed,lost",
+    "query": "all,aloft,landed,lost",
     "multi": false,
     "includeAll": false,
     "current": {
-     "text": "",
-     "value": ""
+     "text": "all",
+     "value": "all"
     },
     "options": [
      {
       "selected": true,
-      "text": "",
-      "value": ""
+      "text": "all",
+      "value": "all"
      },
      {
       "selected": false,
@@ -193,6 +267,14 @@
        {
         "key": "status",
         "value": "${status}"
+       },
+       {
+        "key": "country",
+        "value": "${country:raw}"
+       },
+       {
+        "key": "region",
+        "value": "${state:raw}"
        }
       ]
      },
@@ -274,6 +356,14 @@
        {
         "key": "status",
         "value": "${status}"
+       },
+       {
+        "key": "country",
+        "value": "${country:raw}"
+       },
+       {
+        "key": "region",
+        "value": "${state:raw}"
        }
       ]
      },
@@ -281,7 +371,7 @@
       {
        "selector": "from_m",
        "text": "Burst height from (m)",
-       "type": "number"
+       "type": "string"
       },
       {
        "selector": "n",
@@ -355,6 +445,14 @@
        {
         "key": "status",
         "value": "${status}"
+       },
+       {
+        "key": "country",
+        "value": "${country:raw}"
+       },
+       {
+        "key": "region",
+        "value": "${state:raw}"
        }
       ]
      },
@@ -436,6 +534,14 @@
        {
         "key": "status",
         "value": "${status}"
+       },
+       {
+        "key": "country",
+        "value": "${country:raw}"
+       },
+       {
+        "key": "region",
+        "value": "${state:raw}"
        }
       ]
      },
@@ -886,7 +992,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_sonde_altitude_m",
+     "expr": "adsb_portal_sonde_altitude_m{serial=~\"$balloon\"}",
      "legendFormat": "{{serial}} {{source}}",
      "refId": "A",
      "datasource": {
@@ -935,7 +1041,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_sonde_vertical_speed_ms",
+     "expr": "adsb_portal_sonde_vertical_speed_ms{serial=~\"$balloon\"}",
      "legendFormat": "{{serial}} {{source}}",
      "refId": "A",
      "datasource": {
@@ -984,7 +1090,7 @@
    },
    "targets": [
     {
-     "expr": "adsb_portal_sonde_temperature_c",
+     "expr": "adsb_portal_sonde_temperature_c{serial=~\"$balloon\"}",
      "legendFormat": "{{serial}} {{source}}",
      "refId": "A",
      "datasource": {

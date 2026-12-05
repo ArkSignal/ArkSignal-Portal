@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Mesh <span>Weather</span></h1>
 <div class="sub">Mesh nodes that report sensor readings (temperature, humidity, pressure, wind, rain, light) in the clear, with their newest values from the last 24 hours. Units follow the Display menu. {{ credit }}.</div>
+{% include "partials/_placefilter.html" %}
 <div class="panel" style="overflow-x:auto">
   {% if rows %}<div class="tfilterbar" style="margin-bottom:8px"><input type="search" class="tfilter" data-table="mesh-wx" placeholder="Filter by node name" aria-label="Filter the table by node name"><span class="dim tcount"></span></div>
   <table class="sortable" id="mesh-wx"><thead><tr><th data-sort="text">Node</th><th data-sort="num">Temperature ({{ '°F' if imp else '°C' }})</th><th data-sort="num">Humidity (%)</th><th data-sort="num">Pressure ({{ 'inHg' if imp else 'hPa' }})</th><th data-sort="num">Wind ({{ 'mph' if imp else 'km/h' }})</th><th data-sort="num">Rain, Last Hour ({{ 'in' if imp else 'mm' }})</th><th data-sort="num">Light (lux)</th><th data-sort="text">Reported</th></tr></thead><tbody>

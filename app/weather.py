@@ -45,7 +45,7 @@ PUSH_KINDS = ("ecowitt_push", "wu_push", "relay")
 CLOUD_KINDS = ("ecowitt_cloud", "tempest_cloud")
 from .privacy import PRIVACY   # the one list of location choices: Exact, Near, Close, General, Wide, Hidden
 
-SELECT = ("SELECT w.*, COALESCE(f.station_id, w.station_id) AS sid, COALESCE(f.lat, w.lat) AS plat, COALESCE(f.lon, w.lon) AS plon, "
+SELECT = ("SELECT w.*, COALESCE(f.station_id, w.station_id) AS sid, COALESCE(CASE WHEN f.loc_source IS NULL THEN f.lat END, w.lat, f.lat) AS plat, COALESCE(CASE WHEN f.loc_source IS NULL THEN f.lon END, w.lon, f.lon) AS plon, "
           "COALESCE(f.privacy, w.privacy, 'general') AS pprivacy, f.uuid AS fuuid, f.banned AS fbanned, f.name AS fname, "
           "u.username AS owner_name, u.display_name AS owner_display, u.callsign AS owner_callsign, COALESCE((SELECT p.enabled FROM wx_push p WHERE p.station_pk = w.id), FALSE) AS aprs_on "
           "FROM wx_stations w LEFT JOIN feeders f ON f.uuid = w.feeder_uuid LEFT JOIN users u ON u.id = w.owner_id ")

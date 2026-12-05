@@ -1,0 +1,2 @@
+{# Keeps the chosen country and state when another form on the page is sent. #}
+{% for k in ("country", "region") %}{% if k in request.args %}<input type="hidden" name="{{ k }}" value="{{ request.args[k] }}">{% endif %}{% endfor %}

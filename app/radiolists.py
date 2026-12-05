@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, available_timezones
 from flask import Blueprint, abort, flash, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from . import geo
 from .action_response import action_response
 from .admin import permission_required
 from .audit import audit
@@ -228,8 +229,9 @@ def nets():
         if day.isdigit() and e["recurrence"] != "daily" and e["weekday"] != int(day):
             continue
         rows.append(dict(e, when=when_text(e), nxt=next_runs(e, now, 3)))
+    rows, place = geo.apply(rows, lambda r: (r.get("lat"), r.get("lon")))
     soon = sorted((r for r in rows if r["nxt"] and r["nxt"][0] < now + timedelta(days=7)), key=lambda r: r["nxt"][0])
-    return render_template("radio_nets.html", rows=rows, soon=soon, q=q, day=day, mode=mode, modes=NET_MODES, weekdays=WEEKDAYS, now=now, can_add=cfg("radiolists_enabled") == "1")
+    return render_template("radio_nets.html", place=place, rows=rows, soon=soon, q=q, day=day, mode=mode, modes=NET_MODES, weekdays=WEEKDAYS, now=now, can_add=cfg("radiolists_enabled") == "1")
 
 
 @bp.route("/radio/winlink")
@@ -257,8 +259,9 @@ def winlink():
             continue
         dist = distance_mi(here[0], here[1], e["lat"], e["lon"]) if here and e["lat"] is not None else None
         rows.append(dict(e, dist=dist))
+    rows, place = geo.apply(rows, lambda r: (r.get("lat"), r.get("lon")))
     rows.sort(key=lambda r: (r["dist"] is None, r["dist"] if r["dist"] is not None else 0, r["name"]))
-    return render_template("radio_winlink.html", rows=rows, q=q, mode=mode, modes=WL_MODES, here=here, label=label)
+    return render_template("radio_winlink.html", place=place, rows=rows, q=q, mode=mode, modes=WL_MODES, here=here, label=label)
 
 
 # ------------------------------------------------------------------ My Account

@@ -15,6 +15,7 @@ import time
 from flask import Blueprint, abort, jsonify, render_template, request
 from flask_login import current_user, login_required
 
+from . import geo
 from . import csrf, guard, ridodecode, vault, weather
 from .action_response import action_response
 from .admin import permission_required
@@ -326,8 +327,8 @@ def overview():
     kind = request.args.get("kind", "")
     hours = request.args.get("hours", "")
     hrs = int(hours) if hours.isdigit() and 1 <= int(hours) <= 720 else cfg_int("rid_list_hours")
-    rows = drones(hrs, q, kind if kind in KINDS else "")
-    return render_template("drones.html", rows=rows[:500], total=len(rows), c=counts(), q=q, kind=kind, hours=hrs, kinds=KINDS, credit=CREDIT, current=cfg_int("rid_current_minutes"))
+    rows, place = geo.apply(drones(hrs, q, kind if kind in KINDS else ""), lambda r: (r.get("lat"), r.get("lon")))
+    return render_template("drones.html", place=place, rows=rows[:500], total=len(rows), c=counts(), q=q, kind=kind, hours=hrs, kinds=KINDS, credit=CREDIT, current=cfg_int("rid_current_minutes"))
 
 
 @bp.route("/drones/map")

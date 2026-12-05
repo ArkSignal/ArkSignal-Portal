@@ -193,9 +193,10 @@ def airport_points(units="imperial", bbox=None, info=None):
     if cfg("metar_api_url").strip() == "" or cfg("airport_weather_default") not in ("0", "1"):
         return []
     names = airport_codes()
-    pos = {r["code"]: (r["lat"], r["lon"]) for r in get_db().execute("SELECT upper(coalesce(nullif(icao_code, ''), ident)) AS code, lat, lon FROM airports WHERE length(coalesce(nullif(icao_code, ''), ident)) = 4").fetchall()}
+    reports = _metars(bbox, info)
+    pos = {r["code"]: (r["lat"], r["lon"]) for r in get_db().execute("SELECT upper(coalesce(nullif(icao_code, ''), ident)) AS code, lat, lon FROM airports WHERE upper(coalesce(nullif(icao_code, ''), ident)) = ANY(%s)", (list(reports),)).fetchall()}
     out = []
-    for code, m in _metars(bbox, info).items():
+    for code, m in reports.items():
         if code not in pos:
             continue
         if bbox and not (bbox[0] <= pos[code][0] <= bbox[2] and bbox[1] <= pos[code][1] <= bbox[3]):

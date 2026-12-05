@@ -65,7 +65,7 @@ def _find_airport(code):
     code = (code or "").strip().upper()
     if not code:
         return None
-    r = get_db().execute("SELECT id FROM airports WHERE iata_code=%s OR icao_code=%s OR gps_code=%s OR ident=%s ORDER BY (iata_code=%s) DESC, id LIMIT 1", (code, code, code, code, code)).fetchone()
+    r = get_db().execute("SELECT id FROM airports WHERE iata_code=%s OR icao_code=%s OR gps_code=%s OR ident=%s ORDER BY (iata_code=%s) DESC, (icao_code=%s) DESC, (ident=%s) DESC, id LIMIT 1", (code, code, code, code, code, code, code)).fetchone()
     return _airport(r["id"]) if r else None
 
 
@@ -183,7 +183,7 @@ def find_airport_by_name(name):
         return None
     longest = max(want, key=len)
     best = None
-    for r in get_db().execute("SELECT id, name, type FROM airports WHERE name ILIKE %s AND type IN ('large_airport','medium_airport','small_airport') LIMIT 80", ("%" + longest + "%",)).fetchall():
+    for r in get_db().execute("SELECT id, name, type FROM airports WHERE name ILIKE %s AND type IN ('large_airport','medium_airport','small_airport') ORDER BY (type='large_airport') DESC, (type='medium_airport') DESC LIMIT 200", ("%" + longest + "%",)).fetchall():
         have = _name_words(r["name"])
         if have == want or (want <= have and len(want) >= 2) or (have <= want and len(have) >= 2):
             score = (2 if have == want else 1, {"large_airport": 3, "medium_airport": 2}.get(r["type"], 1))
@@ -426,7 +426,7 @@ def _airport_of(a):
     if not a:
         return None
     code_i, code_a = (a.get("icao") or "").upper(), (a.get("iata") or "").upper()
-    r = get_db().execute("SELECT id FROM airports WHERE (%s <> '' AND (icao_code=%s OR ident=%s OR gps_code=%s)) OR (%s <> '' AND iata_code=%s) ORDER BY (icao_code=%s) DESC, id LIMIT 1", (code_i, code_i, code_i, code_i, code_a, code_a, code_i)).fetchone()
+    r = get_db().execute("SELECT id FROM airports WHERE (%s <> '' AND (icao_code=%s OR ident=%s OR gps_code=%s)) OR (%s <> '' AND iata_code=%s) ORDER BY (icao_code=%s) DESC, (ident=%s) DESC, id LIMIT 1", (code_i, code_i, code_i, code_i, code_a, code_a, code_i, code_i)).fetchone()
     ap = _airport(r["id"]) if r else None
     return {"id": ap["id"], "code": code_of(ap), "name": ap["name"], "city": ap["municipality"] or "", "label": f"{ap['name']} ({code_of(ap)})"} if ap else None
 

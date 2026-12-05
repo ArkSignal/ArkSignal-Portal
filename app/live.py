@@ -14,6 +14,7 @@ import urllib.request
 from flask import Blueprint, abort, redirect, Response, current_app, jsonify, render_template, request
 from flask_login import current_user
 
+from . import geo
 from . import airports as ap
 from . import alerts as al
 from . import flightlog, maplayers, rangestats, receivers, typedb
@@ -563,13 +564,15 @@ def flight_history():
     page = max(1, request.args.get("page", 1, type=int) or 1)
     size = cfg_int("page_size")
     d = get_db()
-    total = flightlog.count(d, q, start, stop)
+    area_sql, area_args, place = geo.sql([("start_lat", "start_lon"), ("end_lat", "end_lon")])
+    area = (area_sql, area_args)
+    total = flightlog.count(d, q, start, stop, area)
     sort = request.args.get("sort", "last") if request.args.get("sort") in flightlog.SORTS else "last"
     direction = "asc" if request.args.get("dir") == "asc" else "desc"
-    rows = flightlog.search(d, q, start, stop, size, (page - 1) * size, sort, direction)
+    rows = flightlog.search(d, q, start, stop, size, (page - 1) * size, sort, direction, area)
     first = d.execute("SELECT MIN(first_seen) AS t FROM flight_log").fetchone()["t"]
     pager = {"page": page, "pages": max(1, -(-total // size)), "total": total, "args": {k: v for k, v in request.args.items() if k != "page"}}
-    return render_template("history.html", rows=rows, pager=pager, sort=sort, direction=direction, q=q, durations=_HIST_DURATIONS, ends=_HIST_ENDS, duration=duration, end=end, custom=custom, error=error,
+    return render_template("history.html", place=place, rows=rows, pager=pager, sort=sort, direction=direction, q=q, durations=_HIST_DURATIONS, ends=_HIST_ENDS, duration=duration, end=end, custom=custom, error=error,
                            shown_from=start.astimezone(tz).strftime("%Y-%m-%dT%H:%M"), shown_to=stop.astimezone(tz).strftime("%Y-%m-%dT%H:%M"), tz=cfg("timezone"),
                            since=first, enabled=cfg("flightlog_enabled") == "1", days=cfg_int("flightlog_days"), export=_export_box(), replay_from=int(start.timestamp()))
 

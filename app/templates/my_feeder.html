@@ -77,7 +77,7 @@
 
 <details class="panel setsec" id="sec-station-id" open style="margin-top:14px"><summary><span class="role-name">Station ID</span></summary><div class="secbody">
   
-  <p style="margin-top:0">{% if f.station_id %}This station's ID is <b class="mono">{{ f.station_id }}</b>.{% else %}Choose an ID for this station. It is how the station is identified on the public pages.{% endif %}</p>
+  <p style="margin-top:0">{% if f.station_id %}This station's ID is <b class="mono">{{ f.station_id }}</b>{% if f.station_id_kind == 'auto' %}, assigned automatically from the nearest airport{% endif %}.{% else %}Choose an ID for this station. It is how the station is identified on the public pages.{% endif %}</p>
   <div style="display:flex;gap:14px;flex-wrap:wrap">
     <form method="post" action="/my/feeders/{{ f.uuid }}/station-id"
           {% if f.station_id %}data-confirm="Change this station's ID? Anyone who has linked to the old ID will need the new one."{% endif %}>
@@ -92,7 +92,7 @@
   </div>
   <div class="help">
     {% if not current_user.callsign %}Add your amateur radio callsign on your <a href="/my/profile">profile</a> to use it here. {% endif %}
-    {% if not opts.airport_row %}Save the station's location below to see the nearest-airport option.{% else %}Nearest airport: {{ opts.airport_row.name }} ({{ opts.airport_row.ident }}), about {{ '%.1f' % opts.airport_row.miles if opts.airport_row.miles is defined else '' }} {{ 'miles' if opts.airport_row.miles is defined }}.{% endif %}
+    {% if f.lat is none %}Save the station's location below to see the nearest-airport option.{% elif not opts.airport_row %}No airport is loaded near this location yet.{% else %}Nearest airport: {{ opts.airport_row.name }} ({{ opts.airport_row.ident }}), about {{ '%.1f' % opts.airport_row.miles if opts.airport_row.miles is defined else '' }} {{ 'miles' if opts.airport_row.miles is defined }}.{% endif %}
   </div>
 </div></details>
 
@@ -102,23 +102,25 @@
   
   <label for="name">Station Name</label>
   <input type="text" id="name" name="name" value="{{ f.name or '' }}" maxlength="60">
+  <div class="help">Leave it empty to use your Station ID.</div>
   <label for="description">Description</label>
   <input type="text" id="description" name="description" value="{{ f.description or '' }}" maxlength="500">
   <label for="mlat_user">MLAT User Name (optional)</label>
   <input type="text" id="mlat_user" name="mlat_user" value="{{ f.mlat_user or '' }}" placeholder="{{ f.station_id or 'Station ID' }}" maxlength="40" style="max-width:260px">
-  <div class="help">Only needed if your <span class="mono">MLAT_USER</span> is already set to something other than your Station ID. Enter it here and the portal will recognise your MLAT connection. Leave it empty to use your Station ID. Stations that send their UUID, as ultrafeeder does, are recognised either way.</div>
+  <div class="help">Only needed if your <span class="mono">MLAT_USER</span> is already set to something other than your Station ID. Enter it here and the portal will recognise your MLAT connection. Left empty, it is filled in with your Station ID. Stations that send their UUID, as ultrafeeder does, are recognised either way.</div>
   <label for="website">Website</label>
   <input type="text" id="website" name="website" value="{{ f.website or '' }}" placeholder="https://" maxlength="200">
   <label class="check"><input type="checkbox" name="website_public" value="1" {{ 'checked' if f.website_public }}>
     <span><b>Show this link publicly</b><br><span class="dim">Adds a Visit link for your station site to the public feeders list and your station page. It opens in a new tab. An administrator looks at a new address before it is shown. Leave this off to keep the link private.</span></span></label>
 
   <div class="grp">Location</div>
-  <div class="help" style="margin-top:0">Click the map to place the station, or type the coordinates. This site covers North America: a location elsewhere cannot be saved. Your exact location is stored privately; the privacy option below controls what the public sees.</div>
+  <div class="help" style="margin-top:0">Click the map to place the station, or type the coordinates. A location outside the area this site covers cannot be saved. Your exact location is stored privately; the privacy option below controls what the public sees.</div>
   <div id="pickmap" style="height:320px;border-radius:12px;border:1px solid var(--line);margin:10px 0"></div>
   <div style="display:flex;gap:14px;flex-wrap:wrap">
-    <div><label for="lat">Latitude</label><input type="text" id="lat" name="lat" value="{{ f.lat if f.lat is not none else '' }}" style="max-width:170px"></div>
-    <div><label for="lon">Longitude</label><input type="text" id="lon" name="lon" value="{{ f.lon if f.lon is not none else '' }}" style="max-width:170px"></div>
+    <div><label for="lat">Latitude</label><input type="text" id="lat" name="lat" value="{{ f.lat if f.lat is not none and f.loc_source != 'estimated' else '' }}" style="max-width:170px"></div>
+    <div><label for="lon">Longitude</label><input type="text" id="lon" name="lon" value="{{ f.lon if f.lon is not none and f.loc_source != 'estimated' else '' }}" style="max-width:170px"></div>
   </div>
+  {% if f.loc_source == 'estimated' %}<div class="help">Estimated from the aircraft this station hears: about <span class="mono">{{ '%.2f' % f.lat }}, {{ '%.2f' % f.lon }}</span>. Leave both boxes empty to keep the estimate, or enter the real location to replace it.</div>{% endif %}
   <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
     <div><label for="antenna_height_ft">Antenna Height (feet)</label><input type="text" id="antenna_height_ft" name="antenna_height_ft" value="{{ f.antenna_height_ft if f.antenna_height_ft is not none else '' }}" style="max-width:150px"></div>
     <div><label for="height_ref">Measured</label>

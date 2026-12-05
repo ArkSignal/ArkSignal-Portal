@@ -175,7 +175,7 @@ def check_adsb(heard, positions):
     expire()
     d = get_db()
     from .receivers import receiver_key
-    rows = d.execute("SELECT f.uuid, f.owner_id, f.lat, f.lon, f.online, (SELECT msg_per_s FROM feeder_samples s WHERE s.feeder_uuid=f.uuid ORDER BY ts DESC LIMIT 1) AS rate "
+    rows = d.execute("SELECT f.uuid, f.owner_id, CASE WHEN f.loc_source IS NULL THEN f.lat END AS lat, CASE WHEN f.loc_source IS NULL THEN f.lon END AS lon, f.online, (SELECT msg_per_s FROM feeder_samples s WHERE s.feeder_uuid=f.uuid ORDER BY ts DESC LIMIT 1) AS rate "
                      "FROM feeders f WHERE f.online AND NOT f.banned").fetchall()
     shared = {}
     for acs in heard.values():

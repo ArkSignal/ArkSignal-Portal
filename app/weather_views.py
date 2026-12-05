@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for, flash
 from flask_login import current_user, login_required
 
+from . import geo
 from . import weather as wx
 from . import stations as st
 from . import csrf
@@ -111,7 +112,8 @@ def weather_page():
         return r
     extremes = [("Hottest", best("temp_f"), "temp_f"), ("Coldest", best("temp_f", False), "temp_f"), ("Windiest", best("gust_mph"), "gust_mph"), ("Wettest Today", best("rain_day_in"), "rain_day_in")]
     extremes = [(label, r, wx.show(k, r["latest"][k], units)) for label, r, k in extremes if r and (k != "rain_day_in" or r["latest"][k] > 0)]
-    return render_template("weather.html", space_on=cfg("spaceweather_enabled") == "1", sonde_on=cfg("sonde_enabled") == "1", wx_live=cfg_int("wx_live_seconds"), rows=rows, live=len(live), extremes=extremes, units=units, wx_metric=cfg("wx_map_metric"), wx_arrows=cfg("wx_map_arrows") == "1",
+    listed, place = geo.apply(rows, lambda r: r["loc"])
+    return render_template("weather.html", listed=listed, place=place, space_on=cfg("spaceweather_enabled") == "1", sonde_on=cfg("sonde_enabled") == "1", wx_live=cfg_int("wx_live_seconds"), rows=rows, live=len(live), extremes=extremes, units=units, wx_metric=cfg("wx_map_metric"), wx_arrows=cfg("wx_map_arrows") == "1",
                            map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"))
 
 

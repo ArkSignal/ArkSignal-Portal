@@ -22,7 +22,7 @@ t = adm.get(B + P).text
 labels = ["Places", "Airports", "Hospitals", "Trauma Levels and Services", "Hospital Positions Check", "Interesting Aircraft", "Air Ambulances"]
 pos = [t.index(f'<span class="role-name">{l}</span>') for l in labels]
 check("every source is listed, in the order that suits their dependencies", pos == sorted(pos), pos)
-check("each has its schedule, a Run Now button and its last result", t.count("Run Now") >= 18 and t.count("Update every (days, 0 = off)") == 18 and t.count("Next automatic run") == 18)
+check("each has its schedule, a Run Now button and its last result", t.count("Run Now") >= 19 and t.count("Update every (days, 0 = off)") == 19 and t.count("Next automatic run") == 19)
 check("it is in the admin menu", 'href="/admin/data-updates/"' in t)
 psql("delete from settings where key in ('places_update_days','hospitals_update_days','hems_update_days','trauma_update_days','trauma_source_url','airports_update_time')")
 t = adm.get(B + P).text
