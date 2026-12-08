@@ -42,7 +42,7 @@ def run(width, height, label):
         else:
             js_click(d, "#fs-close")
             check(f"{label}: Close folds the Filters up", rect(d, "#lv-toolsbody")[4] == "none")
-        check(f"{label}: the Filters button says it can bring them back", d.find_element(By.ID, "lv-filtbtn").text.startswith("Layers"))
+        check(f"{label}: the toolbar's Filters button is there to bring them back", rect(d, "#lv-tab-filters")[4] != "none" and rect(d, "#lv-dock")[4] != "none")
         d.get(B + "/live"); time.sleep(3)
         check(f"{label}: the folded choice is remembered after a reload", rect(d, "#lv-toolsbody")[4] == "none" and rect(d, "#lv-fold")[4] == "none")
         js_click(d, "#lv-filtbtn")

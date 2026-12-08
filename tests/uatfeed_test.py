@@ -72,7 +72,7 @@ js = {f["station_id"]: f for f in requests.get(B + "/api/feeders.json").json()["
 check("the public API has the flag", js.get("UAT-978", {}).get("uat") is True and js.get("PLAIN-1090", {}).get("uat") is False, {k: v.get("uat") for k, v in js.items() if k in ("UAT-978", "PLAIN-1090")})
 sp = requests.get(B + "/feeders/UAT-978").text
 check("its public page says it is receiving UAT", "UAT (978 MHz)" in sp and "Receiving" in sp)
-check("another station's page does not", '<div class="tl">UAT (978 MHz)</div>' not in requests.get(B + "/feeders/PLAIN-1090").text and '<div class="tl">UAT (978 MHz)</div>' in sp)
+check("another station's page does not", '<span class="k">UAT (978 MHz)</span>' not in requests.get(B + "/feeders/PLAIN-1090").text and '<span class="k">UAT (978 MHz)</span>' in sp)
 my = adm.get(B + "/my/feeders/" + UAT_UUID).text
 check("the owner's station page says UAT came through, with the count and an honest note for others", "UAT (978 MHz)" in my and "receiving" in my and "1 aircraft in the last hour" in my, re.findall(r"UAT[^<]{0,120}", my)[:3])
 mq = adm.get(B + "/my/feeders/" + QUIET_UUID).text

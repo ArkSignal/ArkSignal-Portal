@@ -62,6 +62,7 @@ d = webdriver.Chrome(options=o)
 try:
     for page in ("/counties/", "/repeaters/map", "/live"):
         d.get(B + page); time.sleep(4)
+        d.execute_script("document.getElementById('lv-searchbtn').click()"); time.sleep(.5)   # Search is a button on the map toolbar
         box = d.find_element(By.ID, "q"); box.clear(); box.send_keys("klit"); time.sleep(1.5)
         shown = d.execute_script("var b=document.getElementById('ms-box'); return b && b.style.display !== 'none' ? b.querySelectorAll('.ms-i').length : 0")
         check(f"{page}: typing in the search box shows suggestions", shown >= 1, shown)

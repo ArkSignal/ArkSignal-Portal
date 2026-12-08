@@ -1,23 +1,139 @@
 {% extends "base.html" %}
-{% block title %}{{ place.label if place else 'Weather for a Place' }} Weather{% endblock %}
+{% block title %}{% if place and not mine %}{{ place.label }} Weather{% else %}My Weather{% endif %}{% endblock %}
 {% block content %}
 {% include "partials/_wxicons.html" %}
 <style>@media(max-width:760px){.wxcharts{grid-template-columns:minmax(0,1fr)!important}}.wxcharts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}.wxchart h3{margin:8px 0 2px;font-size:.95rem;display:flex;gap:6px;align-items:center}.wxchart svg.pc{display:block;width:100%;height:150px}
-.fcs{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}.fc{flex:0 0 170px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel2,transparent)}.fc b{display:block}.fc .ft{font:700 1.6rem/1.1 'JetBrains Mono',monospace;margin:4px 0}.fc.night{opacity:.85}.fc .fd{font-size:.78rem;color:var(--dim)}
-.fc[data-date]{cursor:pointer}.fc.sel{border-color:var(--accent,#3ee6a8);box-shadow:0 0 0 1px var(--accent,#3ee6a8) inset}
-.hrs{display:flex;gap:4px;overflow-x:auto;padding:6px 0 8px}.hr{flex:0 0 74px;text-align:center;padding:6px 4px;border-radius:10px}.hr .ht{font-size:.8rem;color:var(--dim)}.hr .hv{font:700 1.05rem/1.3 'JetBrains Mono',monospace}.hr .hs{font-size:.7rem;color:var(--dim);min-height:2.2em}.hr .hd{display:none;font-size:.75rem;color:var(--dim)}.hr .hp{font-size:.8rem;color:#4aa3ff;min-height:1.2em}.hr .hq{font-size:.72rem;color:#4aa3ff;min-height:1.1em;line-height:1.1}.hr .hp span{font-size:.68rem}.hr.sun .hv{color:var(--dim);font-weight:600}
-@media(max-width:760px){.hrs{flex-direction:column;overflow-x:visible;gap:0}.hr{flex:none;display:grid;grid-template-columns:62px 38px 52px 1fr;align-items:center;gap:6px;text-align:left;border-bottom:1px solid var(--line);border-radius:0;padding:6px 2px}.hr .hp,.hr .hq{display:none}.hr.sun{grid-template-columns:62px 38px 1fr}.hr .hs{min-height:0;font-size:.82rem;color:inherit}.hr .hd{display:block;grid-column:4;font-size:.72rem}.hr .hs{grid-column:4}}
-.pq{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.pq input[type=text]{width:min(100%,360px)}</style>
-<h1>{% if place %}{{ place.label }} <span>Weather</span>{% else %}Weather for <span>a Place</span>{% endif %}</h1>
-<div class="sub">{% if place %}Made from the readings of the weather stations near {{ place.label }}: members' stations, APRS stations and airports.{% else %}Type a ZIP code, a city, an airport code or an address to get its weather, made from the stations near it.{% endif %}</div>
-<form method="get" action="/weather/place" class="panel pq" style="margin-top:10px">
-  <div><label for="pl-q">ZIP code, city, airport or address</label><input type="text" id="pl-q" name="q" value="{{ q }}" placeholder="72201, Conway AR, KLIT, 1 Main St Little Rock" maxlength="120" required autocomplete="off"></div>
+.pq{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.pq input[type=text]{width:min(100%,360px)}
+
+.pl-top{display:flex;gap:12px 24px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}.pl-top>div:first-child{flex:1 1 300px}.pl-top h1{margin:0}.pl-top .pq{margin:0;padding:10px 14px;flex:0 1 auto}.pl-top .pq label{display:none}.pl-top .pq input[type=text]{width:min(100%,260px)}.pl-top .pq .subnav{border:0;padding:0;margin:0!important}.pl-top .sub{margin-bottom:0}
+.plbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.plbar .btn{margin:0}.plchip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:.88rem;white-space:nowrap;max-width:100%}.plchip>a,a.plchip{padding:6px 12px;text-decoration:none;color:var(--text);overflow:hidden;text-overflow:ellipsis}.plchip.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.plchip form{margin:0}.plchip button{background:none;border:0;color:var(--dim);cursor:pointer;font-size:1.05rem;padding:4px 10px 4px 2px;margin:0}
+#pl-manage{margin-top:10px}#pl-manage[hidden],#pl-managebtn[hidden]{display:none}.plrow{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding:8px 0}.plrow:first-child{margin-top:8px}.plrow form,.plrow>div{display:flex;gap:6px;margin:0;flex-wrap:wrap;align-items:center}.plrow .btn{margin:0}.plrow input[type=text]{width:240px;max-width:100%;margin:0}.plrow>*:last-child{margin-left:auto}
+#pl-addform{display:flex;gap:8px;align-items:center;margin:0;flex-wrap:wrap}#pl-addform[hidden],#pl-add[hidden],.plquick[hidden]{display:none}#pl-addform input[type=text]{width:220px;margin:0}.plquick{display:inline-flex;gap:4px 10px;flex-wrap:wrap;font-size:.88rem}
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:14px;align-items:stretch}.dash>details.setsec{margin:0;min-width:0}
+.c4{grid-column:span 4}.c12{grid-column:span 12}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}
+@media(max-width:1100px){.c7,.c5{grid-column:span 12}}@media(max-width:1250px){.c4{grid-column:span 6}}@media(max-width:860px){.c6,.c4{grid-column:span 12}}
+#pl-map{height:430px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}@media(max-width:760px){ #pl-map{height:300px}}
+.pl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.pl-bar .btn{margin:0}.pl-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.pl-seg button{background:none;border:0;color:var(--dim);padding:6px 12px;cursor:pointer;font:inherit;font-size:.85rem}.pl-seg button.active{background:var(--panel2,rgba(255,255,255,.08));color:var(--text);font-weight:700}
+#pl-time{flex:1 1 120px;min-width:90px}#pl-when{font-size:.8rem;color:var(--dim);min-width:64px}#pl-opts{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+/* Right now: one wide band, the temperature on the left and a tile for each instrument, each with its own last 24 hours */
+.nowband{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.6fr);gap:14px}@media(max-width:900px){.nowband{grid-template-columns:minmax(0,1fr)}}
+.hero{display:flex;flex-direction:column;justify-content:center;gap:2px;position:relative;padding-bottom:34px;min-width:0}.hero .t{display:flex;align-items:center;gap:14px}.hero .t b{font:700 4rem/1 'JetBrains Mono',monospace}.hero .t b small{font-size:1.3rem}.hero .words{font-size:1.25rem;font-weight:700}.hero .spark{position:absolute;left:0;right:0;bottom:0;height:30px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}@media(max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}}
+.tile{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.tile .k{font-size:.76rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}.tile .v{font:700 1.45rem/1.25 'JetBrains Mono',monospace;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tile .v small{font-size:.8rem}.tile .s{font-size:.8rem;color:var(--dim)}.tile .spark{height:26px;margin-top:auto;width:100%}
+.spark{width:100%;display:block}.spark polyline{fill:none;stroke:var(--acc);stroke-width:1.6;vector-effect:non-scaling-stroke}.spark polygon{fill:var(--acc);opacity:.10}
+.aqi{border-radius:8px;padding:0 8px;font-weight:700}
+.extras{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-size:.85rem}.extras span b{font-family:'JetBrains Mono',monospace}
+/* The week ahead: a row a day, its low-to-high drawn on the week's own scale */
+.day{display:grid;grid-template-columns:52px 30px 38px 34px minmax(40px,1fr) 34px;gap:6px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;padding:5px 4px;cursor:pointer;text-align:left;border-radius:8px}
+.day.sel{background:rgba(62,230,168,.10);box-shadow:0 0 0 1px var(--acc) inset}.day .p{font-size:.75rem;color:var(--acc2);text-align:right}.day .lo,.day .hi{font:600 .95rem 'JetBrains Mono',monospace;text-align:right}.day .lo{color:var(--dim)}
+.span{height:8px;border-radius:4px;background:rgba(127,150,180,.18);position:relative}.span i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.daytext{margin-top:8px;font-size:.88rem}.daytext p{margin:0 0 6px}
+/* Hour by hour: one drawing for the whole week, scrolled sideways */
+#mg-read{min-height:1.5em;font-size:.9rem;margin-bottom:4px}#mg-scroll{overflow-x:auto;padding-bottom:6px}#mg-scroll svg.mg{display:block;font-family:inherit}.mg text{fill:var(--text);font-size:11px}.mg text.d{fill:var(--dim)}.mg text.r{fill:var(--acc2)}
+/* Today against history */
+.scale{margin:2px 0 16px}.scale .track{position:relative;height:26px;margin:18px 0 16px}.scale .rec{position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:rgba(127,150,180,.22)}.scale .avg{position:absolute;top:6px;height:14px;border-radius:7px;background:rgba(79,179,255,.30)}.scale .fcst{position:absolute;top:10px;height:6px;border-radius:3px;background:var(--acc)}
+.scale .dot{position:absolute;top:6px;width:14px;height:14px;margin-left:-7px;box-sizing:border-box;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}.scale .lab{position:absolute;font:700 .8rem 'JetBrains Mono',monospace;transform:translateX(-50%);white-space:nowrap}.scale .lab.up{top:-14px}.scale .lab.dn{top:24px}
+.key{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:.78rem;color:var(--dim)}.key i{display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:5px;vertical-align:middle}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:.85rem;margin:12px 0 8px}.bars .b{display:block;height:10px;border-radius:5px;background:var(--acc2)}
+/* Sun and moon: the day drawn midnight to midnight */
+.daybar{position:relative;height:30px;border-radius:8px;overflow:hidden;background:#0b1630}.daybar i{position:absolute;top:0;bottom:0}.daybar i.now{width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 4px #000}.dayticks{display:flex;justify-content:space-between;font-size:.72rem;color:var(--dim);margin:3px 0 10px}
+.sunrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.sunrow b{display:block;font:700 1.15rem 'JetBrains Mono',monospace}.sunrow span{font-size:.76rem;color:var(--dim)}
+.kv{width:100%;border-collapse:collapse}.kv td,.kv th{padding:5px 0;border-bottom:1px solid var(--line);text-align:left}.kv td+td,.kv th+th{text-align:right;padding-left:10px}.kv td.mono{white-space:nowrap}@media(max-width:420px){.kv{font-size:.82rem}}.kv tr:last-child td{border-bottom:0}
+.moons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;margin-top:12px;font-size:.8rem}.moonnow{display:flex;gap:12px;align-items:center;margin-top:12px}</style>
+{% if place %}<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">{% endif %}
+{% macro moon(e, size) %}<svg width="{{ size }}" height="{{ size }}" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="10" fill="#39424e"/>{% set rx = (10 * cos(e)) | abs %}<path d="M0,-10 A10,10 0 0 {{ 1 if e < 180 else 0 }} 0,10 A{{ '%.2f' % rx }},10 0 0 {{ 1 if (90 < e < 180 or e > 270) else 0 }} 0,-10 Z" fill="#e9eef5"/></svg>{% endmacro %}
+<div class="pl-top"><div><h1>{% if place and not mine %}{{ place.label }} <span>Weather</span>{% else %}My <span>Weather</span>{% endif %}</h1><div class="sub">{% if place %}Made from the readings of the weather stations near {{ place.label }}: members' stations, APRS stations and airports.{% else %}Type a ZIP code, a city, an airport code or an address, or use your location, to get the weather there, made from the stations near it.{% endif %}</div></div>
+<form method="get" action="/weather/place" class="panel pq">
+  <div><label for="pl-q">ZIP code, city, airport or address</label><input type="text" id="pl-q" aria-label="ZIP code, city, airport or address" name="q" value="{{ q }}" placeholder="ZIP, city, airport or address" maxlength="120" required autocomplete="off"></div>
   <button class="btn" type="submit" style="margin:0 0 2px">Show Weather</button>
   <button class="btn small neutral" type="button" id="pl-here" style="margin:0 0 2px" title="Uses your browser's position (asked first; it is not sent anywhere except as the place to show)">Use My Location</button><span id="pl-hnote" class="dim" style="font-size:.8rem"></span>
-  {% if place %}<a class="btn small neutral" style="margin:0 0 2px" href="/weather/map?lat={{ '%.4f' % place.lat }}&amp;lon={{ '%.4f' % place.lon }}&amp;zoom=10">Weather Map Here</a>
-  <span class="subnav" style="margin:0 0 0 auto"><a class="{{ 'active' if units == 'imperial' }}" href="?q={{ q | urlencode }}{% if not q %}&amp;lat={{ place.lat }}&amp;lon={{ place.lon }}{% endif %}&amp;units=imperial">&deg;F, mph, in</a><a class="{{ 'active' if units == 'metric' }}" href="?q={{ q | urlencode }}{% if not q %}&amp;lat={{ place.lat }}&amp;lon={{ place.lon }}{% endif %}&amp;units=metric">&deg;C, km/h, mm</a></span>{% endif %}
+  {% if place %}<span class="subnav" style="margin:0 0 0 auto"><a class="{{ 'active' if units == 'imperial' }}" href="?q={{ q | urlencode }}{% if not q %}&amp;lat={{ place.lat }}&amp;lon={{ place.lon }}{% endif %}&amp;units=imperial">&deg;F, mph, in</a><a class="{{ 'active' if units == 'metric' }}" href="?q={{ q | urlencode }}{% if not q %}&amp;lat={{ place.lat }}&amp;lon={{ place.lon }}{% endif %}&amp;units=metric">&deg;C, km/h, mm</a></span>{% endif %}
 </form>
+</div>
 {% if q and not place %}<div class="panel" style="margin-top:14px"><p style="margin:0">Nothing was found for <b>{{ q }}</b>. Try a ZIP code, a city with its state (Conway, AR) or an airport code (KLIT).</p></div>{% endif %}
+<div class="plbar" id="pl-saved" data-guest="{{ '' if current_user.is_authenticated else '1' }}">
+  {% if station %}<a class="plchip{{ ' on' if place and mine and station.label == place.label }}" href="/weather/place?lat={{ station.lat }}&amp;lon={{ station.lon }}&amp;q={{ station.label | urlencode }}&amp;units={{ units }}">{{ station.label }}</a>{% endif %}
+  {% for s in saved %}<span class="plchip{{ ' on' if here and here.id == s.id }}"><a href="/weather/place?lat={{ s.lat }}&amp;lon={{ s.lon }}&amp;q={{ s.label | urlencode }}&amp;units={{ units }}">&#9733; {{ s.label }}</a><form method="post" action="/weather/place/forget"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ s.id }}"><input type="hidden" name="back" value="{{ request.full_path }}"><button type="submit" title="Remove {{ s.label }}" aria-label="Remove {{ s.label }}">&times;</button></form></span>{% endfor %}
+  <span id="pl-mine" style="display:contents"></span>
+  {% if place and not here %}<button type="button" class="btn small neutral" id="pl-add">&#9734; Save This Place</button>
+  <form id="pl-addform" method="post" action="/weather/place/save" hidden>{% if current_user.is_authenticated %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<input type="hidden" name="lat" value="{{ place.lat }}"><input type="hidden" name="lon" value="{{ place.lon }}"><input type="hidden" name="back" value="{{ request.full_path }}">
+    <input type="text" name="label" value="{{ '' if place.label == 'My location' else place.label[:80] }}" maxlength="80" placeholder="Name this place" aria-label="Name this place" required><button type="submit" class="btn small">Save</button></form>{% endif %}
+  <button type="button" class="btn small neutral" id="pl-managebtn" aria-expanded="false"{% if not saved %} hidden{% endif %}>Manage Places</button>
+  {% if quick and not saved %}<span class="plquick dim" id="pl-quick">Try {% for c in quick %}<a href="/weather/place?q={{ c | urlencode }}&amp;units={{ units }}">{{ c.split(',')[0] }}</a>{% endfor %}</span>{% endif %}
+</div>
+<div class="panel" id="pl-manage"{% if not request.args.get('manage') or (current_user.is_authenticated and not saved) %} hidden{% endif %}>
+  <b>Manage Places</b> <span class="dim">Rename, reorder, remove, or pick the one this page opens on (otherwise it opens on the last place you looked at).</span>
+  <div id="pl-rows">{% if current_user.is_authenticated %}{% set back = request.full_path.replace('manage=1', '').rstrip('?&') %}{% set back = back ~ ('&' if '?' in back else '?') ~ 'manage=1' %}
+    {% for s in saved %}<div class="plrow">
+      <form method="post" action="/weather/place/manage" class="plname"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ s.id }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="do" value="rename"><input type="text" name="label" value="{{ s.label }}" maxlength="80" aria-label="Name of {{ s.label }}" required><button type="submit" class="btn small neutral">Rename</button></form>
+      <form method="post" action="/weather/place/manage"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ s.id }}"><input type="hidden" name="back" value="{{ back }}">
+        <button type="submit" class="btn small neutral" name="do" value="up" title="Move up" aria-label="Move {{ s.label }} up"{% if loop.first %} disabled{% endif %}>&#9650;</button><button type="submit" class="btn small neutral" name="do" value="down" title="Move down" aria-label="Move {{ s.label }} down"{% if loop.last %} disabled{% endif %}>&#9660;</button>
+        <button type="submit" class="btn small {{ '' if s.opens else 'neutral' }}" name="do" value="{{ 'unopen' if s.opens else 'open' }}" aria-pressed="{{ 'true' if s.opens else 'false' }}">{{ 'Opens First' if s.opens else 'Open First' }}</button></form>
+      <form method="post" action="/weather/place/forget"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ s.id }}"><input type="hidden" name="back" value="{{ back }}"><button type="submit" class="btn small neutral">Remove</button></form>
+    </div>{% endfor %}{% endif %}</div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var bar = document.getElementById("pl-saved"), add = document.getElementById("pl-add"), form = document.getElementById("pl-addform"), guest = bar.getAttribute("data-guest") === "1";
+  var P = {{ ({"lat": place.lat, "lon": place.lon} if place else none) | tojson }}, units = {{ units | tojson }}, max = {{ max_places }};
+  var mbtn = document.getElementById("pl-managebtn"), panel = document.getElementById("pl-manage");
+  mbtn.setAttribute("aria-expanded", String(!panel.hidden));
+  mbtn.addEventListener("click", function () { panel.hidden = !panel.hidden; mbtn.setAttribute("aria-expanded", String(!panel.hidden)); });
+  if (add) add.addEventListener("click", function () { add.hidden = true; form.hidden = false; form.elements.label.focus(); });
+  if (!guest) return;
+  // a guest's saved places stay in their own browser
+  function load() { try { var l = JSON.parse(localStorage.getItem("wx.places") || "[]"); return Array.isArray(l) ? l.filter(function (x) { return x && x.label && isFinite(x.lat) && isFinite(x.lon); }) : []; } catch (e) { return []; } }
+  function keep(l) { try { localStorage.setItem("wx.places", JSON.stringify(l)); } catch (e) {} }
+  function same(a, b) { return b && Math.abs(a.lat - b.lat) < 0.0006 && Math.abs(a.lon - b.lon) < 0.0006; }
+  function link(s) { return "/weather/place?lat=" + s.lat + "&lon=" + s.lon + "&q=" + encodeURIComponent(s.label) + "&units=" + units; }
+  // opened with nothing asked for: go to the place chosen to open first
+  var first = load().filter(function (s) { return s.opens; })[0];
+  if (first && !location.search) { location.replace(link(first)); return; }
+  function button(text, label, off, act) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn small neutral"; b.textContent = text; b.disabled = off; b.setAttribute("aria-label", label); b.title = label;
+    b.addEventListener("click", act); return b;
+  }
+  function rows() {   // the same panel a member has, kept in this browser
+    var box = document.getElementById("pl-rows"), list = load(); box.textContent = "";
+    function change(fn) { var l = load(); fn(l); keep(l); draw(); }
+    list.forEach(function (s, i) {
+      var row = document.createElement("div"), name = document.createElement("form"), input = document.createElement("input"), mid = document.createElement("div"), ok = document.createElement("button");
+      row.className = "plrow"; name.className = "plname"; input.type = "text"; input.value = s.label; input.maxLength = 80; input.required = true; input.setAttribute("aria-label", "Name of " + s.label);
+      ok.type = "submit"; ok.className = "btn small neutral"; ok.textContent = "Rename"; name.appendChild(input); name.appendChild(ok);
+      name.addEventListener("submit", function (e) { e.preventDefault(); if (input.value.trim()) change(function (l) { l[i].label = input.value.trim(); }); });
+      mid.appendChild(button("▲", "Move " + s.label + " up", i === 0, function () { change(function (l) { l.splice(i - 1, 0, l.splice(i, 1)[0]); }); }));
+      mid.appendChild(button("▼", "Move " + s.label + " down", i === list.length - 1, function () { change(function (l) { l.splice(i + 1, 0, l.splice(i, 1)[0]); }); }));
+      var o = button(s.opens ? "Opens First" : "Open First", s.opens ? "Stop opening on " + s.label : "Open on " + s.label, false, function () { change(function (l) { var on = !l[i].opens; l.forEach(function (x) { x.opens = false; }); l[i].opens = on; }); });
+      if (s.opens) o.classList.remove("neutral");
+      mid.appendChild(o);
+      row.appendChild(name); row.appendChild(mid); row.appendChild(button("Remove", "Remove " + s.label, false, function () { change(function (l) { l.splice(i, 1); }); }));
+      box.appendChild(row);
+    });
+    mbtn.hidden = !list.length; if (!list.length) panel.hidden = true;
+  }
+  function draw() {
+    var box = document.getElementById("pl-mine"), list = load(); box.textContent = "";
+    list.forEach(function (s) {
+      var c = document.createElement("span"), a = document.createElement("a"), x = document.createElement("button");
+      c.className = "plchip" + (same(s, P) ? " on" : "");
+      a.href = link(s); a.textContent = "★ " + s.label;
+      x.type = "button"; x.textContent = "×"; x.title = "Remove " + s.label; x.setAttribute("aria-label", x.title);
+      x.addEventListener("click", function () { keep(load().filter(function (y) { return !same(y, s); })); draw(); });
+      c.appendChild(a); c.appendChild(x); box.appendChild(c);
+    });
+    var q = document.getElementById("pl-quick"); if (q) q.hidden = list.length > 0;
+    if (add) add.hidden = list.some(function (s) { return same(s, P); });
+    rows();
+  }
+  if (form) form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var l = load().filter(function (y) { return !same(y, P); }), name = form.elements.label.value.trim();
+    if (!name) return;
+    l.push({label: name.slice(0, 80), lat: P.lat, lon: P.lon}); keep(l.slice(-max)); form.hidden = true; draw();
+  });
+  draw();
+})();
+</script>
 {% if choices %}<p class="dim" style="margin:10px 0 0">Did you mean: {% for c in choices %}<a href="/weather/place?lat={{ '%.4f' % c.lat }}&amp;lon={{ '%.4f' % c.lon }}&amp;q={{ c.label | urlencode }}&amp;units={{ units }}">{{ c.label }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 
 <script nonce="{{ csp_nonce() }}">
@@ -29,50 +145,139 @@
       function (e) { if (!auto) n.textContent = window.isSecureContext ? "Could not get your position: " + e.message : "Your browser only shares its position on a secure (https) address."; }, {timeout: 10000, maximumAge: 600000});
   }
   b.addEventListener("click", function () { go(false); });
-  {% if not place and not q %}try { if (!sessionStorage.getItem("plAuto")) { sessionStorage.setItem("plAuto", "1"); go(true); } } catch (e) {}   // opens on where you are, once per visit{% endif %}
+  {% if auto_here %}try { if (!sessionStorage.getItem("plAuto")) { sessionStorage.setItem("plAuto", "1"); go(true); } } catch (e) {}   // opens on where you are, once per visit{% endif %}
 })();
 </script>
+{% macro airtile() %}<div class="tile" id="pl-air"><span class="k">Air Quality</span><span class="v"><span class="aqi" style="background:{{ air.color }};color:{{ air.ink }}">{{ air.aqi }}</span></span><b style="font-size:.9rem">{{ air.name }}</b><span class="s">{% for p, v, c in air['items'] %}{{ p }} {{ v }}{{ ', ' if not loop.last }}{% endfor %}{% if air.tomorrow %}<br>Tomorrow: {{ air.tomorrow.name }}{% endif %}</span></div>{% endmacro %}
 {% if place %}
-<details class="panel setsec" id="sec-now" open style="margin-top:14px"><summary><span class="role-name">Current Conditions</span></summary><div class="secbody">
-  {% if n_live %}<div id="wx-now-body">{% include "partials/_wx_now.html" %}</div>
-  <div class="help">Worked out from {{ n_live }} reporting station{{ '' if n_live == 1 else 's' }} within {{ radius }} miles, the nearer ones counting more.{% if widened %} Fewer than two stations were reporting close by, so the search widened to {{ radius }} miles.{% endif %}</div>
-  {% else %}<p class="dim" style="margin:0">No station within {{ radius }} miles is reporting right now. The forecast below still applies, or try a bigger town nearby.</p>{% endif %}
+<div class="dash">
+<details class="panel setsec c12" id="sec-now" open><summary><span class="role-name">Right Now</span></summary><div class="secbody">
+  {% if n_live %}<div id="wx-now-body" class="nowband">
+    <div class="hero">
+      <div class="t">{% if cond %}<svg class="wxi big cond-{{ cond[0] }}" style="width:62px;height:62px"><use href="#wxi-{{ cond[0] }}"/></svg>{% endif %}<b id="wx-temp">{{ show('temp_f')[0] }}<small>{{ show('temp_f')[1] }}</small></b></div>
+      <div class="words">{{ cond[1] if cond else 'Right Now' }}</div>
+      <div class="dim">{% if la.feels_f is not none %}Feels like {{ show('feels_f')[0] }}{{ show('feels_f')[1] }}{% endif %}{% if hi %} &middot; High {{ deg(hi.temp) }}&deg;{% endif %}{% if lo %} &middot; Low {{ deg(lo.temp) }}&deg;{% endif %}</div>
+      <svg class="spark" data-spark="temp_f" viewBox="0 0 100 30" preserveAspectRatio="none" aria-label="Temperature over the last 24 hours"></svg>
+    </div>
+    <div class="tiles">
+      {% if la.wind_mph is not none %}<div class="tile"><span class="k">Wind</span><span class="v">{% if la.wind_dir is not none %}<svg viewBox="-10 -10 20 20" width="20" height="20" role="img" aria-label="from {{ compass }}"><g transform="rotate({{ (la.wind_dir + 180) % 360 }})"><path d="M0,-9 L6,7 L0,3.5 L-6,7 Z" fill="var(--acc)"/></g></svg>{% endif %}{{ show('wind_mph')[0] }}<small>{{ show('wind_mph')[1] }}</small></span><span class="s">{% if la.wind_dir is not none %}from the {{ compass }}{% endif %}{% if la.gust_mph is not none %}, gusts {{ show('gust_mph')[0] }}{% endif %}</span><svg class="spark" data-spark="wind_mph" viewBox="0 0 100 30" preserveAspectRatio="none"></svg></div>{% endif %}
+      {% if la.hum is not none %}<div class="tile"><span class="k">Humidity</span><span class="v">{{ show('hum')[0] }}<small>{{ show('hum')[1] }}</small></span><span class="s">{% if la.dew_f is not none %}Dew point {{ show('dew_f')[0] }}{{ show('dew_f')[1] }}{% endif %}</span><svg class="spark" data-spark="hum" viewBox="0 0 100 30" preserveAspectRatio="none"></svg></div>{% endif %}
+      {% if la.press_in is not none %}<div class="tile"><span class="k">Pressure</span><span class="v">{{ show('press_in')[0] }}<small>{{ show('press_in')[1] }}</small></span><span class="s">{{ trend|capitalize if trend else '' }}</span><svg class="spark" data-spark="press_in" viewBox="0 0 100 30" preserveAspectRatio="none"></svg></div>{% endif %}
+      {% if la.rain_day_in is not none %}<div class="tile"><span class="k">Rain Today</span><span class="v">{{ show('rain_day_in')[0] }}<small>{{ show('rain_day_in')[1] }}</small></span><span class="s">{% if la.rain_rate_in %}Falling at {{ show('rain_rate_in')[0] }} {{ show('rain_rate_in')[1] }}{% else %}None falling now{% endif %}</span><svg class="spark" data-spark="rain_day_in" viewBox="0 0 100 30" preserveAspectRatio="none"></svg></div>{% endif %}
+      {% if air %}{{ airtile() }}{% endif %}
+    </div>
+  </div>
+  <div class="extras">{% for k, label in (('cloud_pct', 'Cloud cover'), ('uv', 'UV index'), ('solar', 'Solar radiation'), ('lightning_n', 'Lightning strikes today')) %}{% if la.get(k) is not none and not (k == 'lightning_n' and not la.get(k)) %}<span>{{ label }} <b>{% if k == 'cloud_pct' %}{{ '%.0f' % la.get(k) }} %{% else %}{{ show(k)[0] }} {{ show(k)[1] }}{% endif %}</b></span>{% endif %}{% endfor %}</div>
+  <div class="help">Worked out from {{ n_live }} reporting station{{ '' if n_live == 1 else 's' }} within {{ radius }} miles, the nearer ones counting more. The small lines are the last 24 hours.{% if widened %} Fewer than two stations were reporting close by, so the search widened to {{ radius }} miles.{% endif %}</div>
+  {% else %}<p class="dim" style="margin:0">No station within {{ radius }} miles is reporting right now. The forecast below still applies, or try a bigger town nearby.</p>{% if air %}<div class="tiles" style="margin-top:10px">{{ airtile() }}</div>{% endif %}{% endif %}
+  {% if air %}<div class="help">Air quality: {{ air.area }}{% if air.state %}, {{ air.state }}{% endif %}{% if air.time %}, {{ air.time }} {{ air.zone }}{% endif %}. Preliminary data from {{ air.agency ~ ' and ' if air.agency }}<a href="https://www.airnow.gov/" rel="noopener" target="_blank">EPA AirNow</a>.</div>{% endif %}
 </div></details>
 
-{% if forecast and forecast.periods %}
-<details class="panel setsec" id="sec-forecast" open style="margin-top:14px"><summary><span class="role-name">Forecast</span></summary><div class="secbody">
-  <div class="fcs">
-    {% for p in forecast.periods %}<div class="fc {{ '' if p.daytime else 'night' }}" title="{{ p.detail }}"{% if forecast.hours and p.date %} data-date="{{ p.date }}" tabindex="0" role="button"{% endif %}><b>{{ p.name }}</b>{% if p.icon %}<svg class="wxi big cond-{{ p.icon }}" style="width:44px;height:44px;margin:6px 0 0"><use href="#wxi-{{ p.icon }}"/></svg>{% endif %}<div class="ft">{{ p.temp }}&deg;{{ p.unit }}</div><div>{{ p.short }}</div><div class="fd">{{ p.wind }}{% if p.rain %} &middot; {{ p.rain }}% rain{% endif %}</div></div>{% endfor %}
+<details class="panel setsec {{ 'c7' if week else 'c12' }}" id="sec-map" open><summary><span class="role-name">Weather Map</span></summary><div class="secbody">
+  <div id="pl-map"></div>
+  <div class="pl-bar">
+    <span class="pl-seg" id="pl-over">{% if radar %}<button type="button" data-o="radar">Radar</button>{% endif %}{% if satellite %}<button type="button" data-o="sat">Satellite</button>{% endif %}<button type="button" data-o="off">Off</button></span>
+    <button type="button" class="btn small neutral" id="pl-play">Play</button><input type="range" id="pl-time" min="0" max="0" value="0" aria-label="Radar time"><span id="pl-when"></span>
+    <button type="button" class="btn small neutral" id="pl-optsbtn" aria-expanded="false">Stations</button>
+    <a class="btn small neutral" href="/weather/map?lat={{ '%.4f' % place.lat }}&amp;lon={{ '%.4f' % place.lon }}&amp;zoom=10">Full Map</a>
   </div>
-  {% macro amt(h) %}{% set parts = [] %}{% for k, w in (('liq', 'rain'), ('snowmm', 'snow'), ('icemm', 'ice')) %}{% if h[k] is defined and h[k] >= 0.25 and not (k == 'liq' and h.snowmm is defined and h.snowmm > 0 and h.liq <= h.snowmm / 5) %}{% set c = conv('rain_day_in', h[k] / 25.4, units) %}{% if parts.append(c[0] ~ ' ' ~ c[1] ~ ' ' ~ w) %}{% endif %}{% endif %}{% endfor %}{{ parts | join(', ') }}{% endmacro %}
-  {% if forecast.hours %}<h3 id="hr-title" style="margin:14px 0 6px;font-size:.95rem">Hourly Forecast <span class="dim" id="hr-day"></span> <span class="dim" id="hr-tot" style="font-weight:400"></span></h3>
-  {% for d, t in (forecast.totals or {}).items() %}<span class="dtot" data-date="{{ d }}" hidden>{% set parts = [] %}{% for k, w in (('liq', 'rain'), ('snowmm', 'snow'), ('icemm', 'ice')) %}{% if t[k] >= 0.1 %}{% set c = conv('rain_day_in', t[k] / 25.4, units) %}{% if parts.append(c[0] ~ ' ' ~ c[1] ~ ' ' ~ w) %}{% endif %}{% endif %}{% endfor %}{{ ('Expected: ' ~ parts | join(', ')) if parts else 'No measurable precipitation expected' }}</span>{% endfor %}
-  <div class="hrs" id="hrs">{% for h in forecast.hours %}{% if h.sun %}<div class="hr sun" data-date="{{ h.date }}"><div class="ht">{{ h.label }}</div><svg viewBox="0 0 34 34" style="width:34px;height:34px"><path d="M5 23a12 12 0 0 1 24 0z" fill="{{ '#ffb347' if h.sun == 'Sunset' else '#ffd24f' }}"/><path d="M2 23h30" stroke="currentColor" stroke-width="1.5" opacity=".5"/><path d="{{ 'M17 5v-3m0 3l-2-2m2 2l2-2' if h.sun == 'Sunrise' else 'M17 2v3m0-3l-2 2m2-2l2 2' }}" stroke="currentColor" stroke-width="1.5" fill="none" opacity=".7"/></svg><div class="hv" style="font-size:.85rem">{{ h.sun }}</div></div>
-  {% else %}<div class="hr" data-date="{{ h.date }}" title="{{ h.short }}"><div class="ht">{{ h.label }}</div>{% if h.icon %}<svg class="wxi cond-{{ h.icon }}" style="width:34px;height:34px"><use href="#wxi-{{ h.icon }}"/></svg>{% else %}<span style="width:34px;height:34px;display:inline-block"></span>{% endif %}<div class="hv">{{ h.temp }}&deg;</div><div class="hp" title="Chance of {{ 'snow' if h.snow else 'rain' }}">{% if h.rain is not none %}{{ h.rain }}%<span> {{ 'snow' if h.snow else 'rain' }}</span>{% endif %}</div><div class="hq" title="Expected amount">{{ amt(h) }}</div><div class="hs">{{ h.short }}</div><div class="hd">{{ h.wind }}{% if h.rain %} &middot; {{ h.rain }}% {{ 'snow' if h.snow else 'rain' }}{% endif %}{% if amt(h) %} &middot; {{ amt(h) }}{% endif %}</div></div>{% endif %}{% endfor %}</div>
-  <div class="help">Click a day above to see its hours. Scroll sideways for more.</div>
-  <script nonce="{{ csp_nonce() }}">
-  (function () {
-    var cards = document.querySelectorAll(".fc[data-date]"), hrs = document.querySelectorAll("#hrs .hr"), day = document.getElementById("hr-day"), box = document.getElementById("hrs");
-    function show(date) {
-      var n = 0; hrs.forEach(function (h) { var on = h.getAttribute("data-date") === date; h.style.display = on ? "" : "none"; if (on) n++; });
-      cards.forEach(function (c) { c.classList.toggle("sel", c.getAttribute("data-date") === date); });
-      var d = new Date(date + "T12:00:00"); day.textContent = isNaN(d) ? "" : "for " + d.toLocaleDateString(undefined, {weekday: "long", month: "short", day: "numeric"});
-      var tot = document.querySelector('.dtot[data-date="' + date + '"]'); document.getElementById("hr-tot").textContent = tot ? "· " + tot.textContent : "";
-      box.scrollLeft = 0;
-    }
-    cards.forEach(function (c) {
-      c.addEventListener("click", function () { show(c.getAttribute("data-date")); });
-      c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(c.getAttribute("data-date")); } });
-    });
-    show(hrs.length ? hrs[0].getAttribute("data-date") : "");
-  })();
-  </script>{% endif %}
+  <div id="pl-opts" hidden><div class="wxopts" id="pl-src"><label><input type="checkbox" data-src="members" checked> Members' stations</label><label><input type="checkbox" data-src="aprs" checked> APRS stations</label><label><input type="checkbox" data-src="airport" checked> Airport weather</label></div><div id="pl-wxopts" style="margin-top:8px"></div></div>
+</div></details>
+
+{% if week %}
+<details class="panel setsec c5" id="sec-forecast" open><summary><span class="role-name">The Week Ahead</span></summary><div class="secbody">
+  {% for d in week.days %}<button type="button" class="day" data-date="{{ d.date }}" title="{{ d.short }}"><b>{{ d.name }}</b>{% if d.icon %}<svg class="wxi big cond-{{ d.icon }}" style="width:30px;height:30px"><use href="#wxi-{{ d.icon }}"/></svg>{% else %}<span></span>{% endif %}<span class="p" title="Chance of rain">{{ d.rain ~ '%' if d.rain }}</span><span class="lo">{{ d.lo ~ '°' if d.lo is not none }}</span><span class="span"><i style="left:{{ d.left }}%;width:{{ d.width }}%"></i></span><span class="hi">{{ d.hi ~ '°' if d.hi is not none }}</span></button>{% endfor %}
+  {% for d in week.days %}<div class="daytext" data-date="{{ d.date }}" hidden>{% for name, text in d.texts %}<p><b>{{ name }}.</b> {{ text }}</p>{% endfor %}{% if d.total %}<p class="dim">{{ d.total }}</p>{% endif %}</div>{% endfor %}
   <div class="help">National Weather Service forecast for this spot{% if forecast.office %} (office {{ forecast.office }}){% endif %}. It is the NWS's own, not made from our stations.</div>
 </div></details>
+
+{% if week.hours %}<details class="panel setsec c12" id="sec-hours" open><summary><span class="role-name">Hour by Hour</span></summary><div class="secbody">
+  <div id="mg-read" aria-live="polite"></div>
+  <div id="mg-scroll"></div>
+  <div class="help">The line is temperature, the blue bars the chance of rain or snow, the shaded stretches night. Point at or tap an hour to read it; a day in The Week Ahead jumps to it.</div>
+</div></details>{% endif %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var H = {{ week.hours | tojson }}, days = document.querySelectorAll(".day[data-date]"), texts = document.querySelectorAll(".daytext"), box = document.getElementById("mg-scroll"), read = document.getElementById("mg-read");
+  var W = 20, at = {}, hours = [], marks = [];
+  H.forEach(function (h) { if (h.sun) marks.push({i: hours.length, sun: h.sun, l: h.l}); else { if (!(h.d in at)) at[h.d] = hours.length; hours.push(h); } });
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+  function dayName(d) { var x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}); }
+  function say(i) { var h = hours[i]; if (!h || !read) return; read.innerHTML = "<b>" + esc(dayName(h.d) + ", " + h.l) + "</b> &middot; " + esc(h.t) + "&deg; &middot; " + esc(h.s) + (h.r ? " &middot; " + esc(h.r) + "% " + (h.snow ? "snow" : "rain") : "") + (h.a ? " &middot; " + esc(h.a) : "") + (h.w ? " &middot; <span class='dim'>wind " + esc(h.w) + "</span>" : ""); }
+  function draw() {
+    if (!box || hours.length < 2) return;
+    var temps = hours.map(function (h) { return h.t; }).filter(function (t) { return t != null; }), lo = Math.min.apply(null, temps), hi = Math.max.apply(null, temps);
+    var width = hours.length * W, y = function (t) { return 118 - (t - lo) / Math.max(1, hi - lo) * 62; }, x = function (i) { return i * W + W / 2; };
+    var s = '<svg class="mg" width="' + width + '" height="188" role="img" aria-label="Hour by hour forecast">';
+    var night = marks.length ? marks[0].sun === "Sunrise" : false, from = 0;
+    marks.concat([{i: hours.length}]).forEach(function (m) { if (night) s += '<rect x="' + from * W + '" y="0" width="' + Math.max(0, (m.i - from) * W) + '" height="170" fill="rgba(110,130,190,.13)"/>'; night = m.sun === "Sunset"; from = m.i; });
+    marks.forEach(function (m) { s += '<line x1="' + m.i * W + '" x2="' + m.i * W + '" y1="150" y2="170" stroke="#ffb347" stroke-width="1.5"><title>' + esc(m.sun + " " + m.l) + "</title></line>"; });
+    Object.keys(at).forEach(function (d) { var i = at[d]; s += '<line x1="' + i * W + '" x2="' + i * W + '" y1="0" y2="188" stroke="var(--line)"/><text x="' + (i * W + 5) + '" y="12" font-weight="700">' + esc(hours.length - i > 4 ? dayName(d) : "") + "</text>"; });
+    hours.forEach(function (h, i) {
+      if (h.r) s += '<rect x="' + (i * W + 3) + '" y="' + (170 - h.r * 0.4) + '" width="' + (W - 6) + '" height="' + h.r * 0.4 + '" rx="2" fill="var(--acc2)" opacity=".45"/>';
+      if (i % 3 === 1) {
+        if (h.i) s += '<svg class="wxi cond-' + esc(h.i) + '" x="' + (x(i) - 12) + '" y="18" width="24" height="24"><use href="#wxi-' + esc(h.i) + '"/></svg>';
+        if (h.t != null) s += '<text x="' + x(i) + '" y="' + (y(h.t) - 8) + '" text-anchor="middle" font-weight="700">' + h.t + "°</text>";
+        if (h.r) s += '<text class="r" x="' + x(i) + '" y="' + (166 - h.r * 0.4) + '" text-anchor="middle">' + h.r + "%</text>";
+        s += '<text class="d" x="' + x(i) + '" y="184" text-anchor="middle">' + esc(h.l) + "</text>";
+      }
+    });
+    s += '<polyline fill="none" stroke="var(--acc)" stroke-width="2.2" points="' + hours.map(function (h, i) { return h.t == null ? "" : x(i) + "," + y(h.t); }).join(" ") + '"/>';
+    s += '<line id="mg-cur" x1="-9" x2="-9" y1="18" y2="170" stroke="var(--text)" opacity=".35"/>';
+    hours.forEach(function (h, i) { s += '<rect data-i="' + i + '" x="' + i * W + '" y="0" width="' + W + '" height="188" fill="transparent"/>'; });
+    box.innerHTML = s + "</svg>";
+    function pick(e) { var i = e.target.getAttribute && e.target.getAttribute("data-i"); if (i == null) return; say(+i); var c = box.querySelector("#mg-cur"); c.setAttribute("x1", x(+i)); c.setAttribute("x2", x(+i)); }
+    box.addEventListener("pointerover", pick); box.addEventListener("click", pick); say(0);
+  }
+  function show(date, jump) {
+    days.forEach(function (c) { var on = c.getAttribute("data-date") === date; c.classList.toggle("sel", on); c.setAttribute("aria-pressed", String(on)); });
+    texts.forEach(function (t) { t.hidden = t.getAttribute("data-date") !== date; });
+    if (jump && box && date in at) { box.scrollTo({left: at[date] * W, behavior: "smooth"}); say(at[date]); }
+  }
+  draw();
+  days.forEach(function (c) { c.addEventListener("click", function () { show(c.getAttribute("data-date"), true); }); });
+  if (days.length) show(days[0].getAttribute("data-date"), false);
+})();
+</script>
 {% endif %}
 
+{% if almanac_on %}<details class="panel setsec c6" id="sec-almanac" open><summary><span class="role-name">Today Against History</span></summary><div class="secbody" id="pl-almanac" data-src="/weather/place/almanac?lat={{ '%.4f' % place.lat }}&amp;lon={{ '%.4f' % place.lon }}&amp;units={{ units }}"><p class="dim" style="margin:0">Looking up the records...</p></div></details>
+<script nonce="{{ csp_nonce() }}">
+(function () { var b = document.getElementById("pl-almanac"); fetch(b.getAttribute("data-src")).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) { b.innerHTML = h; }).catch(function () { b.textContent = "The almanac could not be loaded."; }); })();
+</script>{% endif %}
+
+<details class="panel setsec {{ 'c6' if almanac_on else 'c12' }}" id="sec-astro" open><summary><span class="role-name">Sun and Moon</span></summary><div class="secbody">
+  <div class="daybar" role="img" aria-label="Today from midnight to midnight: night, twilight and daylight">{% for a, b in sky.mins | reverse %}{% if a is not none and b is not none and b > a %}<i style="left:{{ (a / 14.4) | round(2) }}%;width:{{ ((b - a) / 14.4) | round(2) }}%;background:{{ ['#18264a', '#2b4270', '#6c6f9e', '#f2c14e'][loop.index0] }}"></i>{% endif %}{% endfor %}<i class="now" style="left:{{ (sky.now_min / 14.4) | round(2) }}%" title="Now"></i></div>
+  <div class="dayticks"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span></div>
+  <div class="sunrow"><div><b>{{ sky.sun[0][1] }}</b><span>Sunrise</span></div><div><b>{{ sky.daylight }}</b><span>Length of day</span></div><div><b>{{ sky.sun[0][2] }}</b><span>Sunset</span></div></div>
+  {% if sky.change %}<div class="dim" style="font-size:.85rem;margin-top:6px;text-align:center">{{ sky.change }}.</div>{% endif %}
+  <div class="moonnow">{{ moon(sky.elong, 40) }}<div><b>{{ sky.phase }}</b><div class="dim">{{ sky.lit }}% of the moon is lit &middot; up {{ sky.moonrise }}, down {{ sky.moonset }}</div></div></div>
+  <div class="moons">{% for m in sky.next %}<div>{{ moon(m.elong if m.elong else 0, 30) }}<div><b>{{ m.date }}</b></div><div class="dim">{{ m.name }}</div></div>{% endfor %}</div>
+  <details style="margin-top:10px"><summary class="dim" style="cursor:pointer">Twilight times</summary><table class="kv"><tr><th></th><th>Begins</th><th>Ends</th></tr>{% for label, a, b in sky.sun[1:] %}<tr><td>{{ label }}</td><td class="mono">{{ a }}</td><td class="mono">{{ b }}</td></tr>{% endfor %}<tr><td>Light enough to see</td><td></td><td class="mono">{{ sky.visible }}</td></tr></table></details>
+</div></details>
+
+<details class="panel setsec c12" id="sec-stations" open style="overflow-x:auto"><summary><span class="role-name">Stations Used</span></summary><div class="secbody">
+  <table>
+    <tr><th>Station</th><th>Source</th><th>Distance</th><th>Temp</th><th>Wind</th><th>Humidity</th><th>Status</th></tr>
+    {% for s in near %}<tr><td><a href="{{ s.href }}">{{ s.id }}</a>{% if s.name and s.name != s.id %} <span class="dim">{{ s.name }}</span>{% endif %}</td><td>{{ {'members': 'Member', 'aprs': 'APRS', 'airport': 'Airport'}.get(s.src, s.src) }}</td>
+      <td class="mono">{{ conv('dist_mi', s.dist_mi, units)[0] }} {{ conv('dist_mi', s.dist_mi, units)[1] }}</td>
+      <td class="mono">{{ conv('temp_f', s.r.get('temp_f'), units)[0] }}{{ conv('temp_f', s.r.get('temp_f'), units)[1] }}</td>
+      <td class="mono">{% if s.r.get('wind_mph') is not none %}{{ conv('wind_mph', s.r.get('wind_mph'), units)[0] }} {{ conv('wind_mph', s.r.get('wind_mph'), units)[1] }}{% else %}-{% endif %}</td>
+      <td class="mono">{{ conv('hum', s.r.get('hum'), units)[0] }}{{ conv('hum', s.r.get('hum'), units)[1] }}</td>
+      <td>{{ 'Reporting' if s.online else 'Not reporting' }}</td></tr>
+    {% else %}<tr><td colspan="7" class="dim">No station within {{ radius }} miles.</td></tr>{% endfor %}
+  </table>
+</div></details>
+
+<details class="panel setsec c12" id="sec-history" open><summary><span class="role-name">Last 24 Hours Near Here</span></summary><div class="secbody">
+  <div class="subnav" id="pl-periods" style="margin-bottom:10px"><a data-p="24h" class="active" href="#">24 hours</a><a data-p="3d" href="#">3 days</a><a data-p="7d" href="#">7 days</a></div>
+  <div class="wxcharts" id="pl-charts"></div>
+  <p style="margin:0 0 8px"><a href="/weather/statistics?near={{ place.lat }},{{ place.lon }},{{ radius }}&amp;place={{ place.label | urlencode }}">Compare these stations over time and by reading in Weather Statistics</a></p>
+  <div class="help">Move the pointer over a chart to read it. For each time: the highest, the average and the lowest of the stations near the place. History is kept from the moment the site began collecting it.</div>
+</div></details>
+
 {% if gfs and gfs.ok and gfs.rows %}
-<details class="panel setsec" id="sec-model" style="margin-top:14px"><summary><span class="role-name">Hour-by-Hour Model Forecast</span></summary><div class="secbody" style="overflow-x:auto">
+<details class="panel setsec c12" id="sec-model"><summary><span class="role-name">Hour-by-Hour Model Forecast</span></summary><div class="secbody" style="overflow-x:auto">
   <table id="model-fc"><thead><tr><th>Time</th><th>Temperature</th><th>Humidity</th><th>Wind</th><th>Gusts</th><th>Rain (3 Hours)</th><th>Cloud</th><th>Pressure</th></tr></thead><tbody>
   {% for r in gfs.rows %}<tr>
     <td data-v="{{ r.time }}"><time class="ts" datetime="{{ r.time }}" data-fmt="dt">{{ r.time }}</time></td>
@@ -86,27 +291,10 @@
   <div class="help">Our own reading of the NOAA GFS weather model (a computer forecast for the whole earth, published every six hours), for the point nearest this place; the run is from <time class="ts" datetime="{{ gfs.cycle }}" data-fmt="dt">{{ gfs.cycle }}</time>. Models are good at the shape of the weather and less sure of the detail: the National Weather Service forecast above is made by people who also use local knowledge. Rain is the amount in the three hours up to that time.</div>
 </div></details>
 {% endif %}
+</div>
 
-<details class="panel setsec" id="sec-history" open style="margin-top:14px"><summary><span class="role-name">Last 24 Hours Near Here</span></summary><div class="secbody">
-  <div class="subnav" id="pl-periods" style="margin-bottom:10px"><a data-p="24h" class="active" href="#">24 hours</a><a data-p="3d" href="#">3 days</a><a data-p="7d" href="#">7 days</a></div>
-  <div class="wxcharts" id="pl-charts"></div>
-  <p style="margin:0 0 8px"><a href="/weather/statistics?near={{ place.lat }},{{ place.lon }},{{ radius }}&amp;place={{ place.label | urlencode }}">Compare these stations over time and by reading in Weather Statistics</a></p>
-  <div class="help">Move the pointer over a chart to read it. For each time: the highest, the average and the lowest of the stations near the place. History is kept from the moment the site began collecting it.</div>
-</div></details>
-
-<details class="panel setsec" id="sec-stations" open style="margin-top:14px;overflow-x:auto"><summary><span class="role-name">Stations Used</span></summary><div class="secbody">
-  <table>
-    <tr><th>Station</th><th>Source</th><th>Distance</th><th>Temp</th><th>Wind</th><th>Humidity</th><th>Status</th></tr>
-    {% for s in near %}<tr><td><a href="{{ s.href }}">{{ s.id }}</a>{% if s.name and s.name != s.id %} <span class="dim">{{ s.name }}</span>{% endif %}</td><td>{{ {'members': 'Member', 'aprs': 'APRS', 'airport': 'Airport'}.get(s.src, s.src) }}</td>
-      <td class="mono">{{ conv('dist_mi', s.dist_mi, units)[0] }} {{ conv('dist_mi', s.dist_mi, units)[1] }}</td>
-      <td class="mono">{{ conv('temp_f', s.r.get('temp_f'), units)[0] }}{{ conv('temp_f', s.r.get('temp_f'), units)[1] }}</td>
-      <td class="mono">{% if s.r.get('wind_mph') is not none %}{{ conv('wind_mph', s.r.get('wind_mph'), units)[0] }} {{ conv('wind_mph', s.r.get('wind_mph'), units)[1] }}{% else %}-{% endif %}</td>
-      <td class="mono">{{ conv('hum', s.r.get('hum'), units)[0] }}{{ conv('hum', s.r.get('hum'), units)[1] }}</td>
-      <td>{{ 'Reporting' if s.online else 'Not reporting' }}</td></tr>
-    {% else %}<tr><td colspan="7" class="dim">No station within {{ radius }} miles.</td></tr>{% endfor %}
-  </table>
-</div></details>
-
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/labelfit.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/wxmap.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/sondechart.js"></script>
@@ -125,10 +313,15 @@
       xfmt: function (v) { return v >= -0.005 ? "now" : Math.abs(v).toFixed(days ? 1 : 1) + " " + (days ? "d" : "h") + " ago"; }, yfmt: function (v) { return kind === "press" ? v.toFixed(u === "metric" ? 0 : 2) : String(Math.round(v * 10) / 10); },
       series: [{y: pts.map(function (s) { return cv(s.max); }), color: "#ff9f43", label: "Highest", unit: unit}, {y: pts.map(function (s) { return cv(s.avg); }), color: "#3ee6a8", label: "Average", unit: unit}, {y: pts.map(function (s) { return cv(s.min); }), color: "#4fb3ff", label: "Lowest", unit: unit}]});
   }
+  var asked = {};
+  function stats(metric, per) {
+    var k = metric + per;
+    return asked[k] || (asked[k] = fetch("/api/weather/stats.json?metric=" + metric + "&period=" + per + "&near=" + encodeURIComponent(P.lat + "," + P.lon + "," + P.radius)).then(function (r) { return r.json(); }));
+  }
   function load() {
     box.innerHTML = METRICS.map(function (m) { return '<div class="wxchart" data-m="' + m[0] + '"><h3><svg class="wxi tile-i"><use href="#wxi-' + m[3] + '"/></svg>' + m[1] + '</h3><div class="body dim">Loading...</div></div>'; }).join("");
     METRICS.forEach(function (m) {
-      fetch("/api/weather/stats.json?metric=" + m[0] + "&period=" + period + "&near=" + encodeURIComponent(P.lat + "," + P.lon + "," + P.radius)).then(function (r) { return r.json(); }).then(function (d) {
+      stats(m[0], period).then(function (d) {
         var el = box.querySelector('[data-m="' + m[0] + '"] .body'); if (!el) return;
         if (m[0] === "rain_day_in" && !(d.series || []).some(function (s) { return s.max > 0; })) { el.parentNode.style.display = "none"; return; }
         el.className = "body"; chart(el, d.series || [], m[2]);
@@ -137,7 +330,20 @@
   }
   document.getElementById("pl-periods").addEventListener("click", function (e) { var a = e.target.closest("a[data-p]"); if (!a) return; e.preventDefault(); period = a.getAttribute("data-p"); this.querySelectorAll("a").forEach(function (x) { x.classList.toggle("active", x === a); }); load(); });
   load();
+  document.querySelectorAll("[data-spark]").forEach(function (el) {
+    stats(el.getAttribute("data-spark"), "24h").then(function (d) {
+      var v = (d.series || []).map(function (x) { return x.avg; }).filter(function (x) { return x != null; });
+      if (v.length < 2) return;
+      var lo = Math.min.apply(null, v), range = Math.max.apply(null, v) - lo;
+      var pts = v.map(function (y, i) { return (i * 100 / (v.length - 1)).toFixed(1) + "," + (range ? 27 - (y - lo) / range * 24 : 27).toFixed(1); }).join(" ");
+      el.innerHTML = '<polygon points="0,30 ' + pts + ' 100,30"/><polyline points="' + pts + '"/>';
+    }).catch(function () {});
+  });
 })();
+</script>
+<script nonce="{{ csp_nonce() }}" src="/static/myweather.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}">
+MyWeather.map({{ {"lat": place.lat, "lon": place.lon, "label": place.label, "units": units, "live": wx_live, "metric": map_metric, "arrows": map_arrows, "radar": radar, "satellite": satellite, "tile": tile_url, "attr": tile_attr} | tojson }});
 </script>
 {% endif %}
 {% endblock %}

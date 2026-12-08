@@ -38,7 +38,7 @@ def _filter():
 
 
 def service_config():
-    return {"host": cfg("aprs_host"), "login": cfg("aprs_login"), "filter": _filter(), "trail_hours": cfg("aprs_trail_hours"), "keep_days": cfg("aprs_keep_days"), "window_hours": cfg("aprs_window_hours"), "enabled": "1"}
+    return {"host": cfg("aprs_host"), "login": cfg("aprs_login"), "filter": _filter(), "trail_hours": cfg("aprs_trail_hours"), "keep_days": cfg("aprs_keep_days"), "history_days": cfg("aprs_history_days"), "window_hours": cfg("aprs_window_hours"), "enabled": "1"}
 
 
 def push_config():
@@ -83,8 +83,10 @@ def stations_cached(kind="", q="", hours=None):
     return cached(("aprs_st", kind, q, hours), lambda: stations(kind, q, hours), 20)
 
 
-def station(callsign):
-    ok, d = call("/stations/" + urllib.parse.quote(callsign, safe=""))
+def station(callsign, hours=None, wx_hours=None):
+    """One station with its trail (the short public one unless `hours` asks for longer) and, when `wx_hours` is given, the weather it reported before."""
+    args = {k: int(v) for k, v in (("hours", hours), ("wx_hours", wx_hours)) if v}
+    ok, d = call("/stations/" + urllib.parse.quote(callsign, safe="") + ("?" + urllib.parse.urlencode(args) if args else ""))
     if not ok:
         return None
     if d["station"]["kind"] in ("mobile", "balloon", "aircraft") and cfg("aprs_show_mobile") != "1":

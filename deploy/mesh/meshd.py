@@ -138,6 +138,7 @@ def init_db():
                 c.execute("""CREATE TABLE IF NOT EXISTS node_history (node_id BIGINT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT now(), battery REAL, voltage REAL, channel_util REAL, air_util REAL, temp_c REAL, humidity REAL,
                     pressure_hpa REAL, gas_ohm REAL, iaq REAL, lux REAL, wind_dir REAL, wind_ms REAL, gust_ms REAL, rain_1h_mm REAL)""")
                 c.execute("CREATE INDEX IF NOT EXISTS node_history_node_ts ON node_history (node_id, ts DESC)")
+                c.execute("CREATE TABLE IF NOT EXISTS node_positions (node_id BIGINT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT now(), lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, PRIMARY KEY (node_id, ts))")   # where a node has been, as its public position said
                 # the private feed (request 205): the same shape as the public tables, kept apart so no public page can read them
                 c.execute("CREATE TABLE IF NOT EXISTS pnodes (LIKE nodes INCLUDING ALL)")
                 c.execute("CREATE TABLE IF NOT EXISTS plinks (LIKE links INCLUDING ALL)")   # the direct links the private feed's nodes reported (never public)
@@ -349,6 +350,14 @@ def clean_env(raw):
         if isinstance(v, (int, float)) and v == v and lo <= v <= hi:
             out[k] = float(v)
     return out
+
+
+def record_position(c, node, lat, lon):
+    """Where a node has been: a point only when it has moved (about 50 m) and at least a minute after the last one. Public positions only."""
+    last = c.execute("SELECT lat, lon, ts > now() - interval '60 seconds' AS fresh FROM node_positions WHERE node_id=%s ORDER BY ts DESC LIMIT 1", (node,)).fetchone()
+    if last and (last["fresh"] or (abs(last["lat"] - lat) <= 0.0005 and abs(last["lon"] - lon) <= 0.0005)):
+        return
+    c.execute("INSERT INTO node_positions (node_id, lat, lon) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING", (node, lat, lon))
 
 
 def record_history(c, node, hist):
@@ -571,6 +580,8 @@ def _store(c, node, upd, gw, snr, rssi, telemetry, hist=None, topic="", private=
         c.execute(f"INSERT INTO {tn} (" + ", ".join(cols + (["last_report"] if "last_report" in upd else [])) + ") VALUES (" + ", ".join([f"%(n)s"] + [f"%({k})s" for k in cols[1:]] + (["now()"] if "last_report" in upd else [])) + ")", vals)
     if hist and not private:
         record_history(c, node, hist)
+    if not private and upd.get("lat") is not None and upd.get("lon") is not None:
+        record_position(c, node, upd["lat"], upd["lon"])
     if gw and gw.lstrip("!").lower() != ("%08x" % node):
         c.execute(f"INSERT INTO {th} (node_id, gateway, snr, rssi, best_snr, ts) VALUES (%s,%s,%s,%s,%s,now()) ON CONFLICT (node_id, gateway) DO UPDATE SET snr=EXCLUDED.snr, rssi=EXCLUDED.rssi, "
                   f"best_snr=GREATEST(COALESCE({th}.best_snr, -99), COALESCE(EXCLUDED.snr, -99)), ts=now(), count={th}.count+1", (node, gw, snr, rssi, snr))
@@ -2114,6 +2125,7 @@ def pruner():
                 c.execute("DELETE FROM pnodes WHERE last_seen < now() - make_interval(days => %s)", (int(cfg("keep_days")),))
                 c.execute("DELETE FROM pheard WHERE ts < now() - make_interval(days => %s) OR node_id NOT IN (SELECT node_id FROM pnodes)", (int(cfg("heard_keep_days")),))
                 c.execute("DELETE FROM node_history WHERE ts < now() - make_interval(days => %s) OR node_id NOT IN (SELECT node_id FROM nodes)", (int(cfg("history_keep_days")),))
+                c.execute("DELETE FROM node_positions WHERE ts < now() - make_interval(days => %s) OR node_id NOT IN (SELECT node_id FROM nodes)", (int(cfg("history_keep_days")),))
         except Exception as e:
             print("prune failed:", str(e)[:100], flush=True)
 
@@ -2401,6 +2413,17 @@ class H(BaseHTTPRequestHandler):
                         rows += [mc_row(r) for r in c.execute("SELECT * FROM mc_nodes WHERE " + " AND ".join(mwhere) + " ORDER BY last_seen DESC LIMIT %(l)s", args).fetchall()]
                 rows.sort(key=lambda r: r["last_seen"], reverse=True)
                 return self.send({"nodes": rows[: args["l"]]})
+            m = re.match(r"^/nodes/([^/]+)/track$", p)
+            if m:
+                nid = parse_id(urllib.parse.unquote(m.group(1)).strip())
+                if nid is None:
+                    return self.send({"error": "not a node"}, 400)
+                hours = max(1, min(int(q.get("hours") or 24), 24 * 365))
+                with db() as c:
+                    if not c.execute("SELECT 1 FROM nodes WHERE node_id=%s", (nid,)).fetchone() or c.execute("SELECT 1 FROM hidden WHERE node_key=%s", ("!%08x" % nid,)).fetchone():
+                        return self.send({"error": "not found"}, 404)
+                    rows = c.execute("SELECT ts, lat, lon FROM node_positions WHERE node_id=%s AND ts > now() - make_interval(hours => %s) ORDER BY ts DESC LIMIT 3000", (nid, hours)).fetchall()
+                return self.send({"hours": hours, "track": [[iso(r["ts"]), r["lat"], r["lon"]] for r in reversed(rows)]})
             m = re.match(r"^/nodes/([^/]+)/history$", p)
             if m:
                 nid = parse_id(urllib.parse.unquote(m.group(1)).strip())
@@ -2566,7 +2589,7 @@ class H(BaseHTTPRequestHandler):
                         c.execute("DELETE FROM mc_nodes WHERE pubkey=%s", (key[3:],)); c.execute("DELETE FROM mc_heard WHERE pubkey=%s", (key[3:],))
                     else:
                         nid = int(key[1:], 16)
-                        c.execute("DELETE FROM nodes WHERE node_id=%s", (nid,)); c.execute("DELETE FROM heard WHERE node_id=%s", (nid,)); c.execute("DELETE FROM links WHERE a=%s OR b=%s", (nid, nid))
+                        c.execute("DELETE FROM nodes WHERE node_id=%s", (nid,)); c.execute("DELETE FROM node_positions WHERE node_id=%s", (nid,)); c.execute("DELETE FROM heard WHERE node_id=%s", (nid,)); c.execute("DELETE FROM links WHERE a=%s OR b=%s", (nid, nid))
                         c.execute("DELETE FROM pnodes WHERE node_id=%s", (nid,)); c.execute("DELETE FROM pheard WHERE node_id=%s", (nid,)); c.execute("DELETE FROM plinks WHERE a=%s OR b=%s", (nid, nid)); c.execute("DELETE FROM ppackets WHERE node_id=%s", (nid,))
                 return self.send({"ok": True})
             if p == "/unhide":

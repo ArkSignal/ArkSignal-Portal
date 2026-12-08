@@ -9,7 +9,7 @@
   {% else %}<p class="dim" style="margin:0">Nothing to show yet.{% if not shared %} <a href="/my/flights/new">Add a flight</a> and its route appears here.{% endif %}</p>{% endif %}
 {% endcall %}
 {% if data.routes %}
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" type="application/json" id="fldata">{{ data | tojson }}</script>
 <script nonce="{{ csp_nonce() }}">
 (function () {

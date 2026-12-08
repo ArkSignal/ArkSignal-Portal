@@ -383,6 +383,10 @@ html.nav-lock #to-top{display:none}
   footer{margin-top:20px;padding-top:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom));font-size:.72rem;line-height:1.4;position:static}   /* on a phone the footer is two short lines at the end of the page, not a bar that covers it, and clear of the home bar */
 }
 @media (max-width:420px){h1{font-size:1.5rem}.panel{padding:14px}}
+  /* the map data credits stay readable but small on every map */
+  .leaflet-container .leaflet-control-attribution{font-size:10px!important;line-height:1.3!important;padding:0 4px!important}
+  .leaflet-control-attribution svg{width:9px!important;height:6px!important}
+  @media(max-width:700px){.leaflet-container .leaflet-control-attribution{font-size:8px!important;line-height:1.25!important}}
 </style>
 <script nonce="{{ csp_nonce() }}">(function () {
   var h = document.documentElement, q = location.search;
@@ -407,7 +411,8 @@ html.kiosk.kidle,html.kiosk.kidle *{cursor:none!important}
 html.kiosk main.wide #lv{border-radius:0}
 /* a kiosk is a display, not the site: the site's top bar, its sub bars and the footer are never shown in it (the map controls hide after a time with no input and come back with any) */
 html.kiosk #mainnav, html.kiosk .subnav, html.kiosk .subbar, html.kiosk nav.sub, html.kiosk footer{display:none!important}
-html.kiosk main{padding-top:0!important}</style>
+html.kiosk main{padding-top:0!important}
+html.kiosk #ark-normal{display:none!important}</style>
 <script nonce="{{ csp_nonce() }}">(function () { function w() { document.documentElement.style.setProperty("--vw", document.documentElement.clientWidth + "px"); } w(); addEventListener("resize", w); if (window.ResizeObserver) new ResizeObserver(w).observe(document.documentElement); })();</script>
 </head>
 <body>

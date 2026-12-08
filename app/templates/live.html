@@ -173,7 +173,7 @@
   <input type="range" id="rp-slide" min="0" max="1439" step="1" aria-label="Time of day">
 </div>
 
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 {% if m.sondes %}<script nonce="{{ csp_nonce() }}" src="/static/sondeicons.js"></script>{% endif %}
 <script nonce="{{ csp_nonce() }}" src="/static/wxmap.js"></script>
@@ -197,6 +197,13 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
   var map = L.map("lvmap", {zoomControl: false, preferCanvas: true, zoomSnap: 0.25}).setView([M.lat, M.lon], M.zoom);
   function homeView() { if (M.area) map.fitBounds([[M.area[0], M.area[1]], [M.area[2], M.area[3]]], {padding: [10, 10], animate: false}); else map.setView([M.lat, M.lon], M.zoom); }   // Settings > Map Areas > Aircraft Live Map Opens On
   homeView();
+  var back = /^#(-?[\d.]+),(-?[\d.]+),([\d.]+)$/.exec(location.hash || "");   // coming back from the 3D Map: the same spot
+  if (back) map.setView([+back[1], +back[2]], +back[3]);
+  $("lv").addEventListener("click", function (e) {   // View in 3D: the same spot and the chosen aircraft
+    var a = e.target.closest && e.target.closest("#lv-3dlink"); if (!a) return;
+    var c = map.getCenter();
+    a.href = "/live/3d" + (selected ? "?icao=" + selected : "") + "#" + c.lat.toFixed(4) + "," + c.lng.toFixed(4) + "," + map.getZoom().toFixed(2);
+  }, true);
   L.control.zoom({position: "bottomright"}).addTo(map);
 
   var PLANE = "M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z";
@@ -1475,7 +1482,7 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
   }
   function renderLegend() {
     var n = 1 + ["l-stations", "l-coverage", "l-airports", "l-wxair", "l-hospitals", "l-counties", "l-sondes", "l-wxstations", "l-rings"].filter(function (id) { return $(id) && $(id).checked; }).length;
-    $("lv-legn").textContent = "(" + n + ")";
+    $("lv-legn").textContent = String(n);
     if (legBtn.getAttribute("aria-expanded") === "true") legBody.innerHTML = legendHtml();
   }
   function legOpen(open) {
@@ -1628,6 +1635,8 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
 <script nonce="{{ csp_nonce() }}" src="/static/mapfull.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/mapfit.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/mapfs.js?v={{ app_version }}" data-ark-rerun></script>
+<a id="lv-3dlink" href="/live/3d" hidden>View in 3D</a>
+<script nonce="{{ csp_nonce() }}" src="/static/mapdock.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/mapheadfold.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/mapviews.js?v={{ app_version }}" data-ark-rerun></script>
 {% endblock %}

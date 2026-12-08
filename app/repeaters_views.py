@@ -526,7 +526,7 @@ def radio_overview():
     if extra["lists_on"]:
         r_ = get_db().execute("SELECT COUNT(*) FILTER (WHERE kind='net') AS nets, COUNT(*) FILTER (WHERE kind='winlink') AS gateways FROM radio_entries WHERE status='approved'").fetchone()
         extra["nets"] = r_
-    return render_template("radio_overview.html", rep=rep, aprs=aprs, aprs_on=cfg("aprs_enabled") == "1", nfreq=nf, dmr=dmrlists.counts(), lookup=cfg("callsign_lookup_enabled") == "1", rep_on=on, coming=[c for c in coming_services() if "mesh" in c.lower() or "acars" in c.lower()], **extra)
+    return render_template("radio_overview.html", map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), rep=rep, aprs=aprs, aprs_on=cfg("aprs_enabled") == "1", nfreq=nf, dmr=dmrlists.counts(), lookup=cfg("callsign_lookup_enabled") == "1", rep_on=on, coming=[c for c in coming_services() if "mesh" in c.lower() or "acars" in c.lower()], **extra)
 
 
 @bp.route("/api/space-weather.json")

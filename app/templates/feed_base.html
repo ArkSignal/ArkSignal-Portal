@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 {# The Feed menu bar under the main navigation already links these pages; no second bar here. #}
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<link rel="stylesheet" href="/static/feed.css?v={{ app_version }}">
+<div id="feedpage"{% if fsub not in ('overview', 'check') %} class="guide"{% endif %}>
 {% block feed_body %}{% endblock %}
+</div>
+{% if fsub not in ('overview', 'check') %}<script nonce="{{ csp_nonce() }}" src="/static/feedguide.js?v={{ app_version }}"></script>{% endif %}
 {% endblock %}

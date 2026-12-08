@@ -1,53 +1,44 @@
 {% extends "base.html" %}
 {% block title %}{{ f.station_id }}{% endblock %}
 {% block content %}
+{% from "partials/_spark.html" import spark %}
 <link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
-<h1><span class="mono">{{ f.station_id }}</span> {{ f.name or '' }}{% if f.official %} <span class="tag admin" style="vertical-align:middle">{{ badge }}</span>{% endif %}</h1>
-<div class="sub">Operated by {{ f.owner_display or f.owner_name }}{% if f.owner_callsign %} ({{ f.owner_callsign }}){% endif %}</div>
-<p><a href="/feeders/">&larr; All Feeders</a> &middot; <a href="/{{ f.station_id }}">Live map of the aircraft this station hears</a>{% if wx %} &middot; <a href="/weather/{{ f.station_id }}">Weather from this station</a>{% endif %}{% if feeder_stats %} &middot; <a href="/view/network-feeders?station={{ f.station_id }}">Statistics for this station</a>{% endif %}</p>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span class="mono">{{ f.station_id }}</span> {{ f.name if f.name and f.name != f.station_id else '' }}{% if f.official %} <span class="tag admin" style="vertical-align:middle">{{ badge }}</span>{% endif %}</h1>
+<div class="sub">ADS-B feeder operated by {{ f.owner_display or f.owner_name }}{% if f.owner_callsign %} ({{ f.owner_callsign }}){% endif %}</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/feeders/">All Feeders</a> {% if wx %}<a class="btn neutral" href="/weather/{{ f.station_id }}">Weather</a> {% endif %}{% if feeder_stats %}<a class="btn neutral" href="/view/network-feeders?station={{ f.station_id }}">Statistics</a> {% endif %}<a class="btn" href="/{{ f.station_id }}">Its Live Map</a> </div></div>
 
-{% if achv %}<p id="achv-mine" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px"><b style="font-size:.85rem">Achievements</b>{% for code, label in achv %}<span class="tag live achv" title="{{ achv_defs.get(code, '') }}">{{ label }}</span>{% endfor %}</p>{% endif %}
-<div class="tiles">
-  <div class="panel tile"><div class="tv">{% if f.online %}Online{% else %}Offline{% endif %}</div><div class="tl">Status</div></div>
-  {% if mlat_ok %}<div class="panel tile"><div class="tv">Working</div><div class="tl">MLAT</div></div>{% endif %}
-  {% if uat_ok %}<div class="panel tile"><div class="tv">Receiving</div><div class="tl">UAT (978 MHz)</div></div>{% endif %}
-  <div class="panel tile"><div class="tv">{{ '%.1f' % uptime }}%</div><div class="tl">Uptime ({{ periods[period][0] }})</div></div>
-  <div class="panel tile"><div class="tv">{{ '%.1f' % latest[1] if latest else '-' }}</div><div class="tl">Msgs/s (latest)</div></div>
-  <div class="panel tile"><div class="tv">{{ '%.1f' % latest[2] if latest else '-' }}</div><div class="tl">Positions/s (latest)</div></div>
-  <div class="panel tile"><div class="tv">{{ rng.period_max | u_nm(0) if rng.period_max else '-' }}</div><div class="tl">Maximum range (30 days)</div></div>
-</div>
-
-<div class="panel" style="margin-top:14px">
-  <table>
-    {% if f.description %}<tr><th style="width:200px">About</th><td>{{ f.description }}</td></tr>{% endif %}
-    {% if f.website and f.website_public %}<tr><th style="width:200px">Website</th><td><a href="{{ f.website }}" rel="noopener nofollow" target="_blank">{{ f.website }}</a></td></tr>{% endif %}
-    <tr><th style="width:200px">On the Network Since</th><td>{{ f.first_seen | localtime("%Y-%m-%d") }}</td></tr>
-    <tr><th>Last Seen</th><td>{{ 'now' if f.online else (f.last_seen | localtime) }}</td></tr>
-    {% if f.antenna_height_ft is not none and f.height_ref %}
-    <tr><th>Antenna Height</th><td>{{ f.antenna_height_ft | u_ft }} {{ 'above ground' if f.height_ref == 'agl' else 'above sea level' }}</td></tr>{% endif %}
-    {% for key, label, ph, maxlen in setup_fields %}{% if f[key] %}<tr><th>{{ label }}</th><td>{{ f[key] }}</td></tr>{% endif %}{% endfor %}
-  </table>
-</div>
-
-{% if loc %}
-<div class="panel" style="margin-top:14px;padding:0;overflow:hidden"><div id="stationmap" style="height:300px"></div></div>
-<div class="help" style="margin:6px 4px">{% if f.loc_source == 'estimated' %}The location is estimated from the aircraft this station hears; its owner has not entered one.{% elif approx %}The location is approximate; the owner has chosen to share only a general area.{% else %}The owner has chosen to share the exact location.{% endif %}</div>
-{% endif %}
-
-<div class="panel" style="margin-top:14px">
-  <div class="grp" style="margin-top:0">Range</div>
-  <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
-    <div style="flex:1 1 320px;max-width:380px">{{ rng_chart }}</div>
-    <div class="fl-kv" style="display:grid;grid-template-columns:auto auto;gap:6px 18px;font-size:.92rem">
-      <div class="dim">Farthest in 30 days</div><div class="mono">{{ rng.period_max | u_nm(0) if rng.period_max else '-' }}</div>
-      <div class="dim">Farthest today</div><div class="mono">{{ rng.today_max | u_nm(0) if rng.today_max else '-' }}</div>
-      <div class="dim">Farthest on record</div><div class="mono">{{ rng.all_max | u_nm(0) if rng.all_max else '-' }}</div>
+<div class="panel">
+  <div class="nowband">
+    <div class="hero">
+      <div class="t"><b class="word" style="color:{{ 'var(--acc)' if f.online else 'var(--dim)' }}">{{ 'Online' if f.online else 'Offline' }}</b></div>
+      <div class="words">{{ '%.1f' % uptime }}% uptime</div>
+      <div class="dim">over {{ periods[period][0] }}{% if not f.online and f.last_seen %} &middot; last seen {{ f.last_seen | localtime }}{% endif %}</div>
+      {% if achv %}<div id="achv-mine" class="chips" style="margin-top:6px" aria-label="Achievements">{% for code, label in achv %}<span class="tag live achv" title="{{ achv_defs.get(code, '') }}">{{ label }}</span>{% endfor %}</div>{% endif %}
+    </div>
+    <div class="tiles">
+      <div class="tile"><span class="k">Messages</span><span class="v">{{ '%.1f' % latest[1] if latest else '-' }}<small>/s</small></span><span class="s">latest reading</span>{{ spark(points | map(attribute='1') | list, 'Messages per second') }}</div>
+      <div class="tile"><span class="k">Positions</span><span class="v">{{ '%.1f' % latest[2] if latest else '-' }}<small>/s</small></span><span class="s">latest reading</span>{{ spark(points | map(attribute='2') | list, 'Positions per second') }}</div>
+      <div class="tile"><span class="k">Farthest Today</span><span class="v">{{ rng.today_max | u_nm(0) if rng.today_max else '-' }}</span><span class="s">Farthest today</span></div>
+      <div class="tile"><span class="k">30 Days</span><span class="v">{{ rng.period_max | u_nm(0) if rng.period_max else '-' }}</span><span class="s">Maximum range (30 days)</span></div>
+      <div class="tile"><span class="k">On Record</span><span class="v">{{ rng.all_max | u_nm(0) if rng.all_max else '-' }}</span><span class="s">Farthest on record</span></div>
+      {% if mlat_ok %}<div class="tile"><span class="k">MLAT</span><span class="v word">Working</span><span class="s">helps locate aircraft that do not send a position</span></div>{% endif %}
+      {% if uat_ok %}<div class="tile"><span class="k">UAT (978 MHz)</span><span class="v word">Receiving</span><span class="s">small aircraft on the second ADS-B frequency</span></div>{% endif %}
     </div>
   </div>
-  <div class="help">How far away this station has received aircraft positions, in each direction. Measured from the station's real location, which is never shown here.</div>
 </div>
 
-<div class="panel" style="margin-top:14px">
+<div class="dash pair">
+{% if loc %}
+<div class="panel mapcard bigmap c8"><div id="stationmap" class="fill"></div>
+<div class="under">The shaded shape is how far this station has heard aircraft in each direction (30 days). {% if f.loc_source == 'estimated' %}The location is estimated from the aircraft this station hears; its owner has not entered one.{% elif approx %}The location is approximate; the owner has chosen to share only a general area.{% else %}The owner has chosen to share the exact location.{% endif %}</div></div>
+{% endif %}
+  <div class="panel {{ 'c4' if loc else 'c12' }}">
+    <div class="grp" style="margin-top:0">Range by Direction</div>
+    <div style="max-width:330px;margin:0 auto">{{ rng_chart }}</div>
+    <div class="dim" style="font-size:.78rem;margin-top:6px">Farthest in 30 days <b class="mono">{{ rng.period_max | u_nm(0) if rng.period_max else '-' }}</b>. Measured from the station's real location, which is never shown here.</div>
+  </div>
+<div class="panel c8">
   <div class="grp" style="margin-top:0">Activity</div>
   <div class="subnav" style="margin-bottom:10px">
     {% for k, v in periods.items() %}<a class="{{ 'active' if k == period }}" href="?period={{ k }}">{{ v[0] }}</a>{% endfor %}
@@ -55,16 +46,40 @@
   {{ chart }}
   <div class="dim" style="font-size:.82rem;margin-top:6px"><span style="color:var(--acc2)">&#9632;</span> Messages per second &nbsp; <span style="color:var(--acc)">&#9632;</span> Positions per second</div>
 </div>
+  <div class="panel c4">
+    <table class="facts">
+      {% if f.description %}<tr><th>About</th><td>{{ f.description }}</td></tr>{% endif %}
+      {% if f.website and f.website_public %}<tr><th>Website</th><td><a href="{{ f.website }}" rel="noopener nofollow" target="_blank">{{ f.website }}</a></td></tr>{% endif %}
+      <tr><th>On the Network Since</th><td>{{ f.first_seen | localtime("%Y-%m-%d") }}</td></tr>
+      <tr><th>Last Seen</th><td>{{ 'now' if f.online else (f.last_seen | localtime) }}</td></tr>
+      {% if f.antenna_height_ft is not none and f.height_ref %}
+      <tr><th>Antenna Height</th><td>{{ f.antenna_height_ft | u_ft }} {{ 'above ground' if f.height_ref == 'agl' else 'above sea level' }}</td></tr>{% endif %}
+      {% for key, label, ph, maxlen in setup_fields %}{% if f[key] %}<tr><th>{{ label }}</th><td>{{ f[key] }}</td></tr>{% endif %}{% endfor %}
+    </table>
+  </div>
+</div>
 
 {% if loc %}
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}">
 (function () {
-  var map = L.map("stationmap").setView([{{ loc[0] }}, {{ loc[1] }}], {{ 10 if approx else 13 }});
+  var at = [{{ loc[0] }}, {{ loc[1] }}], map = L.map("stationmap").setView(at, {{ 10 if approx else 13 }});
   L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
-  {% if approx %}L.circle([{{ loc[0] }}, {{ loc[1] }}], {radius: {{ radius_m or approx_radius_m }}, color: "#3ee6a8", weight: 1, fillOpacity: 0.25}).addTo(map);
-  {% else %}L.marker([{{ loc[0] }}, {{ loc[1] }}]).addTo(map);{% endif %}
+  {% if approx %}L.circle(at, {radius: {{ radius_m or approx_radius_m }}, color: "#3ee6a8", weight: 1, fillOpacity: 0.25}).addTo(map);
+  {% else %}L.marker(at).addTo(map);{% endif %}
+  // how far it hears in each direction, drawn around the public position, the same way the live map's Station coverage layer draws it
+  var sec = {{ rng.sectors | map('round') | map('int') | list | tojson }}.slice(), n = sec.length, pts = [];
+  if (Math.max.apply(null, sec) > 0) {
+    for (var i = 0; i < n; i++) if (!sec[i]) { var a = sec[(i + n - 1) % n], b = sec[(i + 1) % n]; sec[i] = a && b ? (a + b) / 2 : 0; }
+    for (var k = 0; k < n; k++) {
+      var br = k * 10 * Math.PI / 180, lat = at[0] * Math.PI / 180, lon = at[1] * Math.PI / 180, dd = sec[k] * 1852 / 6371008.8;
+      var la = Math.asin(Math.sin(lat) * Math.cos(dd) + Math.cos(lat) * Math.sin(dd) * Math.cos(br));
+      pts.push([la * 180 / Math.PI, (lon + Math.atan2(Math.sin(br) * Math.sin(dd) * Math.cos(lat), Math.cos(dd) - Math.sin(lat) * Math.sin(la))) * 180 / Math.PI]);
+    }
+    var shape = L.polygon(pts, {color: "#2f9bff", weight: 2, fillColor: "#2f9bff", fillOpacity: .14, interactive: false}).addTo(map);
+    map.fitBounds(shape.getBounds(), {padding: [10, 10]});
+  }
 })();
 </script>
 {% endif %}

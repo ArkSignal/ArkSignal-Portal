@@ -73,6 +73,42 @@ RADIO = {
 for _n, _a in ((27607, ["SO-50_[FM]"]), (43017, ["AO-91_[FM]"]), (44909, ["RS-44_[V/u]"]), (24278, ["FO-29_[V/u]"]), (7530, ["AO-7_[U/v]", "AO-7_[V/a]"]),
                (61781, ["AO-123_[FM]"]), (40908, ["CAS-3H_[FM]"]), (43803, ["JO-97_[U/v]"]), (39444, ["AO-73_[U/v]"]), (59112, ["SONATE-2_[VHF_Digi]"]), (26931, ["NO-44_[VHF_Digi]"])):
     RADIO[_n]["amsat"] = _a
+
+# ---- satellites added 2026-12 (frequencies from AMSAT's live satellite pages and the SatNOGS database). `title` is the name shown, where the catalog name does not carry the OSCAR number.
+PACKET_NEED = "An FM radio with a data port for 9600 baud (or an SDR to receive), a TNC or sound-card modem and a directional antenna. Check the satellite's own pages for its packet format. Retune for Doppler during the pass."
+SSTV_NEED = "Receive only: a 70 cm radio or SDR, a directional antenna and an SSTV or telemetry decoder. No license is needed."
+
+
+def _fm(title, up, down, tone, amsat, note, mode="FM", need=FM_NEED):
+    return {"title": title, "kind": "FM voice repeater", "up": up, "down": down, "mode": mode, "tone": tone, "lic": True, "need": need, "amsat": amsat, "note": note}
+
+
+def _packet(title, freqs, speed, amsat, note):
+    return {"title": title, "kind": "Packet digipeater", "fast": True, "up": freqs[0], "down": freqs[0], "mode": speed, "tone": "", "lic": True, "need": PACKET_NEED, "amsat": amsat, "note": note}
+
+
+RADIO.update({
+    101101: _fm("SO-131 (UNNE-1B)", 145.925, 436.888, "", ["SO-131_[V/u_FM]"], "SO-131 (UNNE-1B, HADES-E2): FM voice repeater, 2 m up and 70 cm down. On Wednesdays it repeats 1200 baud packets instead of voice."),
+    101102: _fm("SO-132 (HADES-L)", 29.472, 436.665, "", ["SO-132_[A/u_FM]"], "SO-132 (HADES-L): the uplink is on 10 meters (29.472 MHz, USB or FM) and the FM downlink on 70 cm.",
+                need="A 10 m transmitter (SSB or FM) with an antenna for it, and a 70 cm receiver with a directional antenna."),
+    43678: _fm("PO-101 (DIWATA-2B)", 437.500, 145.900, "141.3 Hz", ["PO-101_[FM]"], "PO-101 (Diwata-2B): FM voice repeater, 70 cm up and 2 m down, switched on to a published schedule."),
+    67291: _fm("RS95S (QMR-KWT-2)", 145.920, 436.950, "67.0 Hz", ["RS95S_[FM]"], "RS95S: FM voice repeater, 2 m up and 70 cm down. It also sends slow-scan TV pictures and telemetry on 436.950 MHz."),
+    100470: _fm("JAMX01", 145.950, 435.500, "", ["JAMX01_[SSTV]"], "JAMX01: FM voice repeater, 2 m up and 70 cm down. It also has a digipeater and slow-scan TV pictures on 435.175 MHz."),
+    68446: {"title": "SO-127 (HADES-SA)", "kind": "Digital voice, pictures and messages", "fast": True, "up": 145.875, "down": 436.875, "mode": "FSK data: Codec 2 voice, SSDV pictures, mailbox", "tone": "", "lic": True, "need": PACKET_NEED,
+            "amsat": ["SO-127_[CODEC2]", "SO-127_[FSK]", "SO-127_[SSDV]"], "note": "SO-127 (HADES-SA, SpinnyONE): sends digital voice, pictures and telemetry, with 2 m up and 70 cm down. It needs its own decoder software."},
+    101098: _packet("AO-129 (ERMINAZ-2U)", [435.900], "9600 baud GMSK packets (its own frame format)", ["AO-129_[U/u_Digi]"], "AO-129 (Erminaz-2U): digipeater on 70 cm with its own frame format; see amsat-dl.org/en/erminaz."),
+    69912: _packet("CO-128 (MARMOTSAT)", [145.875], "FSK packets (AX.100)", ["CO-128_[TLM]"], "CO-128 (MarmotSat): digipeater and beacons on 145.875 MHz; it also transmits on 436.125 MHz and near 29.41 MHz."),
+    69920: _packet("MARINA", [145.925], "9600 baud GFSK AX.25 packets", ["Marina_[VHF_Digi]", "Marina_[UHF_Digi]"], "Marina: digipeater on 145.925 MHz and on 436.680 MHz (OM9MAR)."),
+    69935: _packet("KOSTKA", [436.870], "9600 baud GFSK AX.25 packets", ["KOSTKA_[UHF_Digi]"], "KOSTKA: digipeater on 436.870 MHz (OK0KST)."),
+    60237: _packet("GRBBeta", [145.935], "9600 baud GFSK AX.25 packets", ["GRBBeta_[VHF_Digi]", "GRBBeta_[UHF_Digi]"], "GRBBeta: digipeater on 145.935 MHz and on 436.785 MHz (HA2GRB)."),
+    67683: _packet("KNACKSAT-2", [145.825], "9600 baud FSK APRS packets", ["KNACKSAT-2_[VHF_Digi]"], "KNACKSAT-2: APRS digipeater on 145.825 MHz at 9600 baud, not the usual 1200."),
+    66778: _packet("FORESAIL-1 PRIME", [437.125], "9600 baud GMSK packets (Skylink)", ["Foresail-1p_[UHF_Digi]"], "Foresail-1p: digipeater on 437.125 MHz using the Skylink protocol."),
+    68796: _packet("ARICA-2", [436.830], "4800 baud GMSK AX.25 packets", ["ARICA-2_[UHF_Digi]"], "ARICA-2: message exchange and pictures on 436.830 MHz."),
+    62394: _packet("CroCube", [436.775], "9600 baud GFSK AX.25 packets", ["CroCube_[UHF_Digi]"], "CroCube: digipeater on 436.775 MHz (9A0CC)."),
+    62391: _packet("LASARsat", [436.925], "9600 baud GFSK AX.25 packets", ["LASARsat_[UHF_Digi]"], "LASARsat: digipeater on 436.925 MHz (OK0LSR)."),
+    57172: {"title": "RS40S (UmKA-1)", "kind": "SSTV pictures and telemetry", "up": None, "down": 437.625, "mode": "FM slow-scan TV and telemetry", "tone": "", "lic": False, "need": SSTV_NEED, "amsat": ["RS40S_[SSTV]"], "note": "RS40S (UmKA-1): slow-scan TV pictures and telemetry on 437.625 MHz."},
+    57189: {"title": "RS38S (VIZARD-meteo)", "kind": "SSTV pictures and telemetry", "up": None, "down": 437.825, "mode": "FM slow-scan TV and telemetry", "tone": "", "lic": False, "need": SSTV_NEED, "amsat": ["RS38S_[SSTV]"], "note": "RS38S (VIZARD-meteo): slow-scan TV pictures and telemetry on 437.825 MHz."},
+})
 INFO = {k: v["note"] for k, v in RADIO.items()}
 # when a satellite can be used, where that depends on more than being above the horizon: `light` "sun" means its radio works only while the satellite is in sunlight
 # (old batteries that no longer hold a charge), "shadow" means it is usually switched on only in the earth's shadow; `op` is a short note for the pass list.
@@ -87,7 +123,7 @@ for _n, _l, _o in ((26931, "sun", "Works only while in sunlight: its batteries n
         if _l:
             RADIO[_n]["light"] = _l
 # what each satellite can be used for, for the filters on the passes page: (key, label), worked out from the kind and the modes of its radios
-TAGS = [("aprs", "APRS"), ("fm", "FM voice"), ("linear", "Linear (SSB and CW)"), ("wx", "Weather pictures"), ("sstv", "SSTV pictures"), ("rx", "Receive only, no license")]
+TAGS = [("aprs", "APRS"), ("data", "Packet data"), ("fm", "FM voice"), ("linear", "Linear (SSB and CW)"), ("wx", "Weather pictures"), ("sstv", "SSTV pictures"), ("rx", "Receive only, no license")]
 
 
 def tags(norad):
@@ -95,7 +131,9 @@ def tags(norad):
     texts = [r.get("kind", ""), r.get("mode", "")] + [x["name"] + " " + x["mode"] for x in r.get("radios", [])]
     t = " ".join(texts).lower()
     out = []
-    if "aprs" in t or "ax.25" in t or "digipeater" in t or "aprs digipeater" in r.get("note", "").lower():   # a second radio named only in the note (CAS-3H)
+    if r.get("fast"):   # faster or unusual packet formats: an ordinary 1200 baud APRS radio cannot use them
+        out.append("data")
+    elif "aprs" in t or "ax.25" in t or "digipeater" in t or "aprs digipeater" in r.get("note", "").lower():   # a second radio named only in the note (CAS-3H)
         out.append("aprs")
     if "fm voice" in t or "fm crossband" in t or ("voice repeater" in t):
         out.append("fm")
@@ -309,11 +347,11 @@ def passes(sat, obs, start, hours, min_elev):
     t = start
     prev = look(sat, obs, t)
     cur = None
-    while t < end:
+    while t < end or (cur is not None and t < end + timedelta(hours=1)):   # a pass that has risen inside the window is followed until it sets
         nt = t + timedelta(seconds=STEP)
         st = look(sat, obs, nt)
         if prev is not None and st is not None:
-            if cur is None and prev[1] <= 0 < st[1]:
+            if cur is None and t < end and prev[1] <= 0 < st[1]:
                 aos = _refine(sat, obs, t, nt, True)
                 a = look(sat, obs, aos)
                 cur = {"aos": aos, "az_aos": a[0] if a else st[0], "max_el": st[1], "tca": nt, "az_max": st[0], "pts": [(aos, a[0] if a else st[0], 0.0)]}
@@ -331,8 +369,8 @@ def passes(sat, obs, start, hours, min_elev):
         elif cur is not None and st is None:
             cur = None
         prev, t = st, nt
-    if cur is not None and cur["max_el"] >= min_elev:   # still up when the window ends
-        cur["los"], cur["az_los"] = end, cur["pts"][-1][1]
+    if cur is not None and cur["max_el"] >= min_elev:   # still up an hour past the window (a high orbit)
+        cur["los"], cur["az_los"] = t, cur["pts"][-1][1]
         out.append(_finish(cur))
     return out
 
@@ -416,12 +454,35 @@ def tracked():
     return [int(x) for x in re.split(r"[,\s]+", cfg("satpass_tracked").strip()) if x.isdigit()]
 
 
+def _keep(d, norad, name, l1, l2, epoch, group):
+    name = (RADIO.get(norad) or {}).get("title") or name
+    d.execute("INSERT INTO sat_tle (norad, name, line1, line2, epoch, fetched, group_name) VALUES (%s,%s,%s,%s,%s,now(),%s) ON CONFLICT (norad) DO UPDATE SET name=EXCLUDED.name, line1=EXCLUDED.line1, "
+              "line2=EXCLUDED.line2, epoch=EXCLUDED.epoch, fetched=now(), group_name=EXCLUDED.group_name", (norad, name, l1, l2, epoch, group))
+
+
+def _by_number(base, norad):
+    """(name, line 1, line 2, epoch) of one satellite from CelesTrak's JSON form, or None. The two lines are written by sgp4, which spells large numbers the Alpha-5 way."""
+    from sgp4 import exporter, omm
+    from sgp4.api import Satrec
+    req = urllib.request.Request(f"{base}?CATNR={norad}&FORMAT=json", headers={"User-Agent": cfg("lookup_user_agent")})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        rows = json.loads(r.read(100_000).decode("utf-8", "replace"))
+    fields = next((x for x in rows if int(x.get("NORAD_CAT_ID", 0)) == norad), None)
+    if not fields:
+        return None
+    sat = Satrec()
+    omm.initialize(sat, fields)
+    l1, l2 = exporter.export_tle(sat)
+    epoch = datetime.fromisoformat(fields["EPOCH"]).replace(tzinfo=timezone.utc)
+    return str(fields.get("OBJECT_NAME") or norad)[:60], l1, l2, epoch
+
+
 def refresh():
     """Read the element sets of the chosen groups from CelesTrak and keep those of the tracked satellites. Returns the number kept."""
     want = set(tracked())
     base = cfg("satpass_source_url").rstrip("/")
     d = get_db()
-    kept = 0
+    kept, found = 0, set()
     for g in [x.strip() for x in cfg("satpass_groups").split(",") if x.strip()]:
         req = urllib.request.Request(f"{base}?GROUP={g}&FORMAT=tle", headers={"User-Agent": cfg("lookup_user_agent")})
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -438,8 +499,17 @@ def refresh():
             if norad not in want:
                 continue
             epoch = datetime(2000 + yy if yy < 57 else 1900 + yy, 1, 1, tzinfo=timezone.utc) + timedelta(days=day - 1)
-            d.execute("INSERT INTO sat_tle (norad, name, line1, line2, epoch, fetched, group_name) VALUES (%s,%s,%s,%s,%s,now(),%s) ON CONFLICT (norad) DO UPDATE SET name=EXCLUDED.name, line1=EXCLUDED.line1, "
-                      "line2=EXCLUDED.line2, epoch=EXCLUDED.epoch, fetched=now(), group_name=EXCLUDED.group_name", (norad, name, l1, l2, epoch, g))
+            _keep(d, norad, name, l1, l2, epoch, g)
+            found.add(norad)
+            kept += 1
+    # A satellite that is in none of the groups is asked for by itself. Catalog numbers above 99999 are only published this way (JSON), because the two-line format has no room for them.
+    for norad in sorted(want - found):
+        try:
+            one = _by_number(base, norad)
+        except Exception:
+            one = None      # no longer in the catalog, or CelesTrak did not answer: what is stored stays
+        if one:
+            _keep(d, norad, *one, "single")
             kept += 1
     d.execute("DELETE FROM sat_tle WHERE NOT (norad = ANY(%s))", (sorted(want) or [0],))
     d.commit()
@@ -475,24 +545,30 @@ def _next_pass(e, obs, now):
 
     def load():
         try:
-            ps = passes(satrec(e["line1"], e["line2"]), obs, now, cfg_int("satpass_hours"), cfg_int("satpass_min_elev"))
+            ps = passes(satrec(e["line1"], e["line2"]), obs, now, max(48, cfg_int("satpass_hours")), cfg_int("satpass_min_elev"))
         except Exception:
             return None
         return {"aos": ps[0]["aos"].isoformat(), "max_el": ps[0]["max_el"], "az": compass(ps[0]["az_aos"])} if ps else None
     return cached(("satmap_pass", e["norad"]), load, 600)
 
 
-def map_geojson():
+AHEAD = [(45, "45 minutes"), (95, "1 orbit"), (190, "2 orbits"), (380, "4 orbits")]   # the path lengths a visitor of the Satellite Map can choose
+
+
+def map_geojson(ahead=None):
     """The Satellites map layer: each tracked satellite's place right now with a card of what it is and how to work it, the path it takes over the next minutes and (when on) the part of the earth it can see."""
     from .cache import cached
-    return cached(("satmap",), _build_map, max(5, cfg_int("satmap_cache_seconds")))
+    minutes = cfg_int("satmap_track_minutes")
+    if minutes > 0 and ahead in dict(AHEAD):   # only the offered lengths, so an address cannot ask for endless work; a site with paths switched off stays without
+        minutes = ahead
+    return cached(("satmap", minutes), lambda: _build_map(minutes), max(5, cfg_int("satmap_cache_seconds")))
 
 
-def _build_map():
+def _build_map(minutes):
     feats = []
     now = datetime.now(timezone.utc).replace(microsecond=0)
     obs = observer(float(cfg("map_lat")), float(cfg("map_lon")))
-    minutes, foot = cfg_int("satmap_track_minutes"), cfg("satmap_footprints") == "1"
+    foot = cfg("satmap_footprints") == "1"
     status = radio_status()
     for e in elements():
         try:
@@ -558,7 +634,7 @@ def api_map():
     import json as _json
     if cfg("satpass_enabled") != "1" or cfg("satmap_enabled") != "1":
         return Response('{"type":"FeatureCollection","features":[]}', mimetype="application/geo+json")
-    data = map_geojson()
+    data = map_geojson(request.args.get("ahead", type=int))
     want = {x for x in (request.args.get("sat") or "").replace(" ", "").split(",") if x.isdigit()} | set(request.args.getlist("sat"))   # ?sat=25544,7530 shows only those satellites
     if want:
         data = {"type": "FeatureCollection", "features": [f for f in data["features"] if str(f["properties"].get("norad")) in want]}
@@ -631,7 +707,7 @@ def sat_map():
             if len(path) > 1:
                 plist.append({"norad": str(e["norad"]), "name": e["name"], "aos": p["aos"].isoformat(), "tca": p["tca"].isoformat(), "los": p["los"].isoformat(), "max_el": round(p["max_el"]), "az_aos": compass(p["az_aos"]), "az_los": compass(p["az_los"]), "path": path})
     plist.sort(key=lambda x: x["aos"])
-    return render_template("satellites_map.html", layers=[c for c in maplayers.for_map() if c["is_base"]], chosen=chosen, total=len(known), place={"lat": lat, "lon": lon, "label": label}, hours=hours, min_el=min_el, pass_list=plist[:120], label_scale=cfg("live_label_scale"), label_bg=cfg("live_label_bg"),
+    return render_template("satellites_map.html", ahead_list=AHEAD, ahead=cfg_int("satmap_track_minutes"), layers=[c for c in maplayers.for_map() if c["is_base"]], chosen=chosen, total=len(known), place={"lat": lat, "lon": lon, "label": label}, hours=hours, min_el=min_el, pass_list=plist[:120], label_scale=cfg("live_label_scale"), label_bg=cfg("live_label_bg"),
                            map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"), wx_refresh=cfg_int("weather_refresh_minutes"), refresh=max(5, cfg_int("satmap_cache_seconds")),
                            names={str(e["norad"]): e["name"] for e in els})
 

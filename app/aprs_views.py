@@ -7,12 +7,16 @@ from flask_login import current_user
 
 from . import geo
 from . import aprs as ap
+from . import aprs_weather as aw
+from . import tracks
+from . import weather as wx
 from .action_response import action_response
 from .admin import permission_required
 from .audit import audit
 from .cache import cached
 from .db import get_db
 from .settings import cfg, cfg_int
+from .weather_views import station_charts
 
 bp = Blueprint("aprs", __name__)
 
@@ -103,10 +107,27 @@ def station(call):
     call = call.replace("~", "/")
     if not re.match(r"^[A-Za-z0-9 _.\-/]{1,20}$", call):
         abort(404)
-    d = ap.station(call.upper())
+    days = max(1, cfg_int("aprs_history_days"))
+    choices, hours = tracks.pick(days, current_user.is_authenticated, request.args.get("track"))
+    d = ap.station(call.upper(), hours=hours, wx_hours=days * 24)
     if d is None:
         abort(404)
-    return render_template("aprs_station.html", cfg_callsign=cfg("callsign_lookup_enabled") == "1", s=d["station"], trail=d["trail"], wx=d["weather"], kinds=ap.KIND_LABELS, credit=ap.CREDIT)
+    s, cur = d["station"], d["weather"]
+    ctx = dict(cfg_callsign=cfg("callsign_lookup_enabled") == "1", s=s, trail=d["trail"], kinds=ap.KIND_LABELS, credit=ap.CREDIT, track_choices=choices, track_hours=hours, track_points=len(d["trail"]),
+               track_base="Last %s hours" % cfg_int("aprs_trail_hours"), moves=s["kind"] in ("mobile", "balloon", "aircraft") or bool(d["trail"]) or (s.get("speed_kmh") or 0) > 3 or bool(s.get("moved")))
+    if not cur:
+        return render_template("aprs_station.html", wx=None, **ctx)
+    units = wx.units_for(request.args.get("units") if request.args.get("units") in ("imperial", "metric") else None)
+    offered = aw.periods(days)
+    period = request.args.get("period", "24h")
+    if period not in offered:
+        period = "24h"
+    points = [aw.point(r) for r in d.get("weather_history") or []]
+    la = aw.latest(cur)
+    pts = aw.series(points, period)
+    return render_template("aprs_station.html", wx=cur, la=la, show=lambda k: wx.show(k, la.get(k), units), conv=wx.show, units=units, period=period, periods=offered,
+                           charts=station_charts(pts, la, period, units), day=pts if period == "24h" else aw.series(points, "24h"), days=aw.daily(points), rec=aw.records(points),
+                           rec_note="From the last %d days this site kept." % days, cond=wx.condition(la, s["lat"], s["lon"]), compass=wx.compass(la.get("wind_dir")), trend=aw.pressure_trend(points), **ctx)
 
 
 # ------------------------------------------------------------------ administrators

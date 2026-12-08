@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ brand_name }}{{ brand_accent }} Display</title>
 <style>
+html{color-scheme:dark}
 html,body{margin:0;height:100%;background:#070d16;color:#e8eef7;font-family:Inter,system-ui,sans-serif;overflow:hidden}
 #kf{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0b1422}
 #kbar{position:fixed;left:0;right:0;bottom:0;height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;background:rgba(11,20,34,.96);border-top:1px solid #1f3350;font-size:.82rem;color:#9fb3cc;transition:opacity .4s,transform .4s;z-index:20}
@@ -13,55 +14,103 @@ button,select,input{font:inherit}
 #kbar button.exit{border-color:#7a3340;background:#2a1520}
 #kbar button:hover,#kset button:hover{border-color:#3ee6a8}
 #kclock{margin-left:auto;white-space:nowrap}
-#kbig{position:fixed;z-index:15;pointer-events:none;padding:.35em .8em;border-radius:.5em;background:rgba(7,13,22,.62);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);font-weight:700;line-height:1.15;text-align:center;font-variant-numeric:tabular-nums}
-#kbig small{display:block;font-weight:500;font-size:.55em;color:#cfe0f5}
-#kbig.p-tl{top:14px;left:14px}#kbig.p-tc{top:14px;left:50%;transform:translateX(-50%)}#kbig.p-tr{top:14px;right:14px}
-#kbig.p-bl{bottom:14px;left:14px}#kbig.p-bc{bottom:14px;left:50%;transform:translateX(-50%)}#kbig.p-br{bottom:14px;right:14px}
-#kbig.s-s{font-size:16px}#kbig.s-m{font-size:26px}#kbig.s-l{font-size:42px}#kbig.s-xl{font-size:64px}
+/* the movable widgets (static/kioskwidgets.js); #kbig is the date and time */
+.kw{position:fixed;display:flex;flex-direction:column;justify-content:center;z-index:15;padding:.4em .8em;border-radius:.6em;background:rgba(7,13,22,.72);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;width:max-content;max-width:min(30em,calc(100vw - 20px));box-sizing:border-box;pointer-events:none;user-select:none;touch-action:none}
+body.bar-on .kw{pointer-events:auto;cursor:move;outline:1px dashed rgba(120,160,210,.45)}
+#kbig{font-weight:700}
+/* the looks a widget can wear */
+.kw.look-solid{background:#0b1422;border:.08em solid #2a4468}
+.kw.look-light{background:rgba(255,255,255,.94);color:#0f1c2e;text-shadow:none}.kw.look-light small,.kw.look-light .kw-place{color:#47586f}.kw.look-light .kw-alert{color:#a35300}.kw.look-light .wxi{color:#1d4f91!important}
+.kw.look-contrast{background:#000;border:.1em solid #ffe600;color:#fff;font-weight:700}.kw.look-contrast small,.kw.look-contrast .kw-place{color:#ffe600;font-weight:700}.kw.look-contrast .kw-alert{color:#ffe600}
+.kw.look-plain{background:none;text-shadow:0 0 .12em #000,0 0 .25em #000,0 .06em .5em #000}.kw.look-plain small,.kw.look-plain .kw-place{color:#fff}
+.kw.d-big{font-weight:700}.kw.d-big .kw-row b{font-size:2.1em}.kw.d-big small{font-size:.5em}
+.kw small{display:block;font-weight:500;font-size:.58em;color:#cfe0f5}
+.kw .kw-row{display:flex;gap:.5em;align-items:center;justify-content:center}.kw .kw-row b{font-size:1.7em}.kw .kw-row span{white-space:nowrap}.kw .kw-place{color:#8fa6c4}
+.kw .kw-arrow{width:.7em;height:.7em;margin-left:.2em;fill:currentColor}
+.kw .kw-days{display:flex;gap:.7em;justify-content:center}.kw .kw-days>div{display:flex;flex-direction:column;align-items:center;min-width:2.4em}
+.kw .kw-aqi{border-radius:.25em;padding:0 .3em;text-shadow:none}.kw .kw-alert{color:#ffd24f;font-weight:700}.kw .kw-count{text-align:left;font-size:.8em;white-space:nowrap}.kw .kw-count b{display:inline-block;min-width:2.6em;text-align:right;margin-right:.3em}
+.kw-tools{position:absolute;right:-6px;top:-14px;display:none;gap:3px;font-size:14px;text-shadow:none}.kw-tools button{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #2a4468;background:#14233a;color:#e8eef7;cursor:pointer;padding:0;line-height:1}
+body.bar-on .kw:hover .kw-tools,body.bar-on .kw:focus-within .kw-tools{display:flex}
+.kw:hover,.kw:focus-within{z-index:17}
+.kw.near-top .kw-span{bottom:auto;top:100%;padding:11px 0 0}
+.kw-span{position:absolute;left:-6px;bottom:100%;padding-bottom:15px;display:none;gap:4px;font-size:14px;text-shadow:none;font-weight:600;white-space:nowrap}
+.kw-step{display:inline-flex;align-items:center;gap:3px;background:#14233a;border:1px solid #2a4468;border-radius:15px;padding:1px 2px;color:#e8eef7;line-height:1}
+.kw-step i{font-style:normal;padding:0 3px;color:#9fb3cc}.kw-step b{min-width:1.1em;text-align:center;font-size:14px}
+.kw-step button{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid #2a4468;background:#0a1626;color:#e8eef7;cursor:pointer;padding:0;line-height:1}
+.kw-step button:disabled{opacity:.35;cursor:default}
+body.bar-on .kw:hover .kw-span,body.bar-on .kw:focus-within .kw-span{display:flex}
+.kw-grip{position:absolute;z-index:1;right:-9px;bottom:-9px;width:22px;height:22px;display:none;cursor:nwse-resize;border-radius:5px;border:1px solid #2a4468;background:#14233a linear-gradient(135deg,transparent 45%,#e8eef7 45%,#e8eef7 55%,transparent 55%,transparent 68%,#e8eef7 68%,#e8eef7 78%,transparent 78%)}
+body.bar-on .kw-grip{display:block}
+@media(hover:none){body.bar-on .kw-tools,body.bar-on .kw-span{display:flex}body.bar-on .kw-grip{width:30px;height:30px;right:-12px;bottom:-12px}}
+body.kdrag #kf{pointer-events:none}
+.kw-guide{position:fixed;z-index:18;display:none;pointer-events:none;background:#3ee6a8;opacity:.8}#kg-v{top:0;bottom:0;width:1px}#kg-h{left:0;right:0;height:1px}
+#kwparts>span{grid-column:1/-1}
+#kwparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:4px 12px;padding:6px 0 8px 24px;border-bottom:1px solid #16263c}#kpanel #kwparts label{margin:0;font-size:.82rem}
+@media(max-width:600px){ #kbar{overflow-x:auto;white-space:nowrap}#kprog{top:0}}
 #khot{position:fixed;left:0;right:0;bottom:0;height:18px;z-index:19}
-body.bar-on #kbig.p-bl,body.bar-on #kbig.p-bc,body.bar-on #kbig.p-br{bottom:52px}
 #kset{position:fixed;inset:0;z-index:30;display:none;background:rgba(3,8,14,.82);align-items:center;justify-content:center}
 #kset.open{display:flex}
-#kpanel{width:min(640px,94vw);max-height:90vh;overflow:auto;background:#0b1422;border:1px solid #2a4468;border-radius:14px;padding:18px 20px}
+#kpanel{width:min(860px,96vw);box-sizing:border-box;overflow-x:hidden;max-height:90vh;overflow:auto;background:#0b1422;border:1px solid #2a4468;border-radius:14px;padding:18px 20px}
 #kpanel h2{margin:0 0 4px;font-size:1.15rem}
 #kpanel h3{margin:16px 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:#9fb3cc}
 #kpanel label{display:flex;align-items:center;gap:8px;margin:4px 0}
+#kpanel select{max-width:100%;min-width:0}
+@media(max-width:600px){ #kpanel label{flex-wrap:wrap}}
 #kpanel select,#kpanel input[type=number]{background:#0a1626;color:#e8eef7;border:1px solid #2a4468;border-radius:6px;padding:5px 8px}
 #kpanel input[type=number]{width:70px}
+#kpanel input[type=text]{background:#0a1626;color:#e8eef7;border:1px solid #2a4468;border-radius:6px;padding:5px 8px;flex:1;min-width:0}
+#kwreset{margin-top:8px}
+.kfold>summary{cursor:pointer;margin:16px 0 8px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#9fb3cc}
+.kwrow{display:grid;grid-template-columns:minmax(180px,1fr) 134px 128px 138px 92px 92px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #16263c}
+.kwrow label{margin:0!important}.kwrow select{width:100%;min-width:0}.kwall span{color:#9fb3cc}
+.kwhead{color:#9fb3cc;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em}.kwhead span:nth-child(n+5){text-align:center}
+.kwrow:has([data-widget]:not(:checked))>select,.kwrow:has([data-widget]:not(:checked))>.kw-step{visibility:hidden}
+.kwrow .kw-step{display:flex;justify-content:space-between;border-radius:6px;background:#0a1626;padding:2px}.kwrow .kw-step i{display:none}
+#kset .kw-step button{width:28px;height:28px;padding:0;border-radius:5px;line-height:1}
+@media(max-width:780px){.kwrow{grid-template-columns:repeat(2,minmax(0,1fr))}.kwrow label,.kwrow>span:first-child,.kwrow select[data-k=detail],#kwalldetail{grid-column:1/-1}.kwhead{display:none}.kwrow .kw-step i{display:inline}.kwrow:has([data-widget]:not(:checked))>select,.kwrow:has([data-widget]:not(:checked))>.kw-step{display:none}}
 .krow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #16263c}
 .krow .nm{flex:1}
 .krow button{padding:2px 8px}
 .ksmall{font-size:.78rem;color:#9fb3cc}
-.kbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.kbtns{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-18px;z-index:2;margin:16px 0 -18px;padding:12px 0 18px;background:#0b1422;border-top:1px solid #2a4468}
 .kbtns .go{background:#1b6e57;border-color:#3ee6a8}
 </style></head><body>
 <iframe id="kf" title="Display" src="about:blank"></iframe>
 <div id="khot"></div>
-<div id="kbig" class="p-{{ clock.pos }} s-{{ clock.size }}" style="display:none"></div>
+{% include "partials/_wxicons.html" %}
 <div id="kbar"><div id="kprog"></div><b>{{ brand_name }}{{ brand_accent }}</b><span id="kname"></span>
   <button type="button" id="kprev" aria-label="Previous view">&#9664;</button><button type="button" id="kpause">Pause</button><button type="button" id="knext" aria-label="Next view">&#9654;</button>
   <button type="button" id="ksetup">Setup</button><button type="button" id="kfull">Full Screen</button><button type="button" id="kexit" class="exit" title="Leave the kiosk display and go back to the site (Esc also leaves)">Exit Kiosk</button><span id="kclock"></span></div>
 
 <div id="kset" role="dialog" aria-label="Kiosk setup"><div id="kpanel">
   <h2>Kiosk Setup</h2>
-  <div class="ksmall">Choose what the display shows and for how long. It is kept in this browser and in the address, so a bookmark of this page keeps your choice.</div>
+  <div class="ksmall">Choose what the display shows, for how long and which widgets sit on it. It is kept in this browser and in the address, so a bookmark of this page keeps your choice.</div>
+  <details class="kfold" id="kfold-pages" open><summary>Pages</summary>
   <h3>Preset</h3>
   <label><select id="kpreset" aria-label="Choose a preset"><option value="">Custom (below)</option></select><span class="ksmall">presets are kept in Admin &gt; Settings &gt; Kiosk Display</span></label>
   <h3>Show</h3>
-  <label><input type="radio" name="kmode" value="cycle" checked> Cycle through the pages below</label>
+  <label><input type="radio" name="kmode" value="cycle" checked> Cycle through several pages</label>
   <label><input type="radio" name="kmode" value="one"> One page only: <select id="kone" aria-label="The one page to show"></select></label>
-  <h3>Pages and Time Each</h3>
-  <div id="klist"></div>
-  <label style="margin-top:8px">Time for a page without its own: <input type="number" id="ksecs" min="5" max="3600"> seconds</label>
+  <div id="kpages">
+    <h3>Pages and Time Each</h3>
+    <div id="klist"></div>
+    <label style="margin-top:8px">Time for a page without its own: <input type="number" id="ksecs" min="5" max="3600"> seconds</label>
+  </div>
+  </details>
+  <details class="kfold" id="kfold-widgets" open><summary>Widgets</summary>
+  <div id="kwidgets"></div>
+  </details>
   <div class="kbtns"><button type="button" class="go" id="kgo">Save and Show</button><button type="button" id="kcopy">Copy Link to This Setup</button><button type="button" id="kreset">Back to the Site's Default</button><button type="button" id="kclose">Cancel</button></div>
   <div id="kmsg" class="ksmall" style="margin-top:8px"></div>
 </div></div>
+<script nonce="{{ csp_nonce() }}" src="/static/kioskwidgets.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var CATALOG = {{ catalog | tojson }}, PRESETS = {{ presets | tojson }}, DEFAULT = {{ views | tojson }}, SECS = {{ seconds }}, IDLE = {{ idle_seconds }}, idleNow = false;
   var $ = function (id) { return document.getElementById(id); };
   var f = $("kf"), prog = $("kprog"), bar = $("kbar");
   var cfg, i = -1, paused = false, t0 = 0, idle = null;
+  var kw = KioskWidgets.start(Object.assign({clock: {{ clock | tojson }}}, {{ widgets | tojson }}));
   function nameOf(p) { var c = CATALOG.filter(function (x) { return x.path === p; })[0]; return c ? c.name : p; }
   function safe(p) { return typeof p === "string" && p.charAt(0) === "/" && p.charAt(1) !== "/" && p.indexOf("://") < 0; }
   function parseViews(txt) { return (txt || "").split(",").map(function (x) { var a = x.split("|"); return {path: a[0].trim(), secs: parseInt(a[1], 10) || 0}; }).filter(function (v) { return safe(v.path); }); }
@@ -81,17 +130,7 @@ body.bar-on #kbig.p-bl,body.bar-on #kbig.p-bc,body.bar-on #kbig.p-br{bottom:52px
     var v = cfg.views[i]; f.src = urlFor(v); $("kname").textContent = nameOf(v.path) + (cfg.views.length > 1 ? "  (" + (i + 1) + " of " + cfg.views.length + ")" : ""); t0 = Date.now();
   }
   function tick() {
-    var now = new Date(), CL = {{ clock | tojson }};
-    $("kclock").textContent = CL.show === "off" ? now.toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "";
-    var big = $("kbig");
-    if (CL.show === "off") big.style.display = "none";
-    else {
-      var tm = now.toLocaleTimeString([], CL.seconds ? {hour: "numeric", minute: "2-digit", second: "2-digit"} : {hour: "numeric", minute: "2-digit"});
-      var dt = now.toLocaleDateString([], {weekday: "long", month: "long", day: "numeric", year: "numeric"});
-      var html = CL.show === "date" ? dt : CL.show === "time" ? tm : tm + "<small>" + dt + "</small>";
-      if (big.getAttribute("data-h") !== html) { big.innerHTML = html; big.setAttribute("data-h", html); }
-      big.style.display = "";
-    }
+    $("kclock").textContent = kw.tick() ? "" : new Date().toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
     if (cfg.views.length < 2) { prog.style.width = "0"; return; }
     var el = (Date.now() - t0) / 1000, per = cfg.views[i].secs || cfg.secs;
     if (!paused) { prog.style.width = Math.min(100, 100 * el / per) + "%"; if (el >= per) show(i + 1); }
@@ -103,8 +142,8 @@ body.bar-on #kbig.p-bl,body.bar-on #kbig.p-bc,body.bar-on #kbig.p-br{bottom:52px
   // after a time with no input the bar and the page's own menus and map controls hide; any input brings them back (the frame's page is told, and starts hidden again when the next page loads)
   function applyIdle() { try { var h = f.contentDocument && f.contentDocument.documentElement; if (h && h.classList.contains("kiosk")) h.classList.toggle("kidle", idleNow); } catch (e) {} }
   function wake() {
-    idleNow = false; bar.classList.remove("hide"); document.body.classList.add("bar-on"); applyIdle(); clearTimeout(idle);
-    if (!$("kset").classList.contains("open")) idle = setTimeout(function () { idleNow = true; bar.classList.add("hide"); document.body.classList.remove("bar-on"); applyIdle(); }, IDLE * 1000);
+    idleNow = false; bar.classList.remove("hide"); if (!document.body.classList.contains("bar-on")) { document.body.classList.add("bar-on"); kw.layout(); } applyIdle(); clearTimeout(idle);
+    if (!$("kset").classList.contains("open")) idle = setTimeout(function () { idleNow = true; bar.classList.add("hide"); document.body.classList.remove("bar-on"); kw.layout(); applyIdle(); }, IDLE * 1000);
   }
   // the page inside the frame takes the mouse and the keys, so every way of waking the bar is hooked to the frame's own window as well, and again after each page loads
   function hook(w) { try { ["mousemove", "mousedown", "touchstart", "keydown", "click", "wheel"].forEach(function (e) { w.addEventListener(e, wake, {passive: true}); }); w.addEventListener("keydown", keys); } catch (e) {} }
@@ -140,18 +179,21 @@ body.bar-on #kbig.p-bl,body.bar-on #kbig.p-bc,body.bar-on #kbig.p-br{bottom:52px
     h += rest.length ? '<div class="krow"><span class="nm ksmall">Add a page:</span><select id="kadd">' + rest.map(function (c) { return '<option value="' + c.path + '">' + c.name + "</option>"; }).join("") + '</select><button type="button" data-a="add">Add</button></div>' : "";
     $("klist").innerHTML = h;
   }
+  function mode() { $("kpages").hidden = document.querySelector("input[name=kmode]:checked").value === "one"; }   // the page list only matters when cycling
+  document.querySelectorAll("input[name=kmode]").forEach(function (r) { r.addEventListener("change", mode); });
+  $("kone").addEventListener("change", function () { document.querySelector('input[name=kmode][value="one"]').checked = true; mode(); });
   function openSetup() {
     edit = JSON.parse(JSON.stringify(cfg)); fill();
     $("kone").value = edit.views.length === 1 ? edit.views[0].path : CATALOG[0].path;
     document.querySelector('input[name=kmode][value="' + (edit.views.length === 1 ? "one" : "cycle") + '"]').checked = true;
-    $("ksecs").value = edit.secs; $("kpreset").value = ""; $("kmsg").textContent = ""; drawList();
+    $("ksecs").value = edit.secs; $("kpreset").value = ""; $("kmsg").textContent = ""; mode(); drawList(); kw.fill($("kwidgets"));
     $("kset").classList.add("open"); wake();
   }
   $("ksetup").addEventListener("click", openSetup);
   $("kclose").addEventListener("click", function () { $("kset").classList.remove("open"); wake(); });
   $("kpreset").addEventListener("change", function () {
     var p = PRESETS.filter(function (x) { return x.name === $("kpreset").value; })[0]; if (!p) return;
-    edit.views = p.views.slice(); document.querySelector('input[name=kmode][value="' + (p.views.length === 1 ? "one" : "cycle") + '"]').checked = true; if (p.views.length === 1) $("kone").value = p.views[0].path; drawList();
+    edit.views = p.views.slice(); document.querySelector('input[name=kmode][value="' + (p.views.length === 1 ? "one" : "cycle") + '"]').checked = true; if (p.views.length === 1) $("kone").value = p.views[0].path; mode(); drawList();
   });
   $("klist").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-a]"); if (!b) return;
@@ -169,17 +211,17 @@ body.bar-on #kbig.p-bl,body.bar-on #kbig.p-bc,body.bar-on #kbig.p-br{bottom:52px
     var one = document.querySelector("input[name=kmode]:checked").value === "one";
     return one ? {views: [{path: $("kone").value, secs: 0}], secs: edit.secs} : {views: edit.views.length ? edit.views : DEFAULT.slice(), secs: edit.secs};
   }
-  function link(c) { return location.origin + "/kiosk?views=" + encodeURIComponent(serialize(c)) + "&secs=" + c.secs; }
+  function link(c) { return location.origin + "/kiosk?views=" + encodeURIComponent(serialize(c)) + "&secs=" + c.secs + "&" + kw.preview($("kwidgets")); }
   $("kgo").addEventListener("click", function () {
     var c = built(); try { localStorage.setItem("kiosk.cfg", JSON.stringify(c)); } catch (e) {}
     history.replaceState(null, "", "/kiosk?views=" + encodeURIComponent(serialize(c)) + "&secs=" + c.secs);
-    $("kset").classList.remove("open"); start(c); wake();
+    kw.apply($("kwidgets")); $("kset").classList.remove("open"); start(c); wake();
   });
   $("kcopy").addEventListener("click", function () {
     var u = link(built()); var done = function () { $("kmsg").textContent = "Link copied: it opens the kiosk with this setup."; };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { window.prompt("Copy this link:", u); }); else window.prompt("Copy this link:", u);
   });
-  $("kreset").addEventListener("click", function () { try { localStorage.removeItem("kiosk.cfg"); } catch (e) {} history.replaceState(null, "", "/kiosk"); $("kset").classList.remove("open"); start({views: DEFAULT.slice(), secs: SECS}); wake(); });
+  $("kreset").addEventListener("click", function () { try { localStorage.removeItem("kiosk.cfg"); } catch (e) {} kw.reset(); history.replaceState(null, "", "/kiosk"); $("kset").classList.remove("open"); start({views: DEFAULT.slice(), secs: SECS}); wake(); });
   // ---- go
   start(load()); setInterval(tick, 500); wake();
   // a wall display runs for days: reload the whole page now and then so nothing ever gets stuck (it keeps its setup from the address or this browser)

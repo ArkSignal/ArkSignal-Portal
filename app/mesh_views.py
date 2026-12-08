@@ -7,6 +7,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from flask_login import current_user, login_required
 
 from . import geo
+from . import tracks
 from . import mesh as ms
 from .action_response import action_response
 from .admin import permission_required
@@ -204,7 +205,10 @@ def node_page(nid):
     if period not in wx.PERIODS:
         period = "24h"
     charts = [] if nid.startswith("mc-") else _node_charts("!" + nid.lstrip("!"), period)
-    return render_template("mesh_node.html", charts=charts, keep_days=cfg_int("mesh_history_keep_days"), period=period, periods=wx.PERIODS, n=d["node"], heard=d["heard_by"], gateway_for=d["gateway_for"], neighbors=nb, owners=ms.owners_of_node(nid), credit=ms.CREDIT, colors=ms.ROLE_COLORS, my_claim=_my_claim(nid), pv=pv, private_only=private_only)
+    choices, hours = tracks.pick(cfg_int("mesh_history_keep_days"), current_user.is_authenticated, request.args.get("track"))
+    moved = ms.track("!" + nid.lstrip("!"), hours) if hours and not nid.startswith("mc-") and not private_only else []
+    return render_template("mesh_node.html", charts=charts, keep_days=cfg_int("mesh_history_keep_days"), period=period, periods=wx.PERIODS, n=d["node"], heard=d["heard_by"], gateway_for=d["gateway_for"], neighbors=nb, owners=ms.owners_of_node(nid), credit=ms.CREDIT, colors=ms.ROLE_COLORS, my_claim=_my_claim(nid), pv=pv, private_only=private_only,
+                           track=moved, track_choices=choices, track_hours=hours, track_points=len(moved), track_base="Now")
 
 
 def _my_claim(nid):

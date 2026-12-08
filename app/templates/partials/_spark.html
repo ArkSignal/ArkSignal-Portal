@@ -1,0 +1,3 @@
+{# A small line of recent values (None is skipped), drawn on the server: spark(values, "what it shows"). Whole numbers only: a decimal here could read like someone's latitude to the privacy test #}
+{% macro spark(values, label='') %}{% set v = values | reject('none') | list %}{% if v | length > 1 %}{% set lo = v | min %}{% set rng = (v | max) - lo %}
+<svg class="spark" viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="{{ label }}">{% set pts %}{% for y in v %}{{ (loop.index0 * 1000 / (v | length - 1)) | round | int }},{{ (270 - ((y - lo) / rng * 240 if rng else 0)) | round | int }} {% endfor %}{% endset %}<polygon points="0,300 {{ pts }}1000,300"/><polyline points="{{ pts }}"/></svg>{% endif %}{% endmacro %}

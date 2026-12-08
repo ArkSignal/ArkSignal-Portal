@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% block title %}3D Map{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+{% include "partials/_airline_mark.html" %}
+<link rel="stylesheet" href="{{ c.lib }}/maplibre-gl.css" crossorigin="anonymous">
+<style>
+#l3{position:relative;height:calc(100vh - 118px - var(--sub,0px));height:calc(100dvh - 118px - var(--sub,0px));min-height:420px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+#l3map{position:absolute;inset:0}
+#l3cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#l3 .l3box{position:absolute;z-index:5;background:var(--card-bg);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.28)}
+#l3count{left:12px;top:12px;padding:7px 12px;font:600 .82rem Inter,sans-serif}
+#l3count b{font:700 1rem 'JetBrains Mono',monospace;margin-right:5px}
+#l3ctl{right:12px;top:12px;display:flex;flex-direction:column;overflow:hidden}
+#l3ctl button{width:42px;height:42px;margin:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);font:700 1.15rem Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none}
+#l3ctl button:last-child{border-bottom:0}
+#l3ctl button:hover{color:var(--acc)}
+#l3ctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#l3north svg{transition:transform .15s}
+#l3bar{left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;white-space:nowrap}
+#l3bar button,#l3bar a{margin:0;min-height:36px;padding:7px 14px;border:0;border-radius:8px;background:transparent;color:var(--text);font:600 .82rem Inter,sans-serif;cursor:pointer;display:flex;align-items:center;text-decoration:none;box-shadow:none}
+#l3bar button.on{background:rgba(79,179,255,.18);color:var(--acc)}
+#l3bar i{width:1px;background:var(--line);margin:5px 3px}
+#l3card{left:12px;top:60px;width:272px;max-width:calc(100% - 78px);padding:12px 14px;display:none}
+#l3card h2{margin:0 28px 2px 0;font-size:1.2rem;display:flex;align-items:center;gap:6px}
+#l3card .sub{color:var(--dim);font-size:.8rem;margin-bottom:8px}
+#l3card .k{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+#l3card .k div{border:1px solid var(--line);border-radius:9px;padding:5px 7px}
+#l3card .k span{display:block;color:var(--dim);font-size:.66rem}
+#l3card .k b{font:700 .86rem 'JetBrains Mono',monospace}
+#l3card .links{display:flex;flex-wrap:wrap;gap:6px}
+#l3card .links a,#l3card .links button{margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input-bg-soft);color:var(--text);font:600 .76rem Inter,sans-serif;text-decoration:none;cursor:pointer;box-shadow:none}
+#l3card .links button.on{border-color:var(--acc);color:var(--acc)}
+#l3x{position:absolute;right:6px;top:6px;margin:0;width:30px;height:30px;padding:0;border:0;background:transparent;color:var(--dim);cursor:pointer;box-shadow:none}
+#l3msg{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;border-radius:14px;background:var(--card-bg);border:1px solid var(--line);text-align:center;max-width:80%}
+#l3 .maplibregl-ctrl-attrib{font-size:10px}
+#l3map{background:linear-gradient(#0a1730,#27466f 45%,#3d5f86)}
+@media(max-width:700px){
+  #l3{height:calc(100dvh - 76px - var(--sub,0px));border-radius:10px}
+  #l3card{left:8px;right:8px;top:auto;bottom:82px;width:auto;max-width:none}
+  #l3count{left:8px;top:8px}
+  #l3ctl{right:8px;top:8px}
+  #l3ctl button{width:40px;height:38px}
+  #l3bar{bottom:30px}
+  #l3bar button,#l3bar a{padding:6px 11px}
+  #l3 .maplibregl-ctrl-attrib{font-size:8px}
+}
+</style>
+<div id="l3">
+  <div id="l3map"></div>
+  <canvas id="l3cv" aria-hidden="true"></canvas>
+  <div id="l3count" class="l3box"><b id="l3n">-</b>aircraft</div>
+  <div id="l3ctl" class="l3box" role="toolbar" aria-label="Tilt, turn and zoom">
+    <button type="button" id="l3in" title="Zoom in" aria-label="Zoom in">+</button>
+    <button type="button" id="l3out" title="Zoom out" aria-label="Zoom out">&#8722;</button>
+    <button type="button" id="l3up" title="Tilt more" aria-label="Tilt more"><svg viewBox="0 0 24 24"><path d="M5 19h14L15 9H9zM8 6l4-3 4 3"/></svg></button>
+    <button type="button" id="l3down" title="Tilt less" aria-label="Tilt less"><svg viewBox="0 0 24 24"><path d="M5 19h14l-2-12H7zM8 3l4 2 4-2"/></svg></button>
+    <button type="button" id="l3left" title="Turn left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.5 11a8 8 0 1 1 1.2 6"/></svg></button>
+    <button type="button" id="l3right" title="Turn right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M19.5 11a8 8 0 1 0-1.2 6"/></svg></button>
+    <button type="button" id="l3north" title="North up" aria-label="Turn north up"><svg viewBox="0 0 24 24"><path d="M12 3l4 9H8z" style="fill:#ff6b6b;stroke:#ff6b6b"/><path d="M12 21l-4-9h8z"/></svg></button>
+  </div>
+  <div id="l3card" class="l3box">
+    <button type="button" id="l3x" aria-label="Close">&#10005;</button>
+    <h2 id="l3name">-</h2><div class="sub" id="l3sub"></div>
+    <div class="k"><div><span>Altitude</span><b id="l3alt">-</b></div><div><span>Speed</span><b id="l3gs">-</b></div><div><span>Heading</span><b id="l3hdg">-</b></div></div>
+    <div class="links"><button type="button" id="l3follow">Follow</button><a id="l3sky" href="#">Sky View</a><a id="l3prog" href="#">Flight Progress</a></div>
+  </div>
+  <div id="l3bar" class="l3box" role="toolbar" aria-label="Map style">
+    <button type="button" data-img="map">Street</button>
+    <button type="button" data-img="sat">Aerial</button>
+    <i></i>
+    <button type="button" id="l3labels">Labels</button>
+    <a id="l3flat" href="/live">Flat Map</a>
+  </div>
+  <div id="l3msg">Loading the 3D map...</div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+// the classic map's icon file expects these globals; none of them are used for drawing here
+var halloween = false, atcStyle = false, squareMania = false, usp = {has: function () { return false; }, getInt: function () { return null; }};
+</script>
+<script nonce="{{ csp_nonce() }}" src="/api/markers.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ c.lib }}/maplibre-gl.js" crossorigin="anonymous"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var C = {{ c | tojson }}, M = {{ m | tojson }};
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+  function say(t) { var m = $("l3msg"); if (!t) { m.style.display = "none"; return; } m.style.display = "block"; m.innerHTML = t; }
+  function webgl() { try { var c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } }
+  if (typeof maplibregl === "undefined" || !webgl()) { say("The 3D map needs a browser with WebGL.<br><a href=\"/live\">Back to the map</a>"); return; }
+
+  var RAD = Math.PI / 180, FT = 0.3048, NM = 1852, R = 6371008.8, FOV = 0.6435011087932844;
+  function pref(k, d) { try { var v = localStorage.getItem("live3d." + k); return v == null ? d : v; } catch (e) { return d; } }
+  function keep(k, v) { try { localStorage.setItem("live3d." + k, v); } catch (e) {} }
+  var dark = document.documentElement.getAttribute("data-theme") !== "light";
+  var img = pref("img", "map") === "sat" ? "sat" : "map", labels = pref("labels", "1") === "1";
+  var tiles = {map: C.street.replace("{s}", "a").replace("{r}", ""), sat: C.imagery.replace("{s}", "a").replace("{r}", "")};
+  var phone = window.innerWidth < 700;
+
+  function imageLayer() {
+    var paint = img === "map" && dark ? {"raster-brightness-max": 0.55, "raster-saturation": -0.45, "raster-contrast": 0.12} : {};
+    return {id: "img", type: "raster", source: "img", paint: paint};
+  }
+  function imageSource() { return {type: "raster", tiles: [tiles[img]], tileSize: 256, maxzoom: img === "sat" ? 16 : 19, attribution: img === "sat" ? "Imagery as credited by the provider" : M.attr}; }
+  var style = {version: 8, sources: {img: imageSource(), dem: {type: "raster-dem", tiles: [C.dem], tileSize: 256, encoding: "terrarium", maxzoom: 12, attribution: "Terrain: Mapzen / AWS Open Data"}},
+    layers: [imageLayer(), {id: "hills", type: "hillshade", source: "dem", paint: {"hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#101820", "hillshade-highlight-color": "rgba(255,255,255,.25)"}}]};
+
+  // where to open: the same spot the flat map was showing (#lat,lon,zoom), else the area set for the live map
+  var at = /^#(-?[\d.]+),(-?[\d.]+),([\d.]+)$/.exec(location.hash || "");
+  var opt = {container: "l3map", style: style, pitch: C.pitch, maxPitch: 85, bearing: 0, attributionControl: {compact: true}};
+  if (at) { opt.center = [+at[2], +at[1]]; opt.zoom = Math.max(3, +at[3] - 1); }
+  else { opt.center = [M.lon, M.lat]; opt.zoom = Math.max(3, M.zoom - 1); }
+  // the map takes exactly what is left of the window under the menus, however many rows they wrap to
+  function fit() { var l3 = $("l3"), top = l3.getBoundingClientRect().top + window.scrollY; l3.style.height = Math.max(420, window.innerHeight - top - 8) + "px"; }
+  fit();
+  var map = new maplibregl.Map(opt);
+  window.addEventListener("resize", function () { if (document.body.contains($("l3"))) { fit(); map.resize(); } });
+  window.addEventListener("load", function () { fit(); map.resize(); });
+  if (!at && M.area) { var cam = map.cameraForBounds([[M.area[1], M.area[0]], [M.area[3], M.area[2]]], {padding: 10}); if (cam) map.jumpTo({center: cam.center, zoom: cam.zoom + 0.25}); }
+
+  var list = [], byHex = {}, sel = (new URLSearchParams(location.search).get("icao") || "").toLowerCase(), follow = false, trace = [], hit = [], images = {}, drawn = 0;
+
+  // ---------------------------------------------------------------- the camera: MapLibre's own perspective, with a height above the ground added
+  function view() {
+    var W = $("l3").clientWidth, H = $("l3").clientHeight, c = map.getCenter(), world = 512 * Math.pow(2, map.getZoom());
+    var p = map.getPitch() * RAD, b = map.getBearing() * RAD;
+    return {W: W, H: H, world: world, cx: mx(c.lng), cy: my(c.lat), sp: Math.sin(p), cp: Math.cos(p), sb: Math.sin(b), cb: Math.cos(b), b: map.getBearing(),
+      pitch: map.getPitch(), D: H / 2 / Math.tan(FOV / 2), ppm: world / (40075016.686 * Math.cos(c.lat * RAD))};
+  }
+  function mx(lon) { return (lon + 180) / 360; }
+  function my(lat) { return (1 - Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / Math.PI) / 2; }
+  function project(v, lat, lon, z) {
+    var e = (mx(lon) - v.cx) * v.world, n = -(my(lat) - v.cy) * v.world;
+    var x = e * v.cb - n * v.sb, y = e * v.sb + n * v.cb, depth = v.D + y * v.sp - z * v.cp;
+    if (depth < v.D * 0.15) return null;
+    return {x: v.W / 2 + x * v.D / depth, y: v.H / 2 - (y * v.cp + z * v.sp) * v.D / depth, d: depth, s: v.D / depth};
+  }
+  // height on screen: true scale times the exaggeration, but never so tall that a high flight leaves the picture when zoomed in
+  function lift(v, ft) { return ft == null || ft <= 0 ? 0 : Math.min(ft * FT * v.ppm * C.exag, ft / 45000 * v.H * 0.3); }
+
+  // ---------------------------------------------------------------- icons
+  var STOPS = [[0, [245, 166, 35]], [4000, [232, 213, 29]], [10000, [68, 208, 98]], [20000, [46, 196, 201]], [30000, [59, 109, 240]], [40000, [138, 63, 252]], [46000, [232, 62, 140]]];
+  function altColor(a) {
+    if (a == null) return "#8a9bb3";
+    for (var i = 1; i < STOPS.length; i++) if (a <= STOPS[i][0]) {
+      var p = Math.max(0, (a - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0])), c0 = STOPS[i - 1][1], c1 = STOPS[i][1];
+      return "rgb(" + c0.map(function (v, k) { return Math.round(v + (c1[k] - v) * p); }).join(",") + ")";
+    }
+    return "rgb(" + STOPS[STOPS.length - 1][1].join(",") + ")";
+  }
+  var PLANE = "M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z";
+  var haveShapes = typeof shapes !== "undefined" && typeof getBaseMarker === "function";
+  function iconFor(a) {
+    var color = a.gnd ? "#8a9bb3" : altColor(a.alt == null ? null : Math.round(a.alt / 1000) * 1000), stroke = a.mil ? "#ff6b6b" : "#071018";
+    var shape = null, name = "plain", scale = 1;
+    if (haveShapes) {
+      var base = getBaseMarker(a.cat, a.t, a.td || null, a.wtc || null, null, a.gnd ? "ground" : a.alt, a.track != null && a.track < 180);
+      if (shapes[base[0]]) { name = base[0]; shape = shapes[name]; scale = base[1]; }
+    }
+    var k = scale * M.iconScale * (phone ? 0.8 : 1), w = shape ? shape.w * k : 24 * M.iconScale * (phone ? 0.8 : 1), h = shape ? shape.h * k : w;
+    var key = name + "|" + color + "|" + stroke + "|" + Math.round(w);
+    var im = images[key];
+    if (!im) {
+      var svg = shape ? svgShapeToSVG(shape, color, stroke, 0.8, k * 2) : '<svg viewBox="0 0 24 24" width="' + w * 2 + '" height="' + h * 2 + '"><path d="' + PLANE + '" fill="' + color + '" stroke="' + stroke + '" stroke-width=".7"/></svg>';
+      if (svg.indexOf("xmlns=") < 0) svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+      im = images[key] = new Image();
+      im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+    return {im: im, w: w, h: h, spin: !(shape && shape.noRotate)};
+  }
+
+  // ---------------------------------------------------------------- where each aircraft is now: moved along its track since the report
+  function dest(lat, lon, brg, meters) {
+    var d = meters / R, b = brg * RAD, p1 = lat * RAD, l1 = lon * RAD;
+    var p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+    var l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+    return [p2 / RAD, ((l2 / RAD) + 540) % 360 - 180];
+  }
+  function now(a) {
+    var dt = Math.min(12, Math.max(0, (Date.now() - a._at) / 1000)), gs = (a.gs || 0) * NM / 3600;
+    return gs && a.track != null ? dest(a.lat, a.lon, a.track, gs * dt) : [a.lat, a.lon];
+  }
+  function name(a) { return (a.flight || a.r || a.hex).trim().toUpperCase(); }
+
+  // ---------------------------------------------------------------- drawing
+  var cv = $("l3cv"), x = cv.getContext("2d");
+  function path(v) {
+    if (trace.length < 2) return;
+    var prev = null;
+    for (var i = 0; i < trace.length; i++) {
+      var t = trace[i], alt = typeof t[3] === "number" ? t[3] : 0;
+      var top = project(v, t[1], t[2], lift(v, alt)), gnd = project(v, t[1], t[2], 0);
+      if (!top || !gnd) { prev = null; continue; }
+      if (prev && t[0] - prev.t <= (M.trailBreak || 120)) {
+        x.strokeStyle = "rgba(0,0,0,.28)"; x.lineWidth = 3; x.beginPath(); x.moveTo(prev.gnd.x, prev.gnd.y); x.lineTo(gnd.x, gnd.y); x.stroke();
+        x.fillStyle = altColor(alt); x.globalAlpha = 0.14; x.beginPath(); x.moveTo(prev.gnd.x, prev.gnd.y); x.lineTo(prev.top.x, prev.top.y); x.lineTo(top.x, top.y); x.lineTo(gnd.x, gnd.y); x.closePath(); x.fill(); x.globalAlpha = 1;
+        x.strokeStyle = altColor(alt); x.lineWidth = 2.5; x.beginPath(); x.moveTo(prev.top.x, prev.top.y); x.lineTo(top.x, top.y); x.stroke();
+      }
+      prev = {t: t[0], top: top, gnd: gnd};
+    }
+  }
+  function draw() {
+    var v = view(), dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(v.W * dpr) || cv.height !== Math.round(v.H * dpr)) { cv.width = Math.round(v.W * dpr); cv.height = Math.round(v.H * dpr); }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, v.W, v.H); x.lineCap = "round";
+    path(v);
+    var items = [];
+    list.forEach(function (a) {
+      var pos = now(a), z = a.gnd ? 0 : lift(v, a.alt), top = project(v, pos[0], pos[1], z);
+      if (!top || top.x < -60 || top.x > v.W + 60 || top.y < -60 || top.y > v.H + 60) return;
+      items.push({a: a, top: top, gnd: project(v, pos[0], pos[1], 0), z: z});
+    });
+    items.sort(function (p, q) { return q.top.d - p.top.d; });   // far ones first, so the near ones sit on top
+    hit = items; drawn = items.length;
+    var k = Math.cos(Math.min(v.pitch, 55) * RAD);                // how flat an aircraft looks: seen from above it is round, from low down it is thinner
+    items.forEach(function (i) {
+      var a = i.a, ic = iconFor(a), s = Math.max(0.65, Math.min(1.3, i.top.s)), on = a.hex === sel;
+      if (i.z > 2 && i.gnd) {
+        x.strokeStyle = on ? "#ffffff" : altColor(a.alt); x.globalAlpha = on ? 0.9 : 0.45; x.lineWidth = on ? 1.6 : 1;
+        x.beginPath(); x.moveTo(i.gnd.x, i.gnd.y); x.lineTo(i.top.x, i.top.y); x.stroke();
+        x.globalAlpha = 0.45; x.fillStyle = "#000"; x.beginPath(); x.ellipse(i.gnd.x, i.gnd.y, 4 * s, 4 * s * k, 0, 0, 7); x.fill(); x.globalAlpha = 1;
+      }
+      var h = ic.spin ? ((a.track || 0) - v.b) * RAD : 0, ch = Math.cos(h), sh = Math.sin(h);
+      x.setTransform(dpr * s * ch, dpr * s * sh * k, -dpr * s * sh, dpr * s * ch * k, dpr * i.top.x, dpr * i.top.y);
+      if (on) { x.strokeStyle = "#ffffff"; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, Math.max(ic.w, ic.h) * 0.75, 0, 7); x.stroke(); }
+      if (ic.im.complete && ic.im.naturalWidth) x.drawImage(ic.im, -ic.w / 2, -ic.h / 2, ic.w, ic.h);
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+    if (!labels) return;
+    var used = [], zoomed = map.getZoom() >= (phone ? 7.5 : 6.5);
+    x.font = "700 11px Inter,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    items.slice().reverse().sort(function (p, q) { return (q.a.hex === sel) - (p.a.hex === sel); }).forEach(function (i) {
+      var on = i.a.hex === sel;
+      if (!zoomed && !on) return;
+      var t = name(i.a), w = x.measureText(t).width + 10, r = {x: i.top.x - w / 2, y: i.top.y + 15, w: w, h: 15};
+      if (!on && used.some(function (u) { return r.x < u.x + u.w && u.x < r.x + r.w && r.y < u.y + u.h && u.y < r.y + r.h; })) return;
+      used.push(r);
+      x.fillStyle = on ? "#4fb3ff" : "rgba(10,18,32,.8)"; x.beginPath(); x.roundRect ? x.roundRect(r.x, r.y, r.w, r.h, 5) : x.rect(r.x, r.y, r.w, r.h); x.fill();
+      x.fillStyle = on ? "#04131f" : "#fff"; x.fillText(t, i.top.x, r.y + 8);
+    });
+  }
+
+  // ---------------------------------------------------------------- the chosen aircraft
+  function card() {
+    var a = byHex[sel];
+    if (!sel || !a) { $("l3card").style.display = "none"; return; }
+    $("l3card").style.display = "block";
+    $("l3name").innerHTML = (window.ADSB_MARK ? ADSB_MARK.html(a) : "") + esc(name(a));
+    $("l3sub").textContent = [a.r, a.t, a.hex.toUpperCase()].filter(Boolean).join(" · ");
+    $("l3alt").textContent = a.gnd ? "Ground" : a.alt != null ? ArkUnits.avia.alt(a.alt) : "-";
+    $("l3gs").textContent = a.gs != null ? ArkUnits.avia.spd(a.gs) : "-";
+    $("l3hdg").textContent = a.track != null ? Math.round(a.track) + "°" : "-";
+    $("l3sky").href = "/skyview/" + a.hex; $("l3prog").href = "/flight/" + a.hex;
+    $("l3follow").className = follow ? "on" : ""; $("l3follow").setAttribute("aria-pressed", follow ? "true" : "false");
+  }
+  async function loadTrace(hex) {
+    try {
+      var d = await (await fetch("/api/trace/" + hex + ".json", {cache: "no-store"})).json();
+      if (hex === sel) trace = d.points || [];
+    } catch (e) {}
+  }
+  function choose(hex) {
+    sel = hex || ""; trace = []; if (!sel) follow = false;
+    card(); flatLink(); draw();
+    if (sel) loadTrace(sel);
+  }
+  map.on("click", function (e) {
+    var best = null, bd = 26;
+    hit.forEach(function (i) { var d = Math.hypot(i.top.x - e.point.x, i.top.y - e.point.y); if (d < bd) { bd = d; best = i; } });
+    choose(best ? best.a.hex : "");
+  });
+  $("l3x").addEventListener("click", function () { choose(""); });
+  $("l3follow").addEventListener("click", function () { follow = !follow; card(); chase(); });
+  map.on("dragstart", function (e) { if (e.originalEvent && follow) { follow = false; card(); } });
+  function chase() {
+    var a = byHex[sel];
+    if (!follow || !a || map.isMoving()) return;
+    var p = now(a); map.easeTo({center: [p[1], p[0]], duration: 900});
+  }
+
+  // ---------------------------------------------------------------- buttons
+  $("l3in").addEventListener("click", function () { map.zoomIn(); });
+  $("l3out").addEventListener("click", function () { map.zoomOut(); });
+  $("l3up").addEventListener("click", function () { map.easeTo({pitch: Math.min(85, map.getPitch() + 12), duration: 300}); });
+  $("l3down").addEventListener("click", function () { map.easeTo({pitch: Math.max(0, map.getPitch() - 12), duration: 300}); });
+  $("l3left").addEventListener("click", function () { map.easeTo({bearing: map.getBearing() - 30, duration: 300}); });
+  $("l3right").addEventListener("click", function () { map.easeTo({bearing: map.getBearing() + 30, duration: 300}); });
+  $("l3north").addEventListener("click", function () { map.easeTo({bearing: 0, duration: 400}); });
+  map.on("rotate", function () { $("l3north").firstElementChild.style.transform = "rotate(" + -map.getBearing() + "deg)"; });
+  function bar() {
+    Array.prototype.forEach.call(document.querySelectorAll("#l3bar [data-img]"), function (b) { var on = b.getAttribute("data-img") === img; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    $("l3labels").className = labels ? "on" : ""; $("l3labels").setAttribute("aria-pressed", labels ? "true" : "false");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#l3bar [data-img]"), function (b) {
+    b.addEventListener("click", function () {
+      if (b.getAttribute("data-img") === img || !map.getSource("img")) return;
+      img = b.getAttribute("data-img"); keep("img", img); bar();
+      map.removeLayer("img"); map.removeSource("img"); map.addSource("img", imageSource()); map.addLayer(imageLayer(), "hills");
+    });
+  });
+  $("l3labels").addEventListener("click", function () { labels = !labels; keep("labels", labels ? "1" : "0"); bar(); draw(); });
+  bar();
+  function flatLink() {
+    var c = map.getCenter();
+    $("l3flat").href = sel ? "/live?icao=" + sel : "/live#" + c.lat.toFixed(4) + "," + c.lng.toFixed(4) + "," + (map.getZoom() + 1).toFixed(2);
+  }
+  map.on("moveend", flatLink);
+
+  // ---------------------------------------------------------------- the live feed
+  async function poll() {
+    if (!document.body.contains(cv)) return;
+    if (document.hidden) return;
+    try {
+      var d = await (await fetch("/api/aircraft.json", {cache: "no-store"})).json(), t = Date.now(), c = map.getCenter();
+      var all = (d.aircraft || []).filter(function (a) { return a.lat != null && a.lon != null; });
+      all.forEach(function (a) { a._at = t - Math.min(10, Math.max(0, a.seen_pos != null ? a.seen_pos : (a.seen || 0))) * 1000; });
+      $("l3n").textContent = all.length;
+      byHex = {}; all.forEach(function (a) { byHex[a.hex] = a; });
+      var max = phone ? (M.mobileMax || 0) : 0;
+      if (max && all.length > max) {
+        all.sort(function (p, q) { return Math.hypot(p.lat - c.lat, p.lon - c.lng) - Math.hypot(q.lat - c.lat, q.lon - c.lng); });
+        all = all.slice(0, max); if (byHex[sel] && all.indexOf(byHex[sel]) < 0) all.push(byHex[sel]);
+      }
+      list = all; say("");
+      card(); chase();
+      if (sel) loadTrace(sel);
+    } catch (e) { say("The live feed is not reachable right now."); }
+  }
+  map.on("move", draw); map.on("resize", draw);
+  var lastDraw = 0;
+  function tick(t) {
+    if (!document.body.contains(cv)) return;
+    if (t - lastDraw > 100) { lastDraw = t; draw(); }
+    requestAnimationFrame(tick);
+  }
+  map.on("load", function () {
+    try { if (map.setSky) map.setSky(dark ? {"sky-color": "#0b1730", "horizon-color": "#33507a", "fog-color": "#1a2740", "sky-horizon-blend": 0.6} : {"sky-color": "#6fa6e0", "horizon-color": "#d9e6f2", "fog-color": "#d9e6f2", "sky-horizon-blend": 0.6}); } catch (e) {}
+    window.__l3Ready = true;
+    flatLink(); poll().then(function () { if (sel && byHex[sel]) map.jumpTo({center: [byHex[sel].lon, byHex[sel].lat], zoom: Math.max(map.getZoom(), 8)}); });
+    var timer = setInterval(function () { if (!document.body.contains(cv)) { clearInterval(timer); return; } poll(); }, Math.max(1, phone ? M.mobileRefresh : M.refresh) * 1000);
+    requestAnimationFrame(tick);
+  });
+  // for the browser tests: the state of the page, and how far our camera arithmetic is from the map library's own (in pixels, on the ground)
+  window.l3Debug = function () {
+    var v = view(), c = map.getCenter(), worst = 0;
+    [[0, 0], [0.4, 0.3], [-0.3, 0.5], [0.2, -0.4]].forEach(function (o) {
+      var lat = c.lat + o[0], lon = c.lng + o[1], mine = project(v, lat, lon, 0), theirs = map.project([lon, lat]);
+      if (mine) worst = Math.max(worst, Math.hypot(mine.x - theirs.x, mine.y - theirs.y));
+    });
+    return {ready: !!window.__l3Ready, aircraft: list.length, drawn: drawn, selected: sel, trace: trace.length, follow: follow, image: img, labels: labels,
+      pitch: map.getPitch(), bearing: map.getBearing(), zoom: map.getZoom(), error: worst,
+      points: hit.map(function (i) { return {hex: i.a.hex, x: i.top.x, y: i.top.y, ground: i.gnd ? i.gnd.y : null, alt: i.a.alt, gnd: !!i.a.gnd}; })};
+  };
+})();
+</script>
+{% endblock %}

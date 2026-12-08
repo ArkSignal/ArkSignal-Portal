@@ -234,7 +234,9 @@ def forecast(lat, lon):
                 hours = _with_sun(hours, stamps, la, lo)
             except Exception:
                 hours, totals = [], {}
-            return {"office": pt.get("cwa", ""), "place": ((pt.get("relativeLocation") or {}).get("properties") or {}).get("city", ""), "hours": hours, "totals": totals,
+            from datetime import datetime as _dt
+            off = next((_dt.fromisoformat(p["startTime"]).utcoffset() for p in fc.get("periods", [])[:1] if p.get("startTime")), None)
+            return {"tzmin": None if off is None else int(off.total_seconds() // 60), "office": pt.get("cwa", ""), "place": ((pt.get("relativeLocation") or {}).get("properties") or {}).get("city", ""), "hours": hours, "totals": totals,
                     "updated": fc.get("updateTime", ""), "periods": [{"date": str(p.get("startTime", ""))[:10], "name": p["name"], "temp": p["temperature"], "unit": p["temperatureUnit"], "wind": f"{p.get('windSpeed', '')} {p.get('windDirection', '')}".strip(),
                                                                        "short": p["shortForecast"], "detail": p["detailedForecast"], "daytime": p["isDaytime"], "icon": (icon_from_text(p["shortForecast"], p["isDaytime"]) or ("", ""))[0], "rain": ((p.get("probabilityOfPrecipitation") or {}).get("value"))} for p in fc.get("periods", [])[:14]]}
         except Exception:

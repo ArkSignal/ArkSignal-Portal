@@ -2,9 +2,11 @@
 {% from "partials/_sonde_rows.html" import flight_table %}
 {% block title %}Balloon Flights{% endblock %}
 {% block content %}
-<h1>Balloon <span>Flights</span></h1>
-<div class="sub">Every radiosonde and balloon recorded over and around Arkansas. Search by serial, launch site or type.</div>
-<form method="get" action="/sondes/flights" class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1>Balloon <span>Flights</span></h1>
+<div class="sub">Every radiosonde and balloon recorded over and around Arkansas. Search by serial, launch site or type.</div></div>
+<div class="ph-actions"><a class="btn" href="/sondes/map">Radiosonde Map</a> <a class="btn neutral" href="/sondes/stations/">Receiving Stations</a> <a class="btn neutral" href="/sondes/">Overview</a></div></div>
+<form method="get" action="/sondes/flights" class="panel fbar">
   <div><label for="q">Search</label><input type="text" id="q" name="q" value="{{ args.get('q', '') }}" placeholder="Serial, site or type" style="width:200px"></div>
   <div><label for="hours">Flown in</label><select id="hours" name="hours">{% for h, l in hours_choices %}<option value="{{ h }}" {{ 'selected' if h == hours }}>{{ 'Last ' ~ l if h else l }}</option>{% endfor %}</select></div>
   <div><label for="agency">Source</label><select id="agency" name="agency"><option value="">All</option><option value="NWS" {{ 'selected' if args.get('agency') == 'NWS' }}>National Weather Service</option><option value="other" {{ 'selected' if args.get('agency') == 'other' }}>Other radiosondes</option></select></div>
@@ -19,17 +21,17 @@
   <button class="btn small" type="submit" style="margin:0">Search</button>
 </form>
 {% if current_user.is_authenticated and archive_on %}
-<form method="post" action="/sondes/load-serial" class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+<form method="post" action="/sondes/load-serial" class="panel fbar">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div><label for="ls-serial">Load a Flight by Serial</label><input type="text" id="ls-serial" name="serial" placeholder="For example 26013531" maxlength="40" required style="width:220px" autocomplete="off" autocapitalize="off"></div>
   <button class="btn small" type="submit" style="margin:0 0 2px">Load Flight</button>
   <div class="dim" style="font-size:.8rem;flex:1 1 260px">Fetches that flight from SondeHub's public archive, anywhere in the world, and keeps it here. The archive trails live data by a few days. Data: SondeHub, Creative Commons BY-SA 2.0.</div>
 </form>
 {% endif %}
-<div class="panel">
-  <p style="margin-top:0" class="dim">{{ total }} flight{{ '' if total == 1 else 's' }}</p>
+<div class="panel tpanel">
+  <p style="margin:0 0 6px" class="dim">{{ total }} flight{{ '' if total == 1 else 's' }}</p>
   {% if rows %}<p style="margin:0 0 8px"><a class="btn small neutral" href="/sondes/map?replay={{ rows[:12] | map(attribute='serial') | join(',') }}" rel="nofollow">Replay These Flights Together</a> <span class="dim" style="font-size:.8rem">Plays the recorded positions of the {{ [rows | length, 12] | min }} flight{{ '' if rows | length == 1 else 's' }} at the top of this list on the map.</span></p>{% endif %}
-  {{ flight_table(rows, 'No flight matches.') }}
+  <div class="tbox tall">{{ flight_table(rows, 'No flight matches.') }}</div>
   {% if pages > 1 %}<p style="display:flex;gap:10px;align-items:center;margin-bottom:0">
     {% set qs = args.to_dict() %}{% if page > 1 %}{% set _ = qs.update({'page': page - 1}) %}<a href="/sondes/flights?{{ qs | urlencode }}">&larr; Newer</a>{% endif %}
     <span class="dim">Page {{ page }} of {{ pages }}</span>

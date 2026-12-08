@@ -1,17 +1,53 @@
 {% extends "base.html" %}
 {% block title %}Frequencies{% endblock %}
 {% block content %}
-<h1><span>Frequencies</span></h1>
-<div class="sub">The frequencies people ask about, in one list: APRS, the amateur calling frequencies, FRS, GMRS, MURS, weather radio, marine and aviation, and mesh networks. These are the standard United States ones; check your own license and local band plan before transmitting.</div>
-<form method="get" action="/frequencies" class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<style>
+  .fq-cols{columns:3 380px;column-gap:14px}
+  .fq-card{break-inside:avoid;margin:0 0 14px!important;padding:12px 14px!important}
+  .fq-card h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;font-size:1rem}.fq-card h2 span{font:600 .74rem 'JetBrains Mono',monospace;color:var(--dim)}
+  .fq-shared{margin:0 0 6px;font-size:.76rem;color:var(--dim);line-height:1.4}.fq-shared sup,.fq-ref{color:var(--acc);font-weight:700}.fq-ref{margin-left:3px}
+  .fq-row{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+  .fq-mhz{font:700 .98rem 'JetBrains Mono',monospace;color:var(--acc)}
+  .fq-name{font-weight:600;font-size:.88rem;min-width:0;overflow-wrap:anywhere}.fq-note{display:block;font-weight:400;font-size:.76rem;color:var(--dim)}
+  .fq-end{display:flex;gap:6px;align-items:center}.fq-mode{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--dim);white-space:nowrap}
+  .fq-end .btn{margin:0;padding:2px 8px;font-size:.72rem}
+</style>
+<div class="ph"><div><h1><span>Frequencies</span></h1>
+<div class="sub">The frequencies people ask about: APRS, amateur calling, FRS, GMRS, MURS, weather radio, marine, aviation and mesh. These are the standard United States ones; check your own license and local band plan before transmitting.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/repeaters/">Repeater List</a> <a class="btn neutral" href="/radio/">Radio</a></div></div>
+<form method="get" action="/frequencies" class="panel fbar">
   <div><label for="fq-s">Service</label><select id="fq-s" name="service"><option value="">All</option>{% for k, l in services %}<option value="{{ k }}" {{ 'selected' if k == service }}>{{ l }}</option>{% endfor %}</select></div>
-  <div><label for="fq-q">Search</label><input type="text" id="fq-q" name="q" value="{{ q }}" maxlength="60" placeholder="144.39, APRS, channel 20" style="width:240px"></div>
-  <button class="btn" type="submit" style="margin:0 0 2px">Show</button></form>
-<div class="panel" style="margin-top:14px;overflow-x:auto"><table class="sortable"><thead><tr><th data-sort="text">Service</th><th data-sort="text">Name</th><th data-sort="num">MHz</th><th data-sort="text">Mode</th><th>Notes</th>{% if can_edit %}<th></th>{% endif %}</tr></thead><tbody>
-  {% for r in rows %}<tr><td>{{ dict(services).get(r.service, r.service) }}</td><td>{{ r.name }}</td><td class="mono">{{ mhz(r.freq_hz) }}</td><td>{{ r.mode }}</td><td class="dim" style="font-size:.84rem">{{ r.notes }}</td>
-    {% if can_edit %}<td><form method="post" action="/frequencies/{{ r.id }}/delete" data-async data-confirm="Remove this frequency?" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit" style="margin:0">Remove</button></form></td>{% endif %}</tr>
-  {% else %}<tr><td colspan="6" class="dim">No frequency matches.</td></tr>{% endfor %}</tbody></table>
-  <div class="help">{{ rows | length }} frequencies. Repeaters, with their offsets, tones and talkgroups, are in the <a href="/repeaters/">Repeater</a> list.</div></div>
+  <div class="wide"><label for="fq-q">Search</label><input type="text" id="fq-q" name="q" value="{{ q }}" maxlength="60" placeholder="144.39, APRS, channel 20" style="width:260px"></div>
+  <button class="btn" type="submit">Show</button>
+  <span class="dim" id="fq-count">{{ rows | length }} frequencies</span></form>
+{% if rows and not service %}<div class="seg" id="fq-seg" role="group" aria-label="Show one service"><button type="button" class="on" data-s="">All <small>{{ rows | length }}</small></button>{% for k, l in services %}{% set n = rows | selectattr('service', 'equalto', k) | list | length %}{% if n %}<button type="button" data-s="{{ k }}">{{ l }} <small>{{ n }}</small></button>{% endif %}{% endfor %}</div>{% endif %}
+<div class="fq-cols" id="fq-cols">
+{% for k, l in services %}{% set group = rows | selectattr('service', 'equalto', k) | list %}{% if group %}
+  <section class="panel fq-card" data-s="{{ k }}"><h2>{{ l }} <span>{{ group | length }}</span></h2>
+    {# a note that many rows share is said once, above them, and each row points to it #}
+    {% set all = group | map(attribute='notes') | list %}{% set shared = [] %}{% for n in all %}{% if n and all.count(n) > 2 and n not in shared %}{% set _ = shared.append(n) %}{% endif %}{% endfor %}
+    {% for n in shared %}<p class="fq-shared"><sup>{{ loop.index }}</sup> {{ n }}</p>{% endfor %}
+    {% for r in group %}<div class="fq-row"><span class="fq-mhz">{{ mhz(r.freq_hz) }}</span><span class="fq-name">{{ r.name }}{% if r.notes in shared %}<sup class="fq-ref">{{ shared.index(r.notes) + 1 }}</sup>{% elif r.notes %}<span class="fq-note">{{ r.notes }}</span>{% endif %}</span>
+      <span class="fq-end">{% if r.mode %}<span class="fq-mode">{{ r.mode }}</span>{% endif %}{% if can_edit %}<form method="post" action="/frequencies/{{ r.id }}/delete" data-async data-confirm="Remove this frequency?" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit">Remove</button></form>{% endif %}</span></div>
+    {% endfor %}
+  </section>
+{% endif %}{% endfor %}
+</div>
+{% if not rows %}<div class="panel"><p class="dim" style="margin:0">No frequency matches.</p></div>{% endif %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var seg = document.getElementById("fq-seg"); if (!seg) return;
+  seg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var want = b.getAttribute("data-s");
+    Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle("on", x === b); });
+    Array.prototype.forEach.call(document.querySelectorAll(".fq-card"), function (c) { c.style.display = !want || c.getAttribute("data-s") === want ? "" : "none"; });
+    document.getElementById("fq-cols").style.columns = want ? "1" : "";
+    document.getElementById("fq-cols").style.maxWidth = want ? "720px" : "";
+  });
+})();
+</script>
 {% if can_edit %}<details class="panel setsec" style="margin-top:14px"><summary><span class="role-name">Add a Frequency</span></summary><div class="secbody">
   <form method="post" action="/frequencies/add" data-async data-reset style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div><label for="fa-s">Service</label><select id="fa-s" name="service">{% for k, l in services %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>

@@ -241,6 +241,7 @@ fa = requests.get(B + "/feed/acars").text
 setting("acars_enabled", "0")
 check("the ACARS page has the same sections and a compose example (acarsdec, dumpvdl2, acars_router, the bridge)", all(x in fa for x in ("The Short Version", "How It Works", "What You Need", "Hardware", "Hardware Setup", "Software Setup", "After You Are Feeding", "Ports and Firewall", "Troubleshooting", "Your Data and Privacy", "More Help", "docker-acarsdec", "acars_router", "ark_bridge", "acars_bridge.py")))
 check("every feeding page lists the other feeding pages, mesh and ACARS included", all('href="/feed/mesh"' in requests.get(B + p).text for p in ("/feed/", "/feed/weather", "/feed/sondes")) or all('href="/feed/mesh"' in requests.get(B + p).text for p in ("/feed/weather",)))
+check("Feed > Mesh Nodes stays in the Feed section, not the Mesh one", 'class="subbar" aria-label="Feed"' in requests.get(B + "/feed/mesh").text)
 setting("mesh_join_host", "mesh.example.org"); setting("mesh_max_per_user", "1"); time.sleep(2)
 check("the Join page shows the server and points members to their own login", "mesh.example.org" in requests.get(B + "/feed/mesh").text and "/my/mesh" in requests.get(B + "/feed/mesh").text and "secretpw" not in requests.get(B + "/feed/mesh").text)
 

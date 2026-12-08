@@ -81,9 +81,11 @@ def dashboard():
     from . import states as st
     codes = st.chosen(cfg("sonde_overview_states"))   # Settings > Radiosondes > Radiosondes Overview Shows (Arkansas only by default)
     aloft = sd.flights(hours=48, status="aloft", limit=50, states=codes)[1]
-    recent = sd.flights(hours=168, limit=15, states=codes)[1]
+    recent = sd.flights(hours=168, limit=40, states=codes)[1]   # the list scrolls in its own box
     phases = [sd.phase(r) for r in aloft]
-    sites = [x for x in sd.map_sites(nws_only=True) if st.state_of(x["lat"], x["lon"]) in codes]
+    # the launch sites here, and those elsewhere whose balloons have come down here
+    came = {r["site_id"]: r["n"] for r in get_db().execute("SELECT site_id, COUNT(*) AS n FROM sondes WHERE site_id <> '' AND end_state = ANY(%s) GROUP BY site_id", (codes,)).fetchall()}
+    sites = sorted((dict(x, came=came.get(x["id"], 0)) for x in sd.map_sites(nws_only=True) if x["id"] in came or st.state_of(x["lat"], x["lon"]) in codes), key=lambda x: (-x["came"], x["name"]))
     return render_template("sondes.html", aloft=aloft, recent=recent, climbing=phases.count("climbing"), falling=phases.count("falling"), counts=sd.counts(codes), sites=sites, shown_states=[st.NAMES[c] for c in codes], feed=sd.feed_stats(), alive=sd.feed_alive(), **_ctx())
 
 

@@ -1,9 +1,11 @@
 """Weather stations: the public pages, the addresses stations send readings to, the owner's pages and the admin page. The logic is in weather.py."""
 import math
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from urllib.parse import quote, unquote
+from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for, flash
+from flask import Blueprint, abort, jsonify, make_response, redirect, render_template, request, url_for, flash
 from flask_login import current_user, login_required
 
 from . import geo
@@ -124,7 +126,8 @@ def place_page():
     from . import wxplace
     units = _units()
     q = " ".join(request.args.get("q", "").split())[:120]
-    place, choices = None, []
+    place, choices, asked, auto_here = None, [], False, False
+    mine = q == "My location"   # their own place (their station, or the position their browser gave): the page is headed My Weather
     try:
         la, lo = float(request.args.get("lat", "")), float(request.args.get("lon", ""))
         if -90 <= la <= 90 and -180 <= lo <= 180:
@@ -135,46 +138,324 @@ def place_page():
         choices = wxplace.resolve(q)
         if choices:
             place = choices[0]
-    if place is None and not q and current_user.is_authenticated:   # a signed-in member with a feeder of their own opens on it
-        row = get_db().execute("SELECT lat, lon, station_id FROM feeders WHERE owner_id=%s AND lat IS NOT NULL AND lon IS NOT NULL AND NOT banned ORDER BY online DESC, last_seen DESC NULLS LAST LIMIT 1", (current_user.id,)).fetchone()
-        if row:
-            place = {"label": "Your station " + (row["station_id"] or ""), "lat": row["lat"], "lon": row["lon"], "kind": "point"}
-    ctx = {"q": q, "place": place, "choices": choices[1:5], "units": units}
+    asked = place is not None   # the visitor chose it (searched, a link, their position): it is remembered as the last one
+    station = _own_station()
+    if place is None and not q:   # opened with nothing asked for: the place chosen to open first, else the last one used, else a member's own station, else the site's default
+        place = _start_place() or _last_place()
+        if place:
+            mine = place["label"] == "My location" or place["label"].startswith("Your station")
+        elif station:
+            place, mine = dict(station), True
+        else:
+            found = wxplace.resolve(cfg("wx_default_place"))
+            place = found[0] if found else {"label": "Arkansas", "lat": float(cfg("map_lat")), "lon": float(cfg("map_lon")), "kind": "point"}
+            auto_here = True   # the page also asks the browser where they are, once a visit
+    saved = [dict(r) for r in get_db().execute("SELECT id, label, lat, lon, opens FROM wx_places WHERE user_id=%s ORDER BY pos, lower(label)", (current_user.id,)).fetchall()] if current_user.is_authenticated else []
+    here = next((s for s in saved if place and abs(s["lat"] - place["lat"]) < 0.0006 and abs(s["lon"] - place["lon"]) < 0.0006), None)
+    ctx = {"q": q, "place": place, "choices": choices[1:5], "units": units, "mine": mine, "auto_here": auto_here, "saved": saved, "here": here, "station": station,
+           "quick": [x.strip() for x in cfg("wx_quick_places").split(";") if x.strip()], "max_places": cfg_int("wx_places_max")}
     if place:
-        radius = cfg_int("wx_place_radius_mi")
-        near = wxplace.nearby(place["lat"], place["lon"], radius)
-        comb = wxplace.combine(near)
-        widened = 0
-        if comb["n"] < 2:   # too few reporting stations close by: look further, and say so
-            radius2 = min(radius * 2.5, 40)
-            near2 = wxplace.nearby(place["lat"], place["lon"], radius2)
-            c2 = wxplace.combine(near2)
-            if c2["n"] > comb["n"]:
-                near, comb, widened, radius = near2, c2, round(radius), round(radius2)
+        near, comb, widened, radius = _conditions(place)
         la_ = wx.Reading(comb["readings"])
         gfs = None
         if cfg("wx_model_forecast") == "1":
             from . import sonde_predict as _sp
             gfs = _sp.gfs_forecast(place["lat"], place["lon"]) if _sp.enabled() else None
         fc = wxplace.forecast(place["lat"], place["lon"])
+        from . import maplayers
+        over = maplayers.for_map()
+        keep = ("url", "opacity", "attribution", "options", "kind", "max_zoom")
+        radar = next(({k: x[k] for k in keep} for x in over if x["kind"] == "rainviewer"), None)
+        sat = next(({k: x[k] for k in keep} for x in over if x["wx_group"] == "Satellite" and x["kind"] in ("wms", "tile")), None)
+        from . import airquality, astro
+        tz = timezone(timedelta(minutes=fc["tzmin"])) if fc and fc.get("tzmin") is not None else ZoneInfo(cfg("timezone"))
+        periods = (fc or {}).get("periods") or []
+        hi = next((p for p in periods[:2] if p["daytime"]), None)
+        lo = next((p for p in periods[:3] if not p["daytime"]), None)
+        ctx.update(radar=radar, satellite=sat, wx_live=cfg_int("wx_live_seconds"), sky=astro.day(place["lat"], place["lon"], datetime.now(timezone.utc), tz), hi=hi, lo=lo,
+                   air=airquality.for_place(place["lat"], place["lon"]), air_on=airquality.configured(), almanac_on=cfg("almanac_enabled") == "1", map_metric=cfg("wx_map_metric"), map_arrows=cfg("wx_map_arrows") == "1", cos=lambda d: math.cos(math.radians(d)))
+        ctx.update(week=_week(fc, units), deg=lambda f: _degrees(f, units))
         ctx.update(radius=radius, widened=widened, near=near[:40], n_live=comb["n"], la=la_, cond=comb["cond"] or wx.condition(la_, place["lat"], place["lon"]) or (wxplace.icon_from_text(fc["periods"][0]["short"], fc["periods"][0]["daytime"]) if fc and fc.get("periods") else None), show=lambda k: wx.show(k, la_.get(k), units),
                    compass=wx.compass(la_.get("wind_dir")), trend=wxplace.trend(place["lat"], place["lon"], radius), forecast=fc, conv=wx.show, gfs=gfs, compass_of=wx.compass)
-    return render_template("weather_place.html", **ctx)
+    resp = make_response(render_template("weather_place.html", **ctx))
+    if asked:
+        _remember(place, resp)
+    return resp
 
 
-@bp.route("/weather/<sid>")
-def station_page(sid):
+def _conditions(place):
+    """The stations near a place and their readings combined: (stations, combined, the radius first tried if it had to widen else 0, the radius used)."""
+    from . import wxplace
+    radius = cfg_int("wx_place_radius_mi")
+    near = wxplace.nearby(place["lat"], place["lon"], radius)
+    comb = wxplace.combine(near)
+    if comb["n"] < 2:   # too few reporting stations close by: look further, and say so
+        radius2 = min(radius * 2.5, 40)
+        near2 = wxplace.nearby(place["lat"], place["lon"], radius2)
+        c2 = wxplace.combine(near2)
+        if c2["n"] > comb["n"]:
+            return near2, c2, round(radius), round(radius2)
+    return near, comb, 0, radius
+
+
+@bp.route("/weather/widgets.json")
+def widgets_json():
+    """What the Kiosk Display's weather widgets show for one place: conditions now, the next days, air quality, sun and moon, and the alerts covering it."""
     _need_service()
-    row = wx.get_public(sid)
-    if row is None:
-        abort(404)
+    from .clientip import client_ip
+    from .drivetimes import allowed
+    if not allowed(client_ip()):
+        return jsonify({"error": "Too many requests; trying again shortly."}), 429
     units = _units()
-    period = request.args.get("period", "24h")
-    if period not in wx.PERIODS:
-        period = "24h"
-    la = wx.latest_of(row)
-    show = lambda k: wx.show(k, la.get(k), units)
-    pts = wx.series(row["id"], period)
+    q = " ".join(request.args.get("q", "").split())[:120] or cfg("kiosk_widget_place").strip() or cfg("wx_default_place")
+    return jsonify(cached(("wxwidgets", q.lower(), units), lambda: _widgets(q, units), 60))
+
+
+def _widgets(q, units):
+    from . import airquality, astro, wxalerts, wxplace
+    found = cached(("wxwidget_place", q.lower()), lambda: wxplace.resolve(q), 6 * 3600)
+    if not found:
+        return {"error": f"Nothing was found for {q}."}
+    place = found[0]
+    comb = _conditions(place)[1]
+    la = wx.Reading(comb["readings"])
+    fc = wxplace.forecast(place["lat"], place["lon"])
+    periods = (fc or {}).get("periods") or []
+    cond = comb["cond"] or wx.condition(la, place["lat"], place["lon"]) or (wxplace.icon_from_text(periods[0]["short"], periods[0]["daytime"]) if periods else None)
+
+    def text(key, space=""):
+        if la.get(key) is None:
+            return None
+        value, unit = wx.show(key, la.get(key), units)
+        return f"{value}{space}{unit}"
+    hi = next((p for p in periods[:2] if p["daytime"]), None)
+    lo = next((p for p in periods[:3] if not p["daytime"]), None)
+    week = _week(fc, units)
+    tz = timezone(timedelta(minutes=fc["tzmin"])) if fc and fc.get("tzmin") is not None else ZoneInfo(cfg("timezone"))
+    sky = astro.day(place["lat"], place["lon"], datetime.now(timezone.utc), tz)
+    air = airquality.for_place(place["lat"], place["lon"])
+    wind = text("wind_mph", " ")
+    today = week["days"][0] if week else None
+    return {"rain": text("rain_day_in", " "), "rain_rate": text("rain_rate_in", " ") if la.get("rain_rate_in") else None, "chance": today["rain"] if today else None,
+            "dew": text("dew_f"), "speed": wind, "from": wx.compass(la.get("wind_dir")) if la.get("wind_dir") is not None else None, "deg": la.get("wind_dir"), "gust": text("gust_mph", " ") if (la.get("gust_mph") or 0) > (la.get("wind_mph") or 0) else None,   # a gust below the steady wind (different stations) says nothing
+            "place": place["label"], "temp": text("temp_f") or "-", "words": cond[1] if cond else "", "icon": cond[0] if cond else "",
+            "feels": text("feels_f"), "hum": text("hum"), "wind": f"{wx.compass(la.get('wind_dir'))} {wind}" if wind and la.get("wind_dir") is not None else wind,
+            "high": _degrees(hi["temp"], units) if hi else None, "low": _degrees(lo["temp"], units) if lo else None,
+            "days": [{k: d[k] for k in ("name", "icon", "hi", "lo", "rain")} for d in week["days"][:5]] if week else [],
+            "air": {k: air[k] for k in ("aqi", "name", "color", "ink", "area", "agency")} if air else None,
+            "sun": {"rise": sky["sun"][0][1], "set": sky["sun"][0][2], "daylight": sky["daylight"], "phase": sky["phase"], "lit": sky["lit"]},
+            "alerts": [{"event": f["properties"]["event"], "ends": f["properties"]["ends"]} for f in wxalerts.geojson()["features"] if _covers(f["geometry"], place["lat"], place["lon"])][:4]}
+
+
+def _covers(geometry, lat, lon):
+    """Whether a GeoJSON Polygon or MultiPolygon holds the point (holes left out)."""
+    polys = [geometry["coordinates"]] if geometry.get("type") == "Polygon" else geometry.get("coordinates", []) if geometry.get("type") == "MultiPolygon" else []
+    for poly in polys:
+        inside = False
+        for ring in poly:
+            for (x1, y1, *_), (x2, y2, *_) in zip(ring, ring[1:] + ring[:1]):
+                if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+                    inside = not inside
+        if inside:
+            return True
+    return False
+
+
+def _week(fc, units):
+    """The NWS forecast shaped for My Weather: a row a day (its low and high placed on the week's own scale) and the hours ready to draw, in the visitor's units. None without a forecast."""
+    periods = (fc or {}).get("periods") or []
+    if not periods:
+        return None
+
+    def amounts(a, least, skip_melt=False):
+        out = []
+        for key, word in (("liq", "rain"), ("snowmm", "snow"), ("icemm", "ice")):
+            if a.get(key, 0) < least or (skip_melt and key == "liq" and a.get("snowmm", 0) > 0 and a["liq"] <= a["snowmm"] / 5):
+                continue
+            value, unit = wx.show("rain_day_in", a[key] / 25.4, units)
+            out.append(f"{value} {unit} {word}")
+        return ", ".join(out)
+    days = {}
+    for p in periods:
+        days.setdefault(p["date"], []).append(p)
+    rows = []
+    for i, (date, ps) in enumerate(days.items()):
+        day = next((p for p in ps if p["daytime"]), None)
+        night = next((p for p in reversed(ps) if not p["daytime"]), None)
+        main = day or night
+        try:
+            name = datetime.strptime(date, "%Y-%m-%d").strftime("%a")
+        except ValueError:
+            name = main["name"]
+        total = (fc.get("totals") or {}).get(date)
+        fell = amounts(total, 0.1) if total else ""
+        rows.append({"date": date, "name": name if i else ("Today" if day else "Tonight"), "icon": main["icon"], "short": main["short"],
+                     "hi": _degrees(day["temp"], units) if day else None, "lo": _degrees(night["temp"], units) if night else None,
+                     "rain": max((p["rain"] or 0 for p in ps), default=0), "texts": [(p["name"], p["detail"]) for p in ps],
+                     "total": None if total is None else ("Expected: " + fell if fell else "No measurable precipitation expected")})
+    temps = [v for r in rows for v in (r["hi"], r["lo"]) if v is not None]
+    low, span = min(temps, default=0), max(max(temps, default=1) - min(temps, default=0), 1)
+    for r in rows:
+        have = [v for v in (r["lo"], r["hi"]) if v is not None] or [low]
+        r["left"] = round(min((min(have) - low) / span * 100, 94), 1)
+        r["width"] = round(max((max(have) - min(have)) / span * 100, 6), 1)
+    hours = [{"sun": h["sun"], "l": h["label"]} if h.get("sun") else
+             {"d": h["date"], "l": h["label"], "t": _degrees(h["temp"], units), "i": h["icon"], "s": h["short"], "w": h["wind"], "r": h["rain"] or 0, "snow": h["snow"], "a": amounts(h, 0.25, True)}
+             for h in fc.get("hours") or []]
+    return {"days": rows, "hours": hours}
+
+
+def _degrees(f, units):
+    """A National Weather Service temperature (Fahrenheit) as a whole number in the visitor's units."""
+    return None if f is None else int(round((f - 32) * 5 / 9 if units == "metric" else f))
+
+
+def _own_station():
+    """The position of a signed-in member's own feeder, as a place."""
+    if not current_user.is_authenticated:
+        return None
+    row = get_db().execute("SELECT lat, lon, station_id FROM feeders WHERE owner_id=%s AND lat IS NOT NULL AND lon IS NOT NULL AND NOT banned ORDER BY online DESC, last_seen DESC NULLS LAST LIMIT 1", (current_user.id,)).fetchone()
+    return {"label": ("Your station " + (row["station_id"] or "")).strip(), "lat": row["lat"], "lon": row["lon"], "kind": "point"} if row else None
+
+
+def _point(label, lat, lon):
+    """A clean place from text, or None."""
+    try:
+        la, lo = round(float(lat), 4), round(float(lon), 4)
+    except (TypeError, ValueError):
+        return None
+    label = " ".join(str(label or "").split())[:80]
+    if not (label and -90 <= la <= 90 and -180 <= lo <= 180):
+        return None
+    return {"label": label, "lat": la, "lon": lo, "kind": "point"}
+
+
+def _start_place():
+    """The saved place a member chose to open first (a guest's choice is applied in their browser)."""
+    if not current_user.is_authenticated:
+        return None
+    r = get_db().execute("SELECT label, lat, lon FROM wx_places WHERE user_id=%s AND opens LIMIT 1", (current_user.id,)).fetchone()
+    return _point(r["label"], r["lat"], r["lon"]) if r else None
+
+
+def _last_place():
+    """The place looked at last: kept with the account for a member (so it follows them between devices), in a cookie for a guest."""
+    if current_user.is_authenticated:
+        r = get_db().execute("SELECT label, lat, lon FROM wx_last_place WHERE user_id=%s", (current_user.id,)).fetchone()
+        return _point(r["label"], r["lat"], r["lon"]) if r else None
+    parts = unquote(request.cookies.get("wxlast", "")).split("|", 2)
+    return _point(parts[2], parts[0], parts[1]) if len(parts) == 3 else None
+
+
+def _remember(place, resp):
+    p = _point(place["label"], place["lat"], place["lon"])
+    if p is None:
+        return
+    if current_user.is_authenticated:
+        d = get_db()
+        d.execute("INSERT INTO wx_last_place (user_id, label, lat, lon) VALUES (%s,%s,%s,%s) ON CONFLICT (user_id) DO UPDATE SET label=EXCLUDED.label, lat=EXCLUDED.lat, lon=EXCLUDED.lon, updated=now()", (current_user.id, p["label"], p["lat"], p["lon"]))
+        d.commit()
+    else:
+        resp.set_cookie("wxlast", quote(f"{p['lat']}|{p['lon']}|{p['label']}"), max_age=31536000, path="/weather", samesite="Lax", httponly=True, secure=request.is_secure)
+
+
+def _back():
+    back = request.form.get("back", "")
+    return redirect(back if back.startswith("/weather/place") else url_for("wx.place_page"))
+
+
+@bp.route("/weather/place/almanac")
+def place_almanac():
+    """The almanac card's contents, asked for by the page after it is drawn (the climate service can take a few seconds the first time)."""
+    _need_service()
+    from . import almanac, wxplace
+    p = _point("place", request.args.get("lat"), request.args.get("lon"))
+    if p is None:
+        abort(400)
+    units = _units()
+    fc = wxplace.forecast(p["lat"], p["lon"])
+    tz = timezone(timedelta(minutes=fc["tzmin"])) if fc and fc.get("tzmin") is not None else ZoneInfo(cfg("timezone"))
+    a = almanac.for_place(p["lat"], p["lon"], datetime.now(tz).date())
+    if a:
+        a = dict(a, days=[dict(d) for d in a["days"]])
+        for d in a["days"]:   # what the forecast says for the same date
+            per = [x for x in (fc or {}).get("periods", []) if x["date"] == d["date"]]
+            d["fc_high"] = next((x["temp"] for x in per if x["daytime"]), None)
+            d["fc_low"] = next((x["temp"] for x in reversed(per) if not x["daytime"]), None)
+
+    def temp(v):
+        return "-" if v is None else wx.show("temp_f", float(v), units)[0].replace(".0", "") + "°"
+
+    def rain(v):
+        return "-" if v is None else " ".join(wx.show("rain_day_in", v, units))
+    return render_template("partials/_almanac.html", a=a, temp=temp, rain=rain)
+
+
+@bp.route("/weather/place/save", methods=["POST"])
+@login_required
+def place_save():
+    _need_service()
+    p = _point(request.form.get("label"), request.form.get("lat"), request.form.get("lon"))
+    if p is None:
+        flash("Give the place a name to save it.", "error")
+        return _back()
+    d = get_db()
+    n = d.execute("SELECT COUNT(*) AS n FROM wx_places WHERE user_id=%s", (current_user.id,)).fetchone()["n"]
+    if n >= cfg_int("wx_places_max") and not d.execute("SELECT 1 FROM wx_places WHERE user_id=%s AND lat=%s AND lon=%s", (current_user.id, p["lat"], p["lon"])).fetchone():
+        flash(f"You can save up to {cfg_int('wx_places_max')} places. Remove one first.", "error")
+        return _back()
+    d.execute("INSERT INTO wx_places (user_id, label, lat, lon, pos) VALUES (%s,%s,%s,%s,(SELECT COALESCE(MAX(pos), 0) + 1 FROM wx_places WHERE user_id=%s)) ON CONFLICT (user_id, lat, lon) DO UPDATE SET label=EXCLUDED.label",
+              (current_user.id, p["label"], p["lat"], p["lon"], current_user.id))
+    d.commit()
+    audit("weather place saved", current_user.username)   # the name and position are the member's own business: not written down
+    return _back()
+
+
+@bp.route("/weather/place/manage", methods=["POST"])
+@login_required
+def place_manage():
+    """Rename a saved place, move it up or down the row, or choose (or stop choosing) it as the one My Weather opens on."""
+    _need_service()
+    d = get_db()
+    ids = [r["id"] for r in d.execute("SELECT id FROM wx_places WHERE user_id=%s ORDER BY pos, lower(label)", (current_user.id,)).fetchall()]
+    pid, what = request.form.get("id", type=int), request.form.get("do", "")
+    if pid not in ids:
+        abort(404)
+    if what == "rename":
+        name = " ".join(request.form.get("label", "").split())[:80]
+        if not name:
+            flash("A saved place needs a name.", "error")
+            return _back()
+        d.execute("UPDATE wx_places SET label=%s WHERE id=%s AND user_id=%s", (name, pid, current_user.id))
+    elif what in ("up", "down"):
+        i = ids.index(pid)
+        j = max(0, min(len(ids) - 1, i + (-1 if what == "up" else 1)))
+        ids[i], ids[j] = ids[j], ids[i]
+        for n, x in enumerate(ids, 1):
+            d.execute("UPDATE wx_places SET pos=%s WHERE id=%s AND user_id=%s", (n, x, current_user.id))
+    elif what in ("open", "unopen"):
+        d.execute("UPDATE wx_places SET opens = (id=%s AND %s) WHERE user_id=%s", (pid, what == "open", current_user.id))
+    else:
+        abort(400)
+    d.commit()
+    audit("weather place changed", current_user.username, what)
+    return _back()
+
+
+@bp.route("/weather/place/forget", methods=["POST"])
+@login_required
+def place_forget():
+    _need_service()
+    d = get_db()
+    gone = d.execute("DELETE FROM wx_places WHERE user_id=%s AND id=%s RETURNING id", (current_user.id, request.form.get("id", type=int))).fetchone()
+    d.commit()
+    if gone:
+        audit("weather place removed", current_user.username)
+    return _back()
+
+
+def station_charts(pts, la, period, units):
+    """The charts of a weather station's page (member stations and APRS ones): points in imperial units, `la` the latest values."""
     imp = units != "metric"
     cvt = {"temp": (lambda v: v) if imp else (lambda v: (v - 32) * 5 / 9), "press": (lambda v: v) if imp else (lambda v: v / 0.0295300), "speed": (lambda v: v) if imp else (lambda v: v * 1.609344),
            "rain": (lambda v: v) if imp else (lambda v: v * 25.4)}
@@ -190,12 +471,29 @@ def station_page(sid):
         charts = [c for c in charts if c[0] != "Sun"]
     if not any(la.get(k) is not None for k in ("rain_day_in", "rain_rate_in")):
         charts = [c for c in charts if c[0] != "Rain"]
+    return charts
+
+
+@bp.route("/weather/<sid>")
+def station_page(sid):
+    _need_service()
+    row = wx.get_public(sid)
+    if row is None:
+        abort(404)
+    units = _units()
+    period = request.args.get("period", "24h")
+    if period not in wx.PERIODS:
+        period = "24h"
+    la = wx.latest_of(row)
+    show = lambda k: wx.show(k, la.get(k), units)
+    pts = wx.series(row["id"], period)
+    charts = station_charts(pts, la, period, units)
     live_seconds = cfg_int("wx_live_seconds")
     days = wx.daily(row["id"], 30)
     rec = wx.records(row["id"])
     loc = wx.public_loc(row)
     extra = la.get("extra") or {}
-    return render_template("weather_station.html", cond=wx.condition(la, row["plat"], row["plon"]), r=row, la=la, show=show, units=units, period=period, periods=wx.PERIODS, charts=charts, days=days, rec=rec, loc=loc,
+    return render_template("weather_station.html", day=pts if period == "24h" else wx.series(row["id"], "24h"), cond=wx.condition(la, row["plat"], row["plon"]), r=row, la=la, show=show, units=units, period=period, periods=wx.PERIODS, charts=charts, days=days, rec=rec, loc=loc,
                            approx=row["pprivacy"] != "exact", online=wx.is_online(row), trend=wx.pressure_trend(row["id"]), compass=wx.compass(la.get("wind_dir")), who=_who(row),
                            credit=SOURCE_CREDIT.get(row["kind"]), extra=extra, live_seconds=live_seconds, kinds=wx.KINDS, conv=wx.show, stale=cfg_int("wx_stale_minutes"), name=row["name"] or row["fname"] or row["sid"],
                            map_zoom=cfg("map_zoom"))
@@ -237,7 +535,7 @@ def station_live(sid):
     units = _units()
     la = wx.latest_of(row)
     loc = wx.public_loc(row)
-    ctx = dict(r=row, la=la, show=lambda k: wx.show(k, la.get(k), units), units=units, cond=wx.condition(la, row["plat"], row["plon"]), compass=wx.compass(la.get("wind_dir")), trend=wx.pressure_trend(row["id"]),
+    ctx = dict(r=row, la=la, show=lambda k: wx.show(k, la.get(k), units), units=units, cond=wx.condition(la, row["plat"], row["plon"]), compass=wx.compass(la.get("wind_dir")), trend=wx.pressure_trend(row["id"]), day=wx.series(row["id"], "24h"),
                online=wx.is_online(row), who=_who(row), loc=loc, approx=row["pprivacy"] != "exact")
     resp = jsonify({"sub": render_template("partials/_wx_sub.html", **ctx), "now": render_template("partials/_wx_now.html", **ctx), "online": ctx["online"],
                     "last": row["last_report"].isoformat() if row["last_report"] else None})
@@ -413,7 +711,7 @@ def my_weather_station(wid):
     row = _owned(wid)
     la = wx.latest_of(row)
     from . import aprspush
-    return render_template("my_weather_station.html", aprs=aprspush.context(row), r=row, la=la, addr=_address(row) if row["kind"] in wx.PUSH_KINDS else None, ha_repo=cfg("wx_ha_repo_url"), bridge_url=cfg("wx_bridge_url"), kinds=wx.KINDS, privacy=wx.PRIVACY, online=wx.is_online(row),
+    return render_template("my_weather_station.html", day=wx.series(row["id"], "24h"), cond=wx.condition(la, row.get("plat") or row.get("lat"), row.get("plon") or row.get("lon")), compass=wx.compass(la.get("wind_dir")), trend=wx.pressure_trend(row["id"]), aprs=aprspush.context(row), r=row, la=la, addr=_address(row) if row["kind"] in wx.PUSH_KINDS else None, ha_repo=cfg("wx_ha_repo_url"), bridge_url=cfg("wx_bridge_url"), kinds=wx.KINDS, privacy=wx.PRIVACY, online=wx.is_online(row),
                            sec=wx.cloud_secrets(row) if row["kind"] in wx.CLOUD_KINDS else {}, show=lambda k: wx.show(k, la.get(k), wx.units_for()), pull_on=row["kind"] in wx.CLOUD_KINDS and cfg("wx_%s_pull_enabled" % row["kind"].split("_")[0]) == "1",
                            credit=SOURCE_CREDIT.get(row["kind"]), poll=cfg_int("wx_poll_minutes"), stale=cfg_int("wx_stale_minutes"), managing=_managing(row))
 

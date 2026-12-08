@@ -2,33 +2,35 @@
 {% block title %}MLAT Network{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
-<h1>MLAT <span>Network</span></h1>
-<div class="sub">Some aircraft do not broadcast their position. When three or more stations hear the same aircraft, the tiny differences in when each one received the signal give its location. This is the set of stations that take part.</div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1>MLAT <span>Network</span></h1>
+<div class="sub">Some aircraft do not broadcast their position. When three or more stations hear the same aircraft, the tiny differences in when each one received the signal give its location. This is the set of stations that take part.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/live">Live Map</a> <a class="btn" href="/feed/mlat">Join MLAT</a> </div></div>
 
 {% if not enabled %}
 <div class="panel" style="margin-top:14px"><p style="margin:0">MLAT is not switched on for this network yet.</p></div>
 {% elif net is none %}
 <div class="panel" style="margin-top:14px"><p style="margin:0">The MLAT service is not reporting right now. Check the <a href="/status">service status</a> page.</p></div>
 {% else %}
-<div class="tiles">
-  <div class="panel tile"><div class="tv">{{ net.stations | length }}</div><div class="tl">Stations Connected</div></div>
-  <div class="panel tile"><div class="tv">{{ net.working }}</div><div class="tl">Working Together</div></div>
+<div class="panel strip" style="margin-bottom:0">
+  <div><div class="tl">Connected</div><div class="tv">{{ net.stations | length }}</div><div class="tl">stations</div></div>
+  <div><div class="tl">Working Together</div><div class="tv">{{ net.working }}</div><div class="tl">stations in sync</div></div>
 </div>
 
 <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;align-items:stretch">
   <div class="panel" style="flex:0 0 300px;max-width:100%;display:flex;flex-direction:column;gap:10px">
     <input type="search" id="q" placeholder="Search for a station" aria-label="Search for a station">
-    <div id="list" style="max-height:260px;overflow:auto"></div>
+    <div id="list" style="max-height:320px;overflow:auto"></div>
     <div id="detail" class="dim" style="font-size:.9rem">Click a station on the map or in the list to see the stations it is synchronised with. Line colour shows how well the two clocks agree.</div>
     <div class="dim" style="font-size:.78rem">
       <span style="color:#3ee6a8">&#9632;</span> good &nbsp; <span style="color:#f5c542">&#9632;</span> fair &nbsp; <span style="color:#ff7a59">&#9632;</span> poor<br>
       Station places are approximate, as each owner chooses.
     </div>
   </div>
-  <div class="panel" style="flex:1 1 420px;padding:0;overflow:hidden;min-height:480px"><div id="mlatmap" style="height:100%;min-height:480px"></div></div>
+  <div class="panel" style="flex:1 1 420px;padding:0;overflow:hidden;min-height:560px"><div id="mlatmap" style="height:100%;min-height:560px"></div></div>
 </div>
 
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}">
 (function () {

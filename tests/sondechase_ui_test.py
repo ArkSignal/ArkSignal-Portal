@@ -42,6 +42,7 @@ try:
     # the icons: each recovery state has its own look (blue car disc for planned, green check for recovered, orange cross for not found)
     html = d.execute_script("return document.getElementById('lvmap').innerHTML")
     check("recovered, planned and not-found landings have their own icons", all(c in html for c in ('#27c48f', '#3b82f6', '#ff9f43')))
+    d.execute_script("var t=document.getElementById('lv-toolsbody'); if (t.style.display === 'none' || t.getAttribute('data-tab') !== 'tools') document.getElementById('lv-tab-tools').click()"); time.sleep(.5)   # Chase is under Tools
     d.execute_script("document.querySelector('[data-k=chase]').open = true")
     d.find_element("id", "ch-on").click(); time.sleep(3)
     check("chase mode shows where I am", d.execute_script("return !!document.querySelector('.sm-mk') && /Choose a balloon|Waiting/.test(document.getElementById('ch-info').textContent)"), d.execute_script("return document.getElementById('ch-info').textContent"))
@@ -49,7 +50,7 @@ try:
     info = d.execute_script("return document.getElementById('ch-info').textContent")
     check("choosing a balloon gives distance, bearing and a directions link", re.search(r"(mi|km)", info) and "Directions" in info and d.execute_script("return !!document.querySelector('#ch-info a[href*=\"google.com/maps\"]')"), info)
     check("another chaser's car is on the map", d.execute_script("return Array.from(document.querySelectorAll('.leaflet-tooltip-pane, .leaflet-marker-pane')).length > 0") and "W5CAR_chase" in d.page_source or d.execute_script("return !!window.smMap"), "")
-    d.execute_script("var b=document.getElementById('lv-toolsbody'); if (b.style.display === 'none') document.getElementById('lv-filtbtn').click()"); time.sleep(.5)   # picking a balloon folded Layers and Filters away
+    d.execute_script("var t=document.getElementById('lv-toolsbody'); if (t.style.display === 'none' || t.getAttribute('data-tab') !== 'tools') document.getElementById('lv-tab-tools').click()"); time.sleep(.5)   # picking a balloon folded the panel away
     d.find_element("id", "ch-on").click(); time.sleep(1)
     check("switching it off clears the line and the note", d.execute_script("return document.getElementById('ch-info').textContent") == "")
     errs = [e for e in d.get_log("browser") if e["level"] == "SEVERE" and "favicon" not in e["message"] and "tile" not in e["message"].lower()]

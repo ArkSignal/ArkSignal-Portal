@@ -71,7 +71,7 @@
         if (tok !== passTok || n >= cells.length) return;
         var cell = cells[n], img = ctx.createImageData(Math.ceil(w / cell), Math.ceil(h / cell)), W = img.width;
         for (var cy = 0; cy < img.height; cy++) for (var cx = 0; cx < W; cx++) {
-          var ll = map.containerPointToLatLng([cx * cell + cell / 2, cy * cell + cell / 2]), g = idw(around(grid, ll.lat, ll.lng), ll.lat, ll.lng, null);
+          var ll = map.containerPointToLatLng([cx * cell + cell / 2, cy * cell + cell / 2]).wrap(), g = idw(around(grid, ll.lat, ll.lng), ll.lat, ll.lng, null);
           if (!g) continue;
           var c = colorAt(st, g.v), a = 150 * Math.max(0, Math.min(1, 1 - (g.near - 40) / (MAXKM - 40))), k = (cy * W + cx) * 4;
           img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = a;
@@ -85,7 +85,7 @@
     function buildField(step) {   // wind vectors on a coarse grid of the view, so a thousand particles ask a table rather than every station
       var s = map.getSize(), all = stationsNow().pts.filter(function (p) { return p.u != null; }), grid = index(all), gw = Math.ceil(s.x / step) + 1, gh = Math.ceil(s.y / step) + 1, U = new Float32Array(gw * gh), V = new Float32Array(gw * gh), OK = new Uint8Array(gw * gh);
       for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) {
-        var ll = map.containerPointToLatLng([x * step, y * step]), near = around(grid, ll.lat, ll.lng), gu = idw(near, ll.lat, ll.lng, "u", WSOFT), gv = idw(near, ll.lat, ll.lng, "w", WSOFT);   // a wide, soft blend: wind bends smoothly between stations instead of staying flat around each one
+        var ll = map.containerPointToLatLng([x * step, y * step]).wrap(), near = around(grid, ll.lat, ll.lng), gu = idw(near, ll.lat, ll.lng, "u", WSOFT), gv = idw(near, ll.lat, ll.lng, "w", WSOFT);   // a wide, soft blend: wind bends smoothly between stations instead of staying flat around each one
         if (gu && gv) { U[y * gw + x] = gu.v; V[y * gw + x] = gv.v; OK[y * gw + x] = 1; }
       }
       field = {gw: gw, gh: gh, step: step, U: U, V: V, OK: OK};

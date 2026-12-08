@@ -15,6 +15,7 @@
       <div class="lv-row"><label><input type="checkbox" id="sm-passes" checked> Show the paths of the passes</label></div>
       <div class="lv-row"><label>Passes drawn <select id="sm-npass"><option value="5">Next 5</option><option value="10">Next 10</option><option value="25">Next 25</option><option value="0">All</option></select></label></div>
       <div class="lv-row"><label><input type="checkbox" id="sm-path" checked> Show the path ahead</label></div>
+      <div class="lv-row"{% if not ahead %} hidden{% endif %}><label for="sm-ahead">How far ahead</label> <select id="sm-ahead">{% if ahead and ahead not in ahead_list | map('first') %}<option value="{{ ahead }}" selected>{{ ahead }} minutes</option>{% endif %}{% for m, label in ahead_list %}<option value="{{ m }}" {{ 'selected' if m == ahead }}>{{ label }}</option>{% endfor %}</select></div>
       <div class="lv-row"><label><input type="checkbox" id="sm-foot" checked> Show the part of the earth each can see</label></div>
       <div class="lv-row"><label>Icon Size <select id="sm-dot"><option value="75">Small</option><option value="100">Medium</option><option value="130">Large</option><option value="170">Extra large</option></select></label></div>
       <div class="help dim" style="font-size:.78rem;margin-top:6px">Only the satellites you chose are shown. <a href="/radio/satellites">Choose others</a> on the Satellite Passes page. Orbits: CelesTrak (US Space Force tracking), positions worked out here. Click a satellite for its details.</div>
@@ -48,7 +49,13 @@
     var vis = sats.filter(function (f) { return match(f.properties); });
     var ok = {}; vis.forEach(function (f) { ok[f.properties.norad] = 1; });
     if (state.foot) feet.forEach(function (f) { if (ok[f.properties.norad]) L.polygon(f.geometry.coordinates[0].map(function (c) { return [c[1], c[0]]; }), {color: color(f.properties), weight: 1, fillOpacity: .05, opacity: .5, interactive: false}).addTo(under); });
-    if (state.path) lines.forEach(function (f) { if (ok[f.properties.norad]) L.polyline(f.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }), {color: color(f.properties), weight: 2, opacity: .75, dashArray: "6 6", interactive: false}).addTo(under); });
+    if (state.path) lines.forEach(function (f) {
+      if (!ok[f.properties.norad]) return;
+      // an orbit or more runs most of the way round the world or further, so the line is drawn on each copy it reaches (fixedCopy: worldwrap.js leaves these where they are)
+      var lons = f.geometry.coordinates.map(function (c) { return c[0]; }), lo = Math.min.apply(null, lons), hi = Math.max.apply(null, lons);
+      for (var k = Math.ceil((-360 - hi) / 360); k <= Math.floor((360 - lo) / 360); k++)
+        L.polyline(f.geometry.coordinates.map(function (c) { return [c[1], c[0] + 360 * k]; }), {color: color(f.properties), weight: 2, opacity: .75, dashArray: "6 6", interactive: false, fixedCopy: true}).addTo(under);
+    });
     vis.forEach(function (f) {
       var p = f.properties, c = f.geometry.coordinates, sel = String(p.norad) === String(cardId);
       var sz = Math.round((p.KIND === "iss" ? 34 : 26) * dot / 100), col = color(p);
@@ -118,6 +125,9 @@
   $("sm-npass").addEventListener("change", function () { npass = parseInt(this.value, 10); S.pref("sm.np", this.value); render(); });
   $("q").addEventListener("input", function () { state.q = this.value; render(); });
   $("sm-path").addEventListener("change", function () { state.path = this.checked; render(); });
+  var ahead = $("sm-ahead"), kept = S.pref("sm.ahead");
+  if (kept && [].some.call(ahead.options, function (o) { return o.value === kept; })) ahead.value = kept;
+  ahead.addEventListener("change", function () { S.pref("sm.ahead", ahead.value); load().catch(function () {}); });
   $("sm-foot").addEventListener("change", function () { state.foot = this.checked; render(); });
   $("sm-dot").addEventListener("change", function () { dot = parseInt(this.value, 10); S.pref("sm.dot", this.value); render(); });
   (function () {   // choose which satellites are drawn: the choice goes into the address (sat=...), and the page works out the passes for exactly those
@@ -134,7 +144,7 @@
   })();
   var first = true;
   function load() {
-    return fetch("/api/satellites.geojson?sat=" + encodeURIComponent(CHOSEN.join(","))).then(function (r) { return r.json(); }).then(function (d) {
+    return fetch("/api/satellites.geojson?sat=" + encodeURIComponent(CHOSEN.join(",")) + "&ahead=" + ($("sm-ahead").value || "")).then(function (r) { return r.json(); }).then(function (d) {
       var fs = d.features || [];
       sats = fs.filter(function (f) { return f.geometry.type === "Point"; }); lines = fs.filter(function (f) { return f.geometry.type === "LineString"; }); feet = fs.filter(function (f) { return f.geometry.type === "Polygon"; });
       render();

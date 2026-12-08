@@ -431,6 +431,12 @@ def history(node_id, hours):
     return d["rows"] if ok and isinstance(d, dict) else None
 
 
+def track(node_id, hours):
+    """Where a Meshtastic node has been: [[time, lat, lon]], oldest first ([] when nothing is kept or the service is away). For signed-in members only: the callers check."""
+    ok, d = call("/nodes/" + urllib.parse.quote(node_id, safe="") + "/track?hours=" + str(int(hours)))
+    return d["track"] if ok and isinstance(d, dict) else []
+
+
 def weather(hours=24):
     """Every node that reported sensor readings lately, newest first: [{id, slug, name, ts, lat, lon, temp_c, ...}]; hidden nodes are left out."""
     ok, d = call("/weather?hours=" + str(int(hours)))

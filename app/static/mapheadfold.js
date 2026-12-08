@@ -1,26 +1,3 @@
-/* On a phone the top panel (map type, search box and three buttons) is about a third of the map. Once the visitor has moved or zoomed the map, the map type and the search box fold away
-   and only the three buttons stay, in one row, with a Search button that brings them back. Wider windows are not touched. Pure CSS class (head-min) on #lv-tools; see mapshell.css. */
-(function () {
-  var lv = document.getElementById("lv"), tools = document.getElementById("lv-tools"), map = document.getElementById("lvmap");
-  var head = tools && tools.querySelector(".lv-head");
-  if (!lv || !tools || !head || !map || lv.getAttribute("data-hf")) return;
-  lv.setAttribute("data-hf", "1");
-  var q = document.getElementById("q"), sb = document.createElement("button");
-  sb.type = "button"; sb.id = "lv-searchbtn"; sb.className = "btn small neutral"; sb.textContent = "Search"; sb.style.margin = "0";
-  sb.setAttribute("aria-label", "Show the map type and the search box again");
-  head.insertBefore(sb, head.firstChild);
-  var phone = function () { return window.innerWidth <= 700; };
-  function fold(on) { tools.classList.toggle("head-min", on && phone()); }
-  sb.addEventListener("click", function () { fold(false); if (q) q.focus(); });
-  var sx = 0, sy = 0, down = false;
-  map.addEventListener("pointerdown", function (e) { down = true; sx = e.clientX; sy = e.clientY; });
-  map.addEventListener("pointerup", function (e) { if (down && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12) fold(true); down = false; });
-  map.addEventListener("pointercancel", function () { down = false; });
-  map.addEventListener("wheel", function () { fold(true); }, {passive: true});
-  map.addEventListener("touchend", function (e) { if (e.touches && e.touches.length > 0) fold(true); }, {passive: true});   // a pinch: a finger still down when the other lifts
-  window.addEventListener("resize", function () { if (!phone()) fold(false); });
-})();
-
 /* A popup opened on a phone must not slide under the top panel or the details card: Leaflet pans the map so the popup clears them, measured when the popup opens. */
 (function () {
   if (!window.L || !L.Popup || L.Popup.prototype._arkPad) return;

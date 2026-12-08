@@ -82,7 +82,11 @@ def line_chart(points, period="24h", width=720, height=200):
     pad_l, pad_r, pad_t, pad_b = 46, 12, 10, 24
     w, h = width - pad_l - pad_r, height - pad_t - pad_b
     top = max(1.0, max(max(m, p) for _, m, p in points))
-    top = 10 ** math.ceil(math.log10(top)) if top > 10 else math.ceil(top / 5) * 5 or 5
+    if top > 10:   # the next round number above the highest reading, one that four gridlines divide evenly (1,540 draws to 2,000, not 10,000)
+        step = 10 ** math.floor(math.log10(top))
+        top = next(m * step for m in (1, 2, 4, 6, 8, 10) if m * step >= top)
+    else:
+        top = math.ceil(top / 5) * 5 or 5
 
     def xy(t, v):
         return pad_l + w * (t.timestamp() - t0) / (t1 - t0), pad_t + h * (1 - v / top)

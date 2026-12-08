@@ -62,7 +62,9 @@ def kiosk():
         path = path.strip()
         if path.startswith("/") and not path.startswith("//") and "://" not in path:
             views.append({"path": path, "secs": 0})
-    return render_template("kiosk.html", idle_seconds=cfg_int("kiosk_idle_seconds"), clock={"show": cfg("kiosk_clock"), "pos": cfg("kiosk_clock_position"), "size": cfg("kiosk_clock_size"), "seconds": cfg("kiosk_clock_seconds") == "1"}, catalog=catalog, presets=presets, views=views or [{"path": "/live", "secs": 0}], seconds=cfg_int("kiosk_seconds"), reload_minutes=cfg_int("kiosk_reload_minutes"))
+    return render_template("kiosk.html", idle_seconds=cfg_int("kiosk_idle_seconds"), clock={"show": cfg("kiosk_clock"), "pos": cfg("kiosk_clock_position"), "size": cfg("kiosk_clock_size"), "seconds": cfg("kiosk_clock_seconds") == "1"}, catalog=catalog, presets=presets, views=views or [{"path": "/live", "secs": 0}], seconds=cfg_int("kiosk_seconds"), reload_minutes=cfg_int("kiosk_reload_minutes"),
+                           widgets={"on": [w.strip() for w in cfg("kiosk_widgets").split(",") if w.strip()], "place": cfg("kiosk_widget_place").strip() or cfg("wx_default_place"), "units": cfg("kiosk_widget_units"), "look": cfg("kiosk_widget_look"), "detail": cfg("kiosk_widget_detail"),
+                                    "refresh": cfg_int("kiosk_widget_minutes"), "weather": cfg("wx_enabled") == "1"})
 
 
 @bp.route("/feeders/")
@@ -111,7 +113,7 @@ def feeder_public(station_id):
     mine = ach.for_all().get(f["uuid"], [])
     return render_template("feeder_public.html", achv=mine, achv_defs={c: t for c, _l, t in ach.definitions()}, wx=wxrow, mlat_ok=f["uuid"] in mlat.working_uuids(), uat_ok=f["uuid"] in uatfeed.receiving_uuids(), f=f, loc=loc, badge=cfg("official_badge_text"), approx=(f["privacy"] or "general") != "exact", radius_m=privacy.radius_m(f["privacy"] or "general"),
                            chart=fd.line_chart(points, period), uptime=uptime, period=period, periods=fd.PERIODS,
-                           latest=points[-1] if points else None, rng=rangestats.station(f["uuid"], 30), rng_chart=rangestats.polar_svg(rangestats.station(f['uuid'], 30)['sectors']), setup_fields=__import__("app.stations", fromlist=["x"]).SETUP_FIELDS,
+                           latest=points[-1] if points else None, points=points, rng=rangestats.station(f["uuid"], 30), rng_chart=rangestats.polar_svg(rangestats.station(f['uuid'], 30)['sectors']), setup_fields=__import__("app.stations", fromlist=["x"]).SETUP_FIELDS,
                            map_zoom=cfg("map_zoom"))
 
 
@@ -342,7 +344,12 @@ def airport(ident):
     a, freqs, runs = ap.get_airport(ident)
     if a is None:
         abort(404)
-    return render_template("airport.html", a=a, freqs=freqs, runs=runs, kinds=ap.TYPE_LABELS)
+    open_runs = [r for r in runs if not r["closed"] and r["length_ft"]]
+    near = get_db().execute(
+        "SELECT ident, name, municipality, mi FROM (SELECT ident, name, municipality, 3958.8 * acos(LEAST(1.0, sin(radians(%(a)s)) * sin(radians(lat)) + cos(radians(%(a)s)) * cos(radians(lat)) * cos(radians(lon - %(o)s)))) AS mi "
+        "FROM airports WHERE ident <> %(i)s AND type NOT IN ('closed') AND lat BETWEEN %(a)s - 1.5 AND %(a)s + 1.5 AND lon BETWEEN %(o)s - 2 AND %(o)s + 2) x ORDER BY mi LIMIT 6", {"a": a["lat"], "o": a["lon"], "i": a["ident"]}).fetchall()
+    return render_template("airport.html", a=a, freqs=freqs, runs=runs, kinds=ap.TYPE_LABELS, near=near, longest=max((r["length_ft"] for r in open_runs), default=None),
+                           open_count=len([r for r in runs if not r["closed"]]), imagery=cfg("skyview_imagery_url").replace("{s}", "a").replace("{r}", ""))
 
 
 HEAT_DURATIONS = [("1", "1 hour"), ("3", "3 hours"), ("6", "6 hours"), ("12", "12 hours"), ("24", "24 hours"), ("48", "2 days"),

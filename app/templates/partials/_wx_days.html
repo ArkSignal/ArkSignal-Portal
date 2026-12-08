@@ -1,0 +1,16 @@
+<style>@media(max-width:720px){.wx-range,.wx-days th:nth-child(7),.wx-days td:nth-child(7){display:none}.wx-days{font-size:.74rem}#sec-daily-summary .wx-days th,#sec-daily-summary .wx-days td{padding-left:4px;padding-right:4px;white-space:nowrap}}.wx-range{width:28%}#sec-daily-summary table{width:100%}#sec-daily-summary .tbox{max-height:860px}</style>
+<details class="panel setsec c8" id="sec-daily-summary" open><summary><span class="role-name">Daily Summary</span></summary><div class="secbody">
+  {% set lows = days | map(attribute='low') | reject('none') | list %}{% set highs = days | map(attribute='high') | reject('none') | list %}
+  {% set bottom = lows | min if lows else 0 %}{% set width = ((highs | max) - bottom) if highs and lows else 0 %}
+  <div class="tbox tall"><table class="nostack wx-days">
+    <tr><th>Day</th><th>Low</th><th class="wx-range">Low to High</th><th>High</th><th>Top Gust</th><th>Rain</th><th>Humidity</th></tr>
+    {% for d in days %}<tr><td class="mono">{{ d.day }}</td>
+      <td class="mono">{% if d.low is not none %}{{ conv('temp_f', d.low, units)[0] }}{{ conv('temp_f', d.low, units)[1] }}{% else %}-{% endif %}</td>
+      <td class="wx-range">{% if width and d.low is not none and d.high is not none %}<span class="rbar"><i style="left:{{ '%.1f' % ((d.low - bottom) / width * 100) }}%;width:{{ '%.1f' % ([(d.high - d.low) / width * 100, 2] | max) }}%"></i></span>{% endif %}</td>
+      <td class="mono">{% if d.high is not none %}{{ conv('temp_f', d.high, units)[0] }}{{ conv('temp_f', d.high, units)[1] }}{% else %}-{% endif %}</td>
+      <td class="mono">{% if d.gust is not none %}{{ conv('gust_mph', d.gust, units)[0] }} {{ conv('gust_mph', d.gust, units)[1] }}{% else %}-{% endif %}</td>
+      <td class="mono">{% if d.rain is not none %}{{ conv('rain_day_in', d.rain, units)[0] }} {{ conv('rain_day_in', d.rain, units)[1] }}{% else %}-{% endif %}</td>
+      <td class="mono">{% if d.hum is not none %}{{ '%.0f' % d.hum }}%{% else %}-{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="dim">Nothing recorded yet.</td></tr>{% endfor %}
+  </table></div>
+</div></details>

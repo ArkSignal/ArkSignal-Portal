@@ -364,7 +364,7 @@
     function wxOpen(open) {
       if (open && ctx.closeOthers) ctx.closeOthers();   // the panels share the left column: one at a time
       $("lv-wx").style.display = open ? "block" : "none";
-      $("lv-wxbtn").textContent = open ? "Hide Weather" : "Weather"; if (ctx.foldSync) ctx.foldSync();
+      if (ctx.foldSync) ctx.foldSync();
       if (open) { if (!wxBuilt) wxBuild(); else { wxSync(); Object.keys(wxThumbs).forEach(function (k) { wxThumbs[k].invalidateSize(); }); } }
     }
     $("lv-wx").addEventListener("change", function (e) {

@@ -266,6 +266,36 @@ def _file_name(uri):
     return urllib.parse.unquote(uri.rsplit("/", 1)[-1])
 
 
+def _plain(markup):
+    """Commons' author field as text. It often carries a hidden second copy of the name ("Unknown author" twice), which is left out."""
+    shown = re.sub(r"<(span|div|p)\b[^>]*display:\s*none[^>]*>.*?</\1>", "", markup or "", flags=re.S | re.I)
+    return re.sub(r"<[^>]+>", "", shown).strip()
+
+
+def _file_url(name):
+    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(name.replace(" ", "_")) + "?width=800"
+
+
+def _match(name, city, label):
+    """How surely a hospital and a nearby Wikidata or OpenStreetMap entry are the same place (0 to 1). Sharing only a state, a town or a word such as
+    "university" is not enough (UAMS is not the Arkansas State Hospital next door); an entry named by the hospital's initials (UAMS) is it."""
+    from . import hospitals as hp
+    from .states import NAMES
+    a, b = hp._tokens(name), hp._tokens(label)
+    initials = "".join(w[0] for w in re.findall(r"[a-z]+", (name or "").lower()) if w not in ("of", "for", "and", "the", "at", "in"))
+    if a and (a == b or (len(initials) >= 4 and initials in b)):
+        return 1.0
+    generic = {"university", "state", "county", "general"} | hp._tokens(city) | hp._tokens(" ".join(NAMES.values()))
+    return hp._similar(name, label) if (a & b) - generic else 0.0
+
+
+def _drop_rejected(key, sites, pictures):
+    """Take back a website or picture an earlier look-up took from a neighbor that is no longer accepted (never an administrator's own)."""
+    d = get_db()
+    d.execute("UPDATE place_media SET website='' WHERE kind='hospital' AND key=%s AND NOT edited AND website = ANY(%s)", (key, list(sites)))
+    d.execute("UPDATE place_media SET photo_url='', photo_credit='', photo_page='' WHERE kind='hospital' AND key=%s AND NOT edited AND photo_url = ANY(%s)", (key, list(pictures)))
+
+
 def _credit(names):
     """{file name: (credit text, file page)} for pictures on Wikimedia Commons: the author and the license."""
     out = {}
@@ -281,7 +311,7 @@ def _credit(names):
         for p in d.get("query", {}).get("pages", []):
             ii = (p.get("imageinfo") or [{}])[0]
             md = ii.get("extmetadata") or {}
-            artist = re.sub(r"<[^>]+>", "", (md.get("Artist") or {}).get("value", "")).strip() or "Wikimedia Commons contributor"
+            artist = _plain((md.get("Artist") or {}).get("value", "")) or "Wikimedia Commons contributor"
             lic = (md.get("LicenseShortName") or {}).get("value", "")
             title = p.get("title", "")[5:].replace(" ", "_")
             out[title] = (f"{artist[:120]}" + (f", {lic}" if lic else ""), ii.get("descriptionurl", ""))
@@ -291,11 +321,11 @@ def _credit(names):
 def _save_media(kind, key, website, image, source):
     """Keep what was found, but never over an administrator's own entries; returns True when something was written."""
     d = get_db()
-    cur = d.execute("SELECT edited, website, photo_url FROM place_media WHERE kind=%s AND key=%s", (kind, key)).fetchone()
+    cur = d.execute("SELECT edited, website, photo_url, photo_credit, photo_page FROM place_media WHERE kind=%s AND key=%s", (kind, key)).fetchone()
     if cur and cur["edited"]:
         return False
     website = website or (cur["website"] if cur else "")
-    image = image or ((cur["photo_url"], "", "") if cur and cur["photo_url"] else ("", "", ""))
+    image = image or ((cur["photo_url"], cur["photo_credit"], cur["photo_page"]) if cur and cur["photo_url"] else ("", "", ""))
     d.execute("INSERT INTO place_media (kind, key, website, photo_url, photo_credit, photo_page, source, checked) VALUES (%s,%s,%s,%s,%s,%s,%s,now()) "
               "ON CONFLICT (kind, key) DO UPDATE SET website=EXCLUDED.website, photo_url=EXCLUDED.photo_url, photo_credit=EXCLUDED.photo_credit, photo_page=EXCLUDED.photo_page, source=EXCLUDED.source, checked=now() "
               "WHERE NOT place_media.edited", (kind, key, website, image[0], image[1], image[2], source))
@@ -304,7 +334,6 @@ def _save_media(kind, key, website, image, source):
 
 def import_media():
     """Look up the website and a picture of every county of the home state and of every hospital the Trauma Map shows, in Wikidata."""
-    from . import hospitals as hp
     d = get_db()
     home = home_state()
     found = {"counties": 0, "hospitals": 0, "pictures": 0}
@@ -312,7 +341,7 @@ def import_media():
     rows = []
     if fips:
         rows = _sparql('SELECT ?c ?code ?site ?img WHERE { ?c wdt:P882 ?code . FILTER(STRSTARTS(?code, "%s")) OPTIONAL { ?c wdt:P856 ?site } OPTIONAL { ?c wdt:P18 ?img } }' % fips)
-    hosp = [dict(h) for h in d.execute("SELECT facility_id, name, lat, lon, state FROM hospitals WHERE trauma_scope<>'' AND lat IS NOT NULL").fetchall()]
+    hosp = [dict(h) for h in d.execute("SELECT facility_id, name, city, lat, lon, state FROM hospitals WHERE trauma_scope<>'' AND lat IS NOT NULL").fetchall()]
     hrows = []
     if hosp:
         s, n = min(h["lat"] for h in hosp) - .05, max(h["lat"] for h in hosp) + .05
@@ -336,7 +365,7 @@ def import_media():
         c = credits.get(n)
         if not c:
             return None
-        return ("https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(n) + "?width=800", c[0], c[1])
+        return (_file_url(n), c[0], c[1])
     geo = {c["geoid"]: c for c in d.execute("SELECT geoid, slug FROM counties").fetchall()}
     for r in rows:
         gid = r["code"]["value"]
@@ -351,13 +380,20 @@ def import_media():
         if m:
             pts.append((float(m.group(2)), float(m.group(1)), r))
     for h in hosp:
-        best, score = None, 0.0
+        best, score, others = None, 0.0, []
         for lat, lon, r in pts:
             dist = _km(h["lat"], h["lon"], lat, lon)
-            sim = hp._similar(h["name"], r["label"]["value"]) if r.get("label") else 0
+            if dist > 3.0:
+                continue
+            sim = _match(h["name"], h["city"], r["label"]["value"]) if r.get("label") else 0
             sc = sim + (0.5 if dist <= 1.0 else 0)
-            if dist <= 3.0 and sim >= 0.5 and sc > score:
+            if sim < 0.5:
+                others.append(r)
+            elif sc > score:
                 best, score = r, sc
+        keep = best or {}
+        _drop_rejected(h["facility_id"], {r["site"]["value"] for r in others if r.get("site") and r["site"]["value"] != (keep.get("site") or {}).get("value")},
+                       {_file_url(_file_name(r["img"]["value"])) for r in others if r.get("img") and r["img"]["value"] != (keep.get("img") or {}).get("value")})
         if best and (best.get("site") or best.get("img")):
             img = image_of(best)
             if _save_media("hospital", h["facility_id"], best["site"]["value"] if best.get("site") else "", img, "Wikidata"):
@@ -393,7 +429,7 @@ def import_media():
             best, score = None, 0.0
             for lat, lon, name, site in osm:
                 dist = _km(h["lat"], h["lon"], lat, lon)
-                sim = hp._similar(h["name"], name)
+                sim = _match(h["name"], h["city"], name)
                 if dist <= 0.6 and sim >= 0.4 and sim + (0.5 if dist <= 0.2 else 0) > score:
                     best, score = site, sim + (0.5 if dist <= 0.2 else 0)
             if best and _save_media("hospital", h["facility_id"], best, None, "OpenStreetMap"):

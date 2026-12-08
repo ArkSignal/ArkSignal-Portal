@@ -32,7 +32,7 @@ try:
         check(f"{path}: opening a card folds the Weather, Layers and Filters and Legend panels", any(before.values()) and not any(after.values()), {"before": before, "after": after})
         # a second item while the card stays open folds them again
         J("var b=document.getElementById('lv-legbtn'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click()"); time.sleep(.4)
-        J("document.getElementById('c-name').textContent = 'Another item'"); time.sleep(.8)
+        J("document.getElementById('c-name').textContent = 'Another item'; document.getElementById('lv-card').style.display = 'block'"); time.sleep(.8)   # the live map's own refresh hides a card with no aircraft chosen
         again = J("var lg=document.getElementById('lv-legend'); return !!lg && lg.style.display === 'block'")
         check(f"{path}: choosing another item folds them again", not again)
         check(f"{path}: on a phone the card's title row with Collapse and Close stays at the top while the details scroll", PH("return getComputedStyle(document.getElementById('lv-card').firstElementChild).position") == "sticky")

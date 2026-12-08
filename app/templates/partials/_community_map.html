@@ -3,7 +3,7 @@
 <style>.cmmap{height:480px;border-radius:14px;overflow:hidden;background:var(--map-bg)}@media(max-width:700px){.cmmap{height:360px}}.leaflet-container{background:var(--map-bg);font:inherit}.leaflet-tile-pane{filter:var(--map-filter)}
 .cm-vtx span{display:flex;width:22px;height:22px;border-radius:50%;background:#ff8c42;color:#111;font:700 11px/22px 'JetBrains Mono',monospace;align-items:center;justify-content:center;border:2px solid #fff;box-sizing:border-box;cursor:grab}
 .cm-key{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--dim);margin:8px 0 0}.cm-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}</style>
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var TILE = {{ tile_url | tojson }}, ATTR = {{ tile_attr | tojson }}, DEF = [{{ map_lat | float }}, {{ map_lon | float }}, 7];

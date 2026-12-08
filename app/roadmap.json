@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-08",
   "items": [
+    {
+      "title": "Where stations and nodes have been",
+      "summary": "Signed-in members can see the track of a moving APRS station or mesh node over the last day, week or month, and APRS weather stations have charts and records like the site's own.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "3D Map",
+      "summary": "A tilting, turning map that shows live aircraft at their height, with real aircraft shapes pointed the way they are flying, the selected aircraft's path in the air, and street or aerial views.",
+      "status": "done",
+      "area": "Maps"
+    },
+    {
+      "title": "Modern page layouts",
+      "summary": "List pages and the single pages for stations, feeders, mesh nodes, hospitals and more are laid out as compact dashboards: the current numbers first, the map and charts beside each other, and much less scrolling.",
+      "status": "done",
+      "area": "Platform"
+    },
     {
       "title": "Place filters and stations that fill themselves in",
       "summary": "Lists and the feeder, weather and radiosonde dashboards filter by country and state; airports cover the whole world; a station with no entered location gets one estimated from the aircraft it hears, with a station ID and name from the nearest airport.",

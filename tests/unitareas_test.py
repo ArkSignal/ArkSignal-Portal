@@ -57,6 +57,7 @@ try:
     for page, hasown in (("/sondes/map", False), ("/counties/", False), ("/repeaters/map", False), ("/aprs/map", False), ("/live", True), ("/weather/map", True)):
         d.get(B + page); time.sleep(3)
         J("var t=document.getElementById('lv-toolsbody'), b=document.getElementById('lv-filtbtn'); if (t && b && t.style.display === 'none') b.click()"); time.sleep(.8)   # folded when another suite left Panels When a Map Opens on Closed
+        J("var t=document.getElementById('lv-toolsbody'); if (t.style.display === 'none' || t.getAttribute('data-tab') !== 'map') document.getElementById('lv-tab-map').click()"); time.sleep(.6)   # Units is under Settings
         if hasown:
             vis = J("var e=document.getElementById('l-units'); return !!e && e.offsetParent !== null")
             check(f"{page}: the map's Layers and Filters has a Units box", vis)

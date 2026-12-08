@@ -11,6 +11,7 @@ Each entry is a dict. Every hook is optional and may raise (it is skipped, never
   about                (address, label, text) for the About page list
   feed                 (label, address) for the Feed menu
   home_layers()        [{key, label, color, points: [{id, name, lat, lon, online, approx, href}]}] drawn on the home map, inside the home area
+  home_pill()          {key, n, one, many, href, tip} one count for the strip above the home map (Arkansas only when the home page is limited to the state), or None to show nothing
   home_now()           {key, title, summary (one line shown while the block is folded), href, rows: [(label, value, href or None)]} for the card beside the home map
   admin_tiles()        [(label, value, address, status check key or None)] for the admin Overview (the tile takes the color of that Service Status check)
   admin_attention()    [(level, text, address, label)] things an administrator should look at
@@ -29,6 +30,15 @@ def _inside(p):
     return arkansas.inside(p["lat"], p["lon"])
 
 
+def _in_state(rows):
+    """The rows with a position that the home page counts (all of them when it is not limited to the state)."""
+    return [r for r in rows if r.get("lat") is not None and _inside(r)]
+
+
+def _pill(key, n, one, many, href, tip):
+    return {"key": key, "n": n, "one": one, "many": many, "href": href, "tip": tip}
+
+
 # ------------------------------------------------------------------ weather stations
 
 def _wx_layers():
@@ -36,6 +46,12 @@ def _wx_layers():
     pts = [{"id": p["id"], "name": p["name"] + (" " + p["temp"] + "°" if p["temp"] != "" else ""), "lat": p["lat"], "lon": p["lon"], "online": p["online"], "approx": p["approx"], "href": p["href"]}
            for p in weather.map_points() if _inside(p)]
     return [{"key": "wx", "label": "Weather Stations", "color": "#ffb454", "points": pts}] if pts else []
+
+
+def _wx_pill():
+    from . import weather
+    n = sum(1 for p in weather.map_points() if p["online"] and _inside(p))
+    return _pill("weather", n, "weather station", "weather stations", "/weather/", "Weather stations reporting now")
 
 
 def _wx_now():
@@ -81,6 +97,11 @@ def _sonde_layers():
     if sites:
         out.append({"key": "sonde_sites", "label": "Balloon Launch Sites", "color": "#8fb8ff", "points": sites})
     return out
+
+
+def _sonde_pill():
+    from . import sondes
+    return _pill("sondes", sondes.home_card()["aloft"], "radiosonde aloft", "radiosondes aloft", "/sondes/map", "Weather balloons in the air now")
 
 
 def _sonde_now():
@@ -170,14 +191,32 @@ def _aprs_layers():
     return [{"key": "aprs", "label": "APRS Digipeaters and Weather", "color": "#3ee6a8", "points": pts}] if pts else []
 
 
-def _aprs_now():
-    from . import aprs
+def _aprs_counts():
+    """(heard in the last hour, weather stations reporting, digipeaters and gateways), for the state when the home page is limited to it; None with the service away."""
+    from . import aprs, arkansas
     st = aprs.stats()
     if not st["ok"]:
         return None
     d = st["data"]
-    return {"key": "aprs", "title": "APRS", "summary": f"{d['heard_hour']} heard this hour · {d['weather_now']} weather", "href": "/aprs/",
-            "rows": [("Stations heard, last hour", str(d["heard_hour"]), "/aprs/?hours=1"), ("Weather stations reporting", str(d["weather_now"]), "/aprs/weather"), ("Digipeaters and gateways", str(d["kinds"].get("digipeater", 0) + d["kinds"].get("gateway", 0) + d["kinds"].get("igate", 0)), "/aprs/?kind=digipeater")]}
+    nodes = ("digipeater", "gateway", "igate")
+    if not arkansas.limited():
+        return d["heard_hour"], d["weather_now"], sum(d["kinds"].get(k, 0) for k in nodes)
+    wx = [w for w in aprs.weather() if w.get("lat") is not None and _inside(w)]
+    return len(_in_state(aprs.stations_cached("", "", 1))), len(wx), sum(1 for r in _in_state(aprs.stations_cached("", "", 24)) if r["kind"] in nodes)
+
+
+def _aprs_pill():
+    c = _aprs_counts()
+    return _pill("aprs", c[0], "APRS station", "APRS stations", "/aprs/?hours=1", "APRS stations heard in the last hour") if c else None
+
+
+def _aprs_now():
+    c = _aprs_counts()
+    if not c:
+        return None
+    hour, wx, nodes = c
+    return {"key": "aprs", "title": "APRS", "summary": f"{hour} heard this hour · {wx} weather", "href": "/aprs/",
+            "rows": [("Stations heard, last hour", str(hour), "/aprs/?hours=1"), ("Weather stations reporting", str(wx), "/aprs/weather"), ("Digipeaters and gateways", str(nodes), "/aprs/?kind=digipeater")]}
 
 
 def _aprs_tiles():
@@ -203,14 +242,32 @@ def _county_data():
     return [("County outlines", f"{len(counties.shapes()):,}", "", "/admin/data-updates/", get_setting("counties_last_import") or "")]
 
 
-def _mesh_now():
-    from . import mesh
+def _mesh_counts():
+    """(heard in the last hour, nodes known, routers and repeaters), for the state when the home page is limited to it; None with the service away."""
+    from . import arkansas, mesh
     st = mesh.stats()
     if not st["ok"]:
         return None
     d = st["data"]
-    return {"key": "mesh", "title": "Mesh", "summary": f"{d['heard_hour']} nodes this hour", "href": "/mesh/",
-            "rows": [("Nodes heard, last hour", str(d["heard_hour"]), "/mesh/?hours=1"), ("Nodes known", str(d["nodes"]), "/mesh/"), ("Routers and repeaters", str(d["routers"]), "/mesh/?role=2")]}
+    if not arkansas.limited():
+        return d["heard_hour"], d["nodes"], d["routers"]
+    known = _in_state(mesh.nodes_cached("", "", None, True))
+    routers = sum(1 for r in known if r.get("role") in ((2, 3) if r.get("network") == "meshcore" else (2, 3, 4, 11)))
+    return len(_in_state(mesh.nodes_cached("", "", 1, True))), len(known), routers
+
+
+def _mesh_pill():
+    c = _mesh_counts()
+    return _pill("mesh", c[0], "mesh node", "mesh nodes", "/mesh/?hours=1", "Mesh nodes heard in the last hour") if c else None
+
+
+def _mesh_now():
+    c = _mesh_counts()
+    if not c:
+        return None
+    hour, known, routers = c
+    return {"key": "mesh", "title": "Mesh", "summary": f"{hour} nodes this hour", "href": "/mesh/",
+            "rows": [("Nodes heard, last hour", str(hour), "/mesh/?hours=1"), ("Nodes known", str(known), "/mesh/"), ("Routers and repeaters", str(routers), "/mesh/?role=2")]}
 
 
 def _mesh_tiles():
@@ -333,9 +390,25 @@ def _ais_layers():
     return [{"key": "ais", "label": "River Traffic", "color": "#4fb3ff", "points": pts}] if pts else []
 
 
-def _ais_now():
-    from . import ais
+def _ais_counts():
+    """The service's counts, with the heard-lately and last-24-hours numbers kept to the state when the home page is limited to it."""
+    from . import arkansas, ais
+    from datetime import datetime, timezone
     c = ais.counts()
+    if arkansas.limited():
+        now = datetime.now(timezone.utc)
+        age = [(now - datetime.fromisoformat(v["last_seen"])).total_seconds() for v in _in_state(ais._cached_vessels())]
+        c = dict(c, now=sum(1 for a in age if a < ais.cfg_int("ais_underway_minutes") * 60), day=sum(1 for a in age if a < 86400))
+    return c
+
+
+def _ais_pill():
+    n = _ais_counts()["now"]
+    return _pill("ais", n, "vessel", "vessels", "/ais/map", "Vessels heard lately") if n else None
+
+
+def _ais_now():
+    c = _ais_counts()
     return {"key": "ais", "title": "River Traffic", "summary": f"{c['now']} vessel{'s' if c['now'] != 1 else ''} heard lately · {c['active']} receiver{'s' if c['active'] != 1 else ''} reporting", "href": "/ais/",
             "rows": [("Vessels heard lately", str(c["now"]), "/ais/map"), ("Heard in the last 24 hours", str(c["day"]), "/ais/"), ("Receivers reporting", f"{c['active']} of {c['stations']}", "/feed/ais")]}
 
@@ -370,9 +443,25 @@ def _rid_layers():
     return [{"key": "drones", "label": "Drones", "color": "#ffb454", "points": pts}] if pts else []
 
 
-def _rid_now():
-    from . import drones
+def _rid_counts():
+    """The service's counts, with the heard-lately and last-24-hours numbers kept to the state when the home page is limited to it."""
+    from . import arkansas, drones
+    from datetime import datetime, timezone
     c = drones.counts()
+    if arkansas.limited():
+        now = datetime.now(timezone.utc)
+        age = [(now - datetime.fromisoformat(v["last_seen"])).total_seconds() for v in _in_state(drones._cached_drones())]
+        c = dict(c, now=sum(1 for a in age if a < drones.cfg_int("rid_current_minutes") * 60), day=sum(1 for a in age if a < 86400))
+    return c
+
+
+def _rid_pill():
+    n = _rid_counts()["now"]
+    return _pill("drones", n, "drone", "drones", "/drones/map", "Drones heard lately") if n else None
+
+
+def _rid_now():
+    c = _rid_counts()
     return {"key": "drones", "title": "Drones", "summary": f"{c['now']} drone{'s' if c['now'] != 1 else ''} heard lately · {c['active']} receiver{'s' if c['active'] != 1 else ''} reporting", "href": "/drones/",
             "rows": [("Drones heard lately", str(c["now"]), "/drones/map"), ("Heard in the last 24 hours", str(c["day"]), "/drones/"), ("Receivers reporting", f"{c['active']} of {c['stations']}", "/feed/drones")]}
 
@@ -422,33 +511,33 @@ SERVICES = [
     {"key": "weather", "label": "Weather Stations", "enabled": _on("wx_enabled"), "permission": "manage_weather", "status_key": "weather",
      "about": ("/weather/", "Weather Stations", "members' own stations (Tempest, Ecowitt, Ambient, Davis, Home Assistant and more) with live conditions, charts and records, and a weather map."),
      "feed": ("Weather Stations", "/feed/weather"),
-     "home_layers": _wx_layers, "home_now": _wx_now, "admin_tiles": _wx_tiles, "admin_attention": _wx_attention},
+     "home_layers": _wx_layers, "home_pill": _wx_pill, "home_now": _wx_now, "admin_tiles": _wx_tiles, "admin_attention": _wx_attention},
     {"key": "sondes", "label": "Radiosondes", "enabled": _on("sonde_enabled"), "permission": "manage_sondes", "status_key": "sondes",
      "about": ("/sondes/", "Radiosondes and Balloons", "the National Weather Service balloons (and amateur balloons) over Arkansas and its neighbors, tracked live from launch to landing, with charts, launch sites and the stations that receive them."),
      "feed": ("Radiosondes", "/feed/sondes"),
-     "home_layers": _sonde_layers, "home_now": _sonde_now, "admin_tiles": _sonde_tiles, "admin_attention": _sonde_attention, "admin_data": _sonde_data},
+     "home_layers": _sonde_layers, "home_pill": _sonde_pill, "home_now": _sonde_now, "admin_tiles": _sonde_tiles, "admin_attention": _sonde_attention, "admin_data": _sonde_data},
     {"key": "repeaters", "label": "Repeaters", "enabled": _on("repeater_enabled"), "permission": "moderate_repeaters", "status_key": None,
      "about": ("/repeaters/", "Repeaters", "amateur radio repeaters, linked nodes and gateways in every mode (FM, DMR, D-STAR, Fusion, P25) from Hearham's open data and Arkansas hams, with a map, reports and sysop claims."),
      "home_layers": _rep_layers, "home_now": _rep_now, "admin_tiles": _rep_tiles, "admin_attention": _rep_attention, "admin_data": _rep_data},
     {"key": "mesh", "label": "Mesh Nodes", "enabled": _on("mesh_enabled"), "permission": "manage_map_data", "status_key": "mesh",
      "about": ("/mesh/", "Mesh Nodes", "Meshtastic nodes around Arkansas that publish themselves, on a list, a map and a page for each, with who hears whom."),
      "feed": ("Mesh Nodes", "/feed/mesh"),
-     "home_layers": _mesh_layers, "home_now": _mesh_now, "admin_tiles": _mesh_tiles, "admin_attention": _mesh_attention},
+     "home_layers": _mesh_layers, "home_pill": _mesh_pill, "home_now": _mesh_now, "admin_tiles": _mesh_tiles, "admin_attention": _mesh_attention},
     {"key": "acars", "label": "ACARS", "enabled": _on("acars_enabled"), "permission": "manage_feeders", "status_key": "acars",
      "about": ("/acars/", "ACARS", "the short text messages between airliners and the ground (ACARS, VDL Mode 2, HF datalink) that members' receivers hear, with the latest ones on an aircraft's card and a station page for each receiver."),
      "feed": ("ACARS", "/feed/acars"),
      "home_now": _acars_now, "admin_tiles": _acars_tiles, "admin_attention": _acars_attention},
     {"key": "aprs", "label": "APRS", "enabled": _on("aprs_enabled"), "permission": "manage_map_data", "status_key": "aprs",
      "about": ("/aprs/", "APRS", "the amateur radio packet network read around Arkansas: digipeaters and gateways, weather stations (many in the Citizen Weather Observer Program) and, optionally, moving stations, on a list, a map and station pages."),
-     "home_layers": _aprs_layers, "home_now": _aprs_now, "admin_tiles": _aprs_tiles, "admin_attention": _aprs_attention},
+     "home_layers": _aprs_layers, "home_pill": _aprs_pill, "home_now": _aprs_now, "admin_tiles": _aprs_tiles, "admin_attention": _aprs_attention},
     {"key": "ais", "label": "River Traffic", "enabled": _on("ais_enabled"), "permission": "manage_feeders", "status_key": "ais",
      "about": ("/ais/", "River Traffic", "the towboats, barges and boats on the Arkansas, White and Mississippi rivers and the lakes, heard by members' own AIS receivers, on a list, a map and a page for each vessel."),
      "feed": ("AIS", "/feed/ais"),
-     "home_layers": _ais_layers, "home_now": _ais_now, "admin_tiles": _ais_tiles, "admin_attention": _ais_attention, "admin_data": _ais_data},
+     "home_layers": _ais_layers, "home_pill": _ais_pill, "home_now": _ais_now, "admin_tiles": _ais_tiles, "admin_attention": _ais_attention, "admin_data": _ais_data},
     {"key": "drones", "label": "Drones", "enabled": _on("rid_enabled"), "permission": "manage_feeders", "status_key": "drones",
      "about": ("/drones/", "Drones", "the drones near members' receivers that broadcast Remote ID, on a list, a map and a page for each drone (the operator's own location is never shown unless an administrator turns that on)."),
      "feed": ("Drone Remote ID", "/feed/drones"),
-     "home_layers": _rid_layers, "home_now": _rid_now, "admin_tiles": _rid_tiles, "admin_attention": _rid_attention, "admin_data": _rid_data},
+     "home_layers": _rid_layers, "home_pill": _rid_pill, "home_now": _rid_now, "admin_tiles": _rid_tiles, "admin_attention": _rid_attention, "admin_data": _rid_data},
     {"key": "satellites", "label": "Satellites", "enabled": _on("satimg_enabled"), "permission": "manage_satimages", "status_key": "satellites",
      "about": ("/radio/satellite-images", "Satellites", "weather satellite pictures decoded by members' own receivers (Meteor-M, GOES), NOAA's newest GOES pictures, and when the space station and amateur radio satellites pass over, with their frequencies."),
      "feed": ("Satellite Receivers", "/feed/satellites"),

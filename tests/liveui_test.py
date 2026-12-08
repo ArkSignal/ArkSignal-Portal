@@ -72,7 +72,7 @@ try:
     key("u"); time.sleep(0.3)
     check("U switches Military only on", d.execute_script("return document.getElementById('f-mil').checked"))
     key("u")
-    d.execute_script("document.getElementById('q').focus()")
+    d.execute_script("document.getElementById('lv-searchbtn').click()"); time.sleep(0.5)
     key("u"); time.sleep(0.3)
     check("keys are ignored while typing in the search box", d.execute_script("return document.getElementById('f-mil').checked") is False)
     d.execute_script("document.activeElement.blur()")
@@ -149,7 +149,7 @@ try:
     check("the airline logo service returns a logo for a known airline", got == 200)
     check("and an empty 204 for an airline without one", code_of(B + "/api/airline-logo/QQQ.png") == 204)
     check("it refuses malformed codes", code_of(B + "/api/airline-logo/A1.png") == 404)
-    d.execute_script("document.querySelector('#lv-toolsbody details.fsec[data-k=display]').open=true")
+    d.execute_script("document.getElementById('lv-tab-map').click()"); time.sleep(0.5)   # the map settings are their own panel
     d.execute_script("var s=document.getElementById('l-labels');s.value='custom';s.dispatchEvent(new Event('change'))"); time.sleep(0.3)
     check("Choose what to show reveals the field list", d.find_element(By.ID, "l-fields").is_displayed())
     d.execute_script("['logo','callsign','alt','type'].forEach(function(f){var c=document.querySelector('#l-fields input[data-f='+f+']');if(!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}})"); time.sleep(3)

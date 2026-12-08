@@ -133,7 +133,7 @@ tk = csrf(me, f"/my/weather/{wid}")
 r = me.post(B + f"/my/weather/{wid}/save", data={"csrf_token": tk, "name": "Test Backyard", "hardware": "GW2000", "description": "A test", "public": "1", "lat": "34.7432", "lon": "-92.3198", "privacy": "general"}, headers={"X-Requested-With": "XMLHttpRequest"})
 check("the owner makes it public", r.json()["ok"] and psql(f"select public from wx_stations where id={wid}") == "t", r.text)
 t = anon.get(B + "/weather/TSTWX-1").text
-check("the public page shows current conditions, charts, summary, records and the station", all(x in t for x in ("Current Conditions", "Charts", "Daily Summary", "Records", "TSTWX-1", "wind", "Show on Weather Map")) and "approximate position" in t, t[:300])
+check("the public page shows current conditions, charts, summary, records and the station", all(x in t for x in ('id="sec-now"', "Charts", "Daily Summary", "Records", "TSTWX-1", "wind", "Show on Weather Map")) and "approximate position" in t, t[:300])
 check("it never shows the exact position (general privacy rounds to 0.1 degree)", "34.7432" not in t and "92.3198" not in t and "34.74" not in t)
 check("units can be switched to metric", "°C" in anon.get(B + "/weather/TSTWX-1", params={"units": "metric"}).text)
 api = anon.get(B + "/api/weather.json").json()

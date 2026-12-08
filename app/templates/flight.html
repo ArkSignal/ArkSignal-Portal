@@ -56,7 +56,7 @@
   <div class="panel"><div class="grp" style="margin-top:0">Ground Speed</div><svg class="fl-chart" id="ch-spd"></svg></div>
 </div>
 
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}">
 // the classic map's icon file (served by the hub through /api/markers.js) expects these globals; none are used for drawing here

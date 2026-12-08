@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Weather Statistics{% endblock %}
 {% block content %}
-<h1><span>Weather</span> Statistics</h1>
-<div class="sub">Every weather source in one place: the members' stations, the APRS weather stations and airport weather. Pick the sources, the counties, cities or ZIP codes, or particular stations, and the reading and period to chart. Readings are kept every few minutes; an airport APRS carries is counted once, as airport weather.</div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>Weather</span> Statistics</h1>
+<div class="sub">Every weather source in one place: the members' stations, the APRS weather stations and airport weather. Pick the sources, the counties, cities or ZIP codes, or particular stations, and the reading and period to chart. Readings are kept every few minutes; an airport APRS carries is counted once, as airport weather.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/weather/">Weather</a> <a class="btn neutral" href="/weather/map">Weather Map</a> </div></div>
 {% if not enabled %}<div class="panel" style="border-color:var(--acc2)"><b>Statistics are not being kept.</b> An administrator switches them on under Settings &gt; Weather Stations.</div>{% endif %}
 <div class="panel wsx">
   <div class="wsx-filters">
@@ -21,11 +23,15 @@
       <div class="help dim" style="font-size:.78rem">Nothing added means every station of the sources chosen. Counties, cities and ZIP codes are taken from where each station is; type two letters of a station to pick one.</div></div>
   </div>
 </div>
-<div class="tiles" style="margin-top:14px"><div class="panel tile"><div class="tv" id="ws-sel">-</div><div class="tl">Stations selected</div></div><div class="panel tile"><div class="tv" id="ws-lat">-</div><div class="tl" id="ws-latl">Latest average</div></div>
-  <div class="panel tile"><div class="tv" id="ws-lo">-</div><div class="tl">Lowest in the period</div></div><div class="panel tile"><div class="tv" id="ws-hi">-</div><div class="tl">Highest in the period</div></div></div>
+<div class="panel strip" style="margin:12px 0 0">
+  <div><div class="tl">Selected</div><div class="tv" id="ws-sel">-</div><div class="tl">stations</div></div>
+  <div><div class="tl">Latest</div><div class="tv" id="ws-lat">-</div><div class="tl" id="ws-latl">Latest average</div></div>
+  <div><div class="tl">Lowest</div><div class="tv" id="ws-lo">-</div><div class="tl">in the period</div></div>
+  <div><div class="tl">Highest</div><div class="tv" id="ws-hi">-</div><div class="tl">in the period</div></div>
+</div>
 <div class="panel" style="margin-top:14px"><div id="ws-charts" class="wxcharts"></div><div class="dim" style="font-size:.78rem;margin-top:6px">Move the pointer over a chart to read it. For each time: the highest, the average and the lowest of the chosen stations.</div><div class="dim" style="font-size:.78rem" id="ws-note"></div></div>
-<div class="panel" style="margin-top:14px;overflow-x:auto"><div class="tfilterbar"><input type="search" class="tfilter" data-table="#ws-tbl" placeholder="Search the stations listed" aria-label="Search the stations listed"><span class="dim tcount"></span></div>
-  <table class="sortable" id="ws-tbl"><thead><tr><th data-sort="text">Station</th><th data-sort="text">Source</th><th data-sort="text">City</th><th data-sort="text">County</th><th data-sort="num">Latest</th><th data-sort="num">Lowest</th><th data-sort="num">Average</th><th data-sort="num">Highest</th><th data-sort="num">Readings</th></tr></thead><tbody></tbody></table></div>
+<div class="panel tpanel" style="margin-top:14px"><div class="tfilterbar"><input type="search" class="tfilter" data-table="#ws-tbl" placeholder="Search the stations listed" aria-label="Search the stations listed"><span class="dim tcount"></span></div>
+  <div class="tbox tall"><table class="sortable" id="ws-tbl"><thead><tr><th data-sort="text">Station</th><th data-sort="text">Source</th><th data-sort="text">City</th><th data-sort="text">County</th><th data-sort="num">Latest</th><th data-sort="num">Lowest</th><th data-sort="num">Average</th><th data-sort="num">Highest</th><th data-sort="num">Readings</th></tr></thead><tbody></tbody></table></div></div>
 <p class="dim" style="font-size:.8rem">{% if cover.readings %}{{ '{:,}'.format(cover.readings) }} readings from {{ cover.stations }} stations are kept.{% else %}No readings are kept yet; they start arriving a few minutes after the statistics are switched on.{% endif %} Airport weather: Aviation Weather Center; APRS: the APRS-IS network. See also the <a href="/weather/map">Weather Map</a>.</p>
 <style>
 .wsx-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}

@@ -736,6 +736,12 @@ MIGRATIONS = [
     "CREATE INDEX IF NOT EXISTS wx_stations_owner ON wx_stations (owner_id)",
     "CREATE TABLE IF NOT EXISTS wx_readings (station_pk BIGINT NOT NULL REFERENCES wx_stations(id) ON DELETE CASCADE, ts TIMESTAMPTZ NOT NULL, temp_f REAL, dew_f REAL, hum REAL, press_in REAL, "
     "wind_mph REAL, gust_mph REAL, wind_dir REAL, rain_rate_in REAL, rain_day_in REAL, solar REAL, uv REAL, lightning_n REAL, lightning_mi REAL, PRIMARY KEY (station_pk, ts))",
+    # My Weather: the places a member saved, and the one they looked at last (private to them)
+    "CREATE TABLE IF NOT EXISTS wx_places (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, label TEXT NOT NULL, lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, "
+    "created TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (user_id, lat, lon))",
+    "ALTER TABLE wx_places ADD COLUMN IF NOT EXISTS pos INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE wx_places ADD COLUMN IF NOT EXISTS opens BOOLEAN NOT NULL DEFAULT FALSE",
+    "CREATE TABLE IF NOT EXISTS wx_last_place (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, label TEXT NOT NULL, lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, updated TIMESTAMPTZ NOT NULL DEFAULT now())",
     "CREATE TABLE IF NOT EXISTS wx_push (station_pk BIGINT PRIMARY KEY REFERENCES wx_stations(id) ON DELETE CASCADE, enabled BOOLEAN NOT NULL DEFAULT FALSE, mode TEXT NOT NULL DEFAULT 'cwop', callsign TEXT NOT NULL DEFAULT '', "
     "passcode_sealed TEXT NOT NULL DEFAULT '', position TEXT NOT NULL DEFAULT 'public', last_push TIMESTAMPTZ, last_reading TIMESTAMPTZ, last_ok BOOLEAN NOT NULL DEFAULT FALSE, last_result TEXT NOT NULL DEFAULT '', "
     "fail_count INTEGER NOT NULL DEFAULT 0, sent BIGINT NOT NULL DEFAULT 0)",
@@ -777,6 +783,7 @@ MIGRATIONS = [
     "CREATE TABLE IF NOT EXISTS sonde_recoveries (serial TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL, recovered BOOLEAN NOT NULL DEFAULT FALSE, planned BOOLEAN NOT NULL DEFAULT FALSE, recovered_by TEXT NOT NULL DEFAULT '', "
     "description TEXT NOT NULL DEFAULT '', lat DOUBLE PRECISION, lon DOUBLE PRECISION, alt DOUBLE PRECISION, software TEXT NOT NULL DEFAULT '', PRIMARY KEY (serial, ts))",
     "ALTER TABLE sondes ADD COLUMN IF NOT EXISTS state TEXT",
+    "ALTER TABLE sondes ADD COLUMN IF NOT EXISTS end_state TEXT",   # the state it came down in (or is over now), so a balloon from next door that lands here is listed
     "ALTER TABLE sondes ADD COLUMN IF NOT EXISTS pred_path TEXT",
     "UPDATE sondes SET site_id = '', site_name = '', agency = '' WHERE kind = 'amateur' AND (site_id <> '' OR site_name <> '' OR agency <> '')",   # an amateur balloon that began near a weather-service site was wrongly given the site and NWS
     "ALTER TABLE sondes ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''",   # 'archive' = loaded from SondeHub's archive, never thinned   # the whole predicted path as JSON [[time, lat, lon, alt], ...]
@@ -885,6 +892,26 @@ def init_db():
         if d.execute("DELETE FROM settings WHERE key='airport_countries' AND value='US' RETURNING key").fetchone():
             d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.worldwide', 'airport_countries', 'US -> default (every country)')")
         d.execute("INSERT INTO settings (key, value) VALUES ('airports_world_done', '1')")
+    # Amateur satellites added to the built-in list in 2026-12, once: a list an administrator saved gets them too (any of them can then be taken out again).
+    if not d.execute("SELECT 1 FROM settings WHERE key='satpass_added_2612'").fetchone():
+        row = d.execute("SELECT value FROM settings WHERE key='satpass_tracked'").fetchone()
+        if row and row["value"].strip():
+            have = {x.strip() for x in row["value"].split(",")}
+            add = [n for n in "101101,101102,101098,68446,43678,67291,100470,69912,69920,69935,60237,67683,66778,68796,62394,62391,57172,57189".split(",") if n not in have]
+            if add:
+                d.execute("UPDATE settings SET value=%s WHERE key='satpass_tracked'", (row["value"].rstrip(", ") + "," + ",".join(add),))
+                d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.satellites', 'satpass_tracked', %s)", ("added " + ",".join(add),))
+        d.execute("INSERT INTO settings (key, value) VALUES ('satpass_added_2612', '1')")
+    # Satellite Passes opens on 12 hours, once: the old built-in value (48), if it was saved, moves to the new default.
+    if not d.execute("SELECT 1 FROM settings WHERE key='satpass_hours_12'").fetchone():
+        if d.execute("DELETE FROM settings WHERE key='satpass_hours' AND value='48' RETURNING key").fetchone():
+            d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.satellites', 'satpass_hours', '48 -> default (12)')")
+        d.execute("INSERT INTO settings (key, value) VALUES ('satpass_hours_12', '1')")
+    # The satellite maps draw a whole orbit ahead, once: the old built-in length (45 minutes), if it was saved, moves to the new default.
+    if not d.execute("SELECT 1 FROM settings WHERE key='satmap_orbit_done'").fetchone():
+        if d.execute("DELETE FROM settings WHERE key='satmap_track_minutes' AND value='45' RETURNING key").fetchone():
+            d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.satellites', 'satmap_track_minutes', '45 -> default (95)')")
+        d.execute("INSERT INTO settings (key, value) VALUES ('satmap_orbit_done', '1')")
     # Built-in roles: User (auto-assigned at registration, no permissions) and
     # Admin (Super Admin). Neither can be deleted.
     d.execute("INSERT INTO roles (name, description, is_builtin) "

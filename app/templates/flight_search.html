@@ -3,23 +3,69 @@
 {% block content %}
 {% include "partials/_airline_mark.html" %}
 <script nonce="{{ csp_nonce() }}" src="/static/flightextra.js?v={{ app_version }}"></script>
-<h1>Flight <span>Search</span></h1>
-<div class="sub">Find a flight that is in the air now and open its progress page: route, distance flown and to go, track and charts. Looking for a flight from earlier? Use <a href="/history/">Flight History</a>.</div>
-<form class="panel" id="fs-form" data-no-submit>
-  <label for="fs-q">Callsign, flight number, registration, aircraft type or hex code</label>
-  <input type="text" id="fs-q" autocomplete="off" autofocus placeholder="for example AAL2242, N525US, B738 or A2E57E" maxlength="20" value="{{ q }}">
-  <div class="help">Airline callsigns use the airline's three letters (American is AAL, Delta is DAL, Southwest is SWA). Only aircraft the network is hearing right now are listed. If you know an aircraft's six-character hex code you can open its last known track even when it is not in the air.</div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1>Flight <span>Search</span></h1>
+<div class="sub">Find a flight that is in the air now and open its progress page: route, distance flown and to go, track and charts. Looking for a flight from earlier? Use <a href="/history/">Flight History</a>.</div></div>
+<div class="ph-actions"><a class="btn" href="/live">Live Map</a> <a class="btn neutral" href="/history/">Flight History</a> <a class="btn neutral" href="/aircraft">Overview</a></div></div>
+<form class="panel fbar" id="fs-form" data-no-submit>
+  <div class="wide" style="flex:1 1 320px"><label for="fs-q">Callsign, flight number, registration, aircraft type or hex code</label>
+  <input type="text" style="width:100%;box-sizing:border-box" id="fs-q" autocomplete="off" autofocus placeholder="for example AAL2242, N525US, B738 or A2E57E" maxlength="20" value="{{ q }}"></div>
+  {% if places %}<div id="fs-place" class="wide" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <div><label for="pf-country">Country</label><select id="pf-country"></select></div>
+    <div id="pf-region-box" hidden><label for="pf-region">State or Province</label><select id="pf-region"></select></div>
+    <div class="dim" id="fs-count" style="align-self:flex-end;padding-bottom:6px"></div>
+  </div>{% endif %}
+  <div class="help" style="flex-basis:100%">Airline callsigns use the airline's three letters (American is AAL, Delta is DAL, Southwest is SWA). Only aircraft the network is hearing right now are listed. If you know an aircraft's six-character hex code you can open its last known track even when it is not in the air.</div>
 </form>
-<div class="panel" id="fs-results" style="margin-top:14px;overflow-x:auto"><p class="dim" style="margin:0">Loading aircraft...</p></div>
+<div class="panel tpanel tbox tall" id="fs-results"><p class="dim" style="margin:0">Loading aircraft...</p></div>
 <p class="dim" style="font-size:.8rem;margin:6px 4px 0">Airline, aircraft and route details come from <a href="https://www.adsbdb.com/" rel="noopener nofollow" target="_blank">adsbdb</a> and <a href="https://adsb.im/" rel="noopener nofollow" target="_blank">adsb.im</a>; a route is the one the flight number usually flies.</p>
 
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var sk = "flight", sd = 1, all = [], box = document.getElementById("fs-results"), q = document.getElementById("fs-q");
   var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+  var where = null, country = {{ country | tojson }}, region = {{ region | tojson }}, sc = document.getElementById("pf-country"), sr = document.getElementById("pf-region");
+  // the same choices as every other list: home first, how many are over each, and "At Sea or Location Not Given"
+  function fill(sel, first, counts, names, home, picked) {
+    if (document.activeElement === sel && sel.options.length) return;     // not while someone is choosing
+    var codes = Object.keys(counts); if (picked && picked !== "none" && codes.indexOf(picked) < 0) codes.push(picked);
+    codes.sort(function (a, b) { var x = home.indexOf(a) < 0, y = home.indexOf(b) < 0; return x - y || String(names[a] || a).localeCompare(String(names[b] || b)); });
+    var html = first[0] + codes.map(function (c) { return "<option value=\"" + esc(c) + "\">" + esc(names[c] || c) + " (" + (counts[c] || 0) + ")</option>"; }).join("") + first[1];
+    if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+    sel.value = picked;
+  }
+  function choices() {
+    if (!sc || !where) return;
+    var countries = {}, regions = {}, nowhere = 0;
+    all.forEach(function (a) {
+      var w = where.at[a.hex]; if (!w) { nowhere++; return; }
+      countries[w[0]] = (countries[w[0]] || 0) + 1;
+      if (w[0] === country && w[1]) regions[w[1]] = (regions[w[1]] || 0) + 1;
+    });
+    fill(sc, ["<option value=\"\">All Countries</option>", "<option value=\"none\">At Sea or Location Not Given (" + nowhere + ")</option>"], countries, where.countries, [where.home], country);
+    var many = country && country !== "none" && (region || Object.keys(regions).length > 0);
+    document.getElementById("pf-region-box").hidden = !many;
+    if (many) fill(sr, ["<option value=\"\">All</option>", ""], regions, where.regions, where.home_regions, region);
+  }
+  function inPlace(a) {
+    if (!where || !country) return true;
+    var w = where.at[a.hex];
+    return country === "none" ? !w : !!w && w[0] === country && (!region || w[1] === region);
+  }
+  function remember() {
+    var u = new URL(location.href);
+    u.searchParams.set("country", country || "all"); if (region) u.searchParams.set("region", region); else u.searchParams.delete("region");
+    history.replaceState(null, "", u);
+  }
+  if (sc) {
+    sc.addEventListener("change", function () { country = sc.value; region = ""; sc.blur(); remember(); choices(); render(); });
+    sr.addEventListener("change", function () { region = sr.value; sr.blur(); remember(); render(); });
+  }
   function render() {
-    var t = q.value.trim().toLowerCase().replace(/[^a-z0-9]/g, ""), rows = all;
-    if (t) rows = all.filter(function (a) { return [a.flight, a.r, a.t, a.hex, a.desc, a.tl].some(function (v) { return v && String(v).toLowerCase().replace(/[^a-z0-9]/g, "").indexOf(t) >= 0; }); });
+    var t = q.value.trim().toLowerCase().replace(/[^a-z0-9]/g, ""), here = all.filter(inPlace), rows = here;
+    var count = document.getElementById("fs-count");
+    if (count) count.textContent = here.length === all.length ? "" : "Showing " + here.length + " of " + all.length + ".";
+    if (t) rows = here.filter(function (a) { return [a.flight, a.r, a.t, a.hex, a.desc, a.tl].some(function (v) { return v && String(v).toLowerCase().replace(/[^a-z0-9]/g, "").indexOf(t) >= 0; }); });
     var key = function (a) { return sk === "flight" ? (a.flight || a.r || a.hex || "") : sk === "reg" ? (a.r || "") : sk === "type" ? (a.t || "") : sk === "alt" ? (a.gnd ? 0 : a.alt != null ? a.alt : -1e9) : (a.gs != null ? a.gs : -1e9); };
     rows = rows.slice().sort(function (a, b) { var x = key(a), y = key(b), c = x < y ? -1 : x > y ? 1 : 0; return sd * c || ((a.flight || a.hex) < (b.flight || b.hex) ? -1 : 1); }).slice(0, 100);
     var html = "";
@@ -32,14 +78,21 @@
           "</td><td><a class=\"btn small\" style=\"margin:0\" href=\"/flight/" + esc(a.hex) + "\">Flight Progress</a></td></tr>";
       }).join("") + "</table>";
     } else if (t) html = "<p class=\"dim\" style=\"margin:0\">Nothing in the air matches that right now.</p>";
-    else html = "<p class=\"dim\" style=\"margin:0\">No aircraft are being heard right now.</p>";
+    else html = "<p class=\"dim\" style=\"margin:0\">" + (all.length ? "No aircraft are over the chosen place right now." : "No aircraft are being heard right now.") + "</p>";
     var hex = q.value.trim().toLowerCase();
     if (/^[0-9a-f]{6}$/.test(hex) && !all.some(function (a) { return a.hex === hex; }))
       html += "<p style=\"margin:12px 0 0\">Not in the air now, but you can <a href=\"/flight/" + hex + "\">open the last known track for " + hex.toUpperCase() + "</a>.</p>";
     box.innerHTML = html;
     if (window.ArkFlightExtra) ArkFlightExtra.fill(box);
   }
-  async function load() { try { all = (await (await fetch("/api/aircraft.json", {cache: "no-store"})).json()).aircraft || []; } catch (e) { all = []; } render(); }
+  async function load() {
+    var get = function (u) { return fetch(u, {cache: "no-store"}).then(function (r) { return r.json(); }); };
+    try {
+      var got = await Promise.all([get("/api/aircraft.json"), sc ? get("/api/aircraft-places.json").catch(function () { return null; }) : null]);
+      all = got[0].aircraft || []; where = got[1] && got[1].at ? got[1] : where;
+    } catch (e) { all = []; }
+    choices(); render();
+  }
   ADSB_MARK.onchange = render;
   q.addEventListener("input", render);
   box.addEventListener("click", function (e) { var h = e.target.closest("th[data-k]"); if (!h) return; if (sk === h.dataset.k) sd = -sd; else { sk = h.dataset.k; sd = (sk === "alt" || sk === "speed") ? -1 : 1; } render(); });

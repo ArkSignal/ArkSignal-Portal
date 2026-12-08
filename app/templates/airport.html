@@ -1,37 +1,62 @@
 {% extends "base.html" %}
 {% block title %}{{ a.ident }} {{ a.name }}{% endblock %}
 {% block content %}
-<h1><span class="mono">{{ a.ident }}</span> {{ a.name }}</h1>
-<div class="sub">{{ kinds.get(a.type, a.type) }} &middot; {{ a.municipality or '' }}{{ ', ' if a.municipality }}{{ a.region }}</div>
-<p><a href="/airports/">&larr; All Airports</a> &nbsp; {% with sm_lat=a.lat, sm_lon=a.lon, sm_layer="airports", sm_zoom=12, sm_id=a.ident %}{% include "partials/_showmap.html" %}{% endwith %}</p>
-<div class="panel">
-  <table>
-    <tr><th style="width:200px">Identifier</th><td class="mono">{{ a.ident }}{% if a.icao_code and a.icao_code != a.ident %} (ICAO {{ a.icao_code }}){% endif %}</td></tr>
-    {% if a.iata_code %}<tr><th>IATA Code</th><td class="mono">{{ a.iata_code }}</td></tr>{% endif %}
-    {% if a.local_code %}<tr><th>Local Code</th><td class="mono">{{ a.local_code }}</td></tr>{% endif %}
-    <tr><th>Location</th><td class="mono">{{ '%.5f' % a.lat }}, {{ '%.5f' % a.lon }}</td></tr>
-    <tr><th>Elevation</th><td>{{ (a.elevation_ft | u_ft) if a.elevation_ft is not none else 'Unknown' }}</td></tr>
-    <tr><th>Scheduled Service</th><td>{{ 'Yes' if a.scheduled_service else 'No' }}</td></tr>
-    {% if a.home_link %}<tr><th>Website</th><td><a href="{{ a.home_link }}" rel="noopener nofollow" target="_blank">{{ a.home_link }}</a></td></tr>{% endif %}
-    {% if a.wikipedia_link %}<tr><th>Wikipedia</th><td><a href="{{ a.wikipedia_link }}" rel="noopener nofollow" target="_blank">{{ a.wikipedia_link }}</a></td></tr>{% endif %}
-  </table>
+<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span class="mono">{{ a.ident }}</span> {{ a.name }}</h1>
+<div class="sub">{{ kinds.get(a.type, a.type) }} &middot; {{ a.municipality or '' }}{{ ', ' if a.municipality }}{{ a.region }}</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/airports/">All Airports</a> {% with sm_lat=a.lat, sm_lon=a.lon, sm_layer="airports", sm_zoom=12, sm_id=a.ident %}{% include "partials/_showmap.html" %}{% endwith %}</div></div>
+<div class="panel strip">
+  <div><div class="tv">{{ (a.elevation_ft | u_ft) if a.elevation_ft is not none else '-' }}</div><div class="tl">Elevation</div></div>
+  <div><div class="tv">{{ (longest | u_ft) if longest else '-' }}</div><div class="tl">Longest Runway</div></div>
+  <div><div class="tv">{{ open_count }}</div><div class="tl">Open Runways</div></div>
+  <div><div class="tv">{{ freqs | length }}</div><div class="tl">Radio Frequencies</div></div>
+  <div><div class="tv">{{ 'Yes' if a.scheduled_service else 'No' }}</div><div class="tl">Scheduled Service</div></div>
 </div>
-<div class="panel" style="margin-top:14px;overflow-x:auto">
-  <div class="grp" style="margin-top:0">Radio Frequencies</div>
-  {% if freqs %}
-  <table><tr><th>Type</th><th>Description</th><th>Frequency (MHz)</th></tr>
-    {% for f in freqs %}<tr><td><span class="tag">{{ f.type }}</span></td><td>{{ f.description }}</td><td class="mono">{{ '%.3f' % f.mhz }}</td></tr>{% endfor %}
-  </table>
-  {% else %}<p class="dim" style="margin:0">No frequencies are listed for this airport.</p>{% endif %}
+<div class="dash">
+<div class="panel mapcard bigmap c8"><div id="amap" class="fill" style="min-height:420px"></div></div>
+<div class="colstack c4">
+  <div class="panel">
+    <table class="facts">
+      <tr><th>Identifier</th><td class="mono">{{ a.ident }}{% if a.icao_code and a.icao_code != a.ident %} (ICAO {{ a.icao_code }}){% endif %}</td></tr>
+      {% if a.iata_code %}<tr><th>IATA Code</th><td class="mono">{{ a.iata_code }}</td></tr>{% endif %}
+      {% if a.local_code %}<tr><th>Local Code</th><td class="mono">{{ a.local_code }}</td></tr>{% endif %}
+      <tr><th>Location</th><td class="mono">{{ '%.5f' % a.lat }}, {{ '%.5f' % a.lon }}</td></tr>
+      {% if a.home_link %}<tr><th>Website</th><td><a href="{{ a.home_link }}" rel="noopener nofollow" target="_blank">{{ a.home_link | replace('https://', '') | replace('http://', '') | trim('/') }}</a></td></tr>{% endif %}
+      {% if a.wikipedia_link %}<tr><th>Wikipedia</th><td><a href="{{ a.wikipedia_link }}" rel="noopener nofollow" target="_blank">Read the article</a></td></tr>{% endif %}
+    </table>
+  </div>
+  {% if near %}<div class="panel"><div class="grp" style="margin-top:0">Nearby Airports</div>
+    {% for x in near %}<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><div class="t"><a href="/airports/{{ x.ident }}">{{ x.ident }}</a></div><div class="s wrap">{{ x.name }}</div></div><div class="n"><b>{{ '%.0f' % x.mi }}</b><span class="s">miles</span></div></div>{% endfor %}
+  </div>{% endif %}
 </div>
-<div class="panel" style="margin-top:14px;overflow-x:auto">
+<div class="panel c7">
   <div class="grp" style="margin-top:0">Runways</div>
   {% if runs %}
-  <table><tr><th>Runway</th><th>Length</th><th>Width</th><th>Surface</th><th>Lighted</th><th>Status</th></tr>
+  <div class="tbox"><table><tr><th>Runway</th><th>Length</th><th>Width</th><th>Surface</th><th>Lighted</th><th>Status</th></tr>
     {% for r in runs %}<tr><td class="mono">{{ r.le_ident or '' }}{{ '/' if r.le_ident and r.he_ident }}{{ r.he_ident or '' }}</td>
       <td class="mono">{{ (r.length_ft | u_ft) if r.length_ft else '' }}</td><td class="mono">{{ r.width_ft or '' }}{{ ' ft' if r.width_ft }}</td>
       <td class="dim">{{ r.surface or '' }}</td><td class="dim">{{ 'Yes' if r.lighted else 'No' }}</td><td class="dim">{{ 'Closed' if r.closed else 'Open' }}</td></tr>{% endfor %}
-  </table>
+  </table></div>
   {% else %}<p class="dim" style="margin:0">No runways are listed for this airport.</p>{% endif %}
 </div>
+<div class="panel c5">
+  <div class="grp" style="margin-top:0">Radio Frequencies</div>
+  {% if freqs %}
+  <div class="tbox"><table><tr><th>Type</th><th>Description</th><th>Frequency (MHz)</th></tr>
+    {% for f in freqs %}<tr><td><span class="tag">{{ f.type }}</span></td><td>{{ f.description }}</td><td class="mono">{{ '%.3f' % f.mhz }}</td></tr>{% endfor %}
+  </table></div>
+  {% else %}<p class="dim" style="margin:0">No frequencies are listed for this airport.</p>{% endif %}
+</div>
+</div>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var at = [{{ a.lat }}, {{ a.lon }}], map = L.map("amap", {scrollWheelZoom: false}).setView(at, {{ 13 if a.type in ('large_airport', 'medium_airport') else 14 }});
+  var street = L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
+  var aerial = L.tileLayer({{ imagery | tojson }}, {maxZoom: 19, maxNativeZoom: 16, attribution: "Imagery as credited by the provider"});
+  L.control.layers({"Street": street, "Aerial": aerial}, null, {collapsed: false}).addTo(map);
+  L.circleMarker(at, {radius: 10, color: "#4fb3ff", weight: 3, fillOpacity: .15}).addTo(map).bindTooltip({{ (a.ident ~ ' ' ~ a.name) | tojson }});
+})();
+</script>
 {% endblock %}

@@ -46,11 +46,16 @@ for s in reg:
         check(f"{k}: the admin Overview lists the data {d[0]}", d[0] in overview, d[0])
     for a in (s["admin_attention"] or []):
         check(f"{k}: the admin Overview flags: {a[1][:40]}", a[1][:30] in overview, a[1])
+# the strip above the home map counts what the services hear, not feeders and MLAT
+pills = requests.get(B + "/home/pills").text
+check("the strip above the home map has weather stations and radiosondes, and they refresh from /home/pills", all(f'data-k="{k}"' in home and f'data-k="{k}"' in pills for k in ("weather", "sondes")), pills)
+check("the strip no longer counts feeder stations or MLAT", "working on MLAT" not in home and 'id="ov-st"' not in home)
 # the main menu has a group for every service that has pages of its own
 check("the main menu has Weather and Radiosondes groups when those services are on", ">Weather</a>" in menu and ">Radiosondes</a>" in menu)
 # a service that is switched off leaves every shared page
 setting("sonde_enabled", "0"); time.sleep(6)
 home2 = requests.get(B + "/").text
+check("with radiosondes off, its count leaves the strip", 'data-k="sondes"' not in requests.get(B + "/home/pills").text)
 check("with radiosondes off, the home map, the card and the Feed menu no longer show them", "Radiosondes Right Now" not in requests.get(B + "/home/now").text and "Sonde Receiving Stations" not in home2 and 'href="/feed/sondes"' not in requests.get(B + "/feed/").text)
 setting("sonde_enabled", "1")
 print("ALL PASS" if ok_all else "SOME FAILED")

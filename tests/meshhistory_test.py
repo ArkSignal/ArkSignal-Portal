@@ -112,16 +112,27 @@ check("a node with no sensors is not on the Weather Map", not any(x["id"] == "!%
 check("the mesh source is not in the default members list, and a view that does not hold the node leaves it out", not any(x["id"] == "!" + slug for x in anon.get(B + "/api/weather.json").json()["stations"]) and not any(x["id"] == "!" + slug for x in anon.get(B + "/api/weather.json?sources=mesh&bbox=30,-100,31,-99").json()["stations"]))
 check("the Weather Map has the Mesh Nodes switch", 'data-src="mesh"' in anon.get(B + "/weather/map").text)
 
+# where a node has been: kept when it moves, drawn for signed-in members only
+mpsql(f"UPDATE node_positions SET ts = ts - interval '10 minutes' WHERE node_id={N}")
+send(envelope(N, 3, sfx(1, int(34.82 * 1e7)) + sfx(2, int(-92.32 * 1e7)) + vi(3, 100) + vi(23, 16)))
+tr = requests.get(P + f"/nodes/!{slug}/track?hours=24", timeout=10).json().get("track", [])
+check("a node that moves has its track kept, oldest first", len(tr) == 2 and tr[0][0] < tr[1][0] and abs(tr[1][1] - 34.82) < 0.01, tr)
+member = sess("marty", PW)
+mp = member.get(B + f"/mesh/{slug}?track=24").text
+check("a signed-in member chooses how far back and gets the track on the map", 'href="?track=168"' in mp and "points kept in this time" in mp and "34.82" in mp)
+vp = anon.get(B + f"/mesh/{slug}?track=24").text
+check("a visitor is asked to sign in and is sent no track", "to see where it has been" in vp and "var track = [];" in vp)
 send(envelope(M, 3, sfx(1, int(34.9 * 1e7)) + sfx(2, int(-92.4 * 1e7)) + vi(3, 100) + vi(23, 16), gateway="!" + slug))
 check("Heard By names the gateway with its friendly name, linked to its page", re.search(rf'<a href="/mesh/{slug}"[^>]*>Hist Test Node</a>', anon.get(B + "/mesh/%08x" % M).text) is not None)
 # a node taken down is not charted or listed
 adm = sess("marty", PW)
 act(adm, "/admin/mesh/hide", "/admin/mesh", node="!" + slug, reason="history test")
 check("a node taken down is not named in Heard By", "Hist Test Node" not in anon.get(B + "/mesh/%08x" % M).text)
+check("a hidden node's track is gone", requests.get(P + f"/nodes/!{slug}/track", timeout=10).status_code == 404 and mpsql(f"SELECT COUNT(*) FROM node_positions WHERE node_id={N}") == "0")
 check("a hidden node has no history and is not on Mesh Weather", requests.get(P + f"/nodes/!{slug}/history", timeout=10).status_code == 404 and "Hist Test Node" not in anon.get(B + "/mesh/weather").text and anon.get(B + f"/api/mesh/{slug}/history.json").status_code == 404)
 check("a hidden node is not on the Weather Map either", not any(x["id"] == "!" + slug for x in anon.get(B + "/api/weather.json?sources=mesh&bbox=33,-94,37,-90").json()["stations"]))   # a view with an area is read afresh; the whole-map list is kept for 30 seconds
 act(adm, "/admin/mesh/unhide", "/admin/mesh", node="!" + slug)
 st = adm.get(B + "/admin/settings/mesh").text
-check("the retention choices are settings", "Keep Node Readings For" in st and "Keep One Reading per Node Every" in st)
+check("the retention choices are settings", "Keep Node Readings and Tracks For" in st and "Keep One Reading per Node Every" in st)
 mpsql(f"DELETE FROM node_history WHERE node_id IN ({N}, {M})")
 print("ALL PASS" if ok_all else "SOME FAILED")

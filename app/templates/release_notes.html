@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Release Notes{% endblock %}
 {% block content %}
-<h1>Release <span>Notes</span></h1>
-<div class="sub">What was added, improved, fixed and secured, and when. Newest first.{% if running and running != 'unreleased' %} This site is running <b>{{ running }}</b>.{% endif %}</div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1>Release <span>Notes</span></h1>
+<div class="sub">What was added, improved, fixed and secured, and when. Newest first.{% if running and running != 'unreleased' %} This site is running <b>{{ running }}</b>.{% endif %}</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/roadmap">Roadmap</a> <a class="btn neutral" href="/about">About</a> </div></div>
 
+<style>.rn{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:start}.rn-list{position:sticky;top:76px;max-height:70vh;overflow:auto;margin:0;padding:8px}.rn-list a{display:block;padding:5px 10px;border-radius:9px;text-decoration:none;color:var(--dim);font:600 .82rem 'JetBrains Mono',monospace}.rn-list a:hover{background:rgba(127,150,180,.14);color:var(--text)}.rn>div>details.setsec:first-child{margin-top:0!important}@media(max-width:760px){.rn{grid-template-columns:minmax(0,1fr)}.rn-list{display:none}}</style>
+<div class="rn"><div class="panel rn-list" role="navigation" aria-label="Versions">{% for e in entries %}<a href="#v{{ e.version }}">{{ 'Coming Next' if e.version == 'next' else e.version }}</a>{% endfor %}</div>
+<div>
 {% for e in entries %}
 <details class="panel setsec" id="v{{ e.version }}" {{ 'open' if loop.index <= 3 or e.running }} style="margin-top:14px{{ ';border-style:dashed' if e.version == 'next' }}"><summary>
   <span class="role-name">{% if e.version == 'next' %}Coming Next{% else %}{{ e.version }}{% endif %}</span>
@@ -17,6 +22,8 @@
   {% endfor %}
 </div></details>
 {% endfor %}
+</div></div>
+<script nonce="{{ csp_nonce() }}">document.querySelector(".rn-list").addEventListener("click", function (e) { var a = e.target.closest("a"); if (a) { var d = document.getElementById(a.getAttribute("href").slice(1)); if (d) d.open = true; } });</script>
 <p class="dim" style="margin-top:14px;font-size:.82rem">{% if meta.source == 'github' %}Live from the project repository, fetched {{ fetched | localtime }}, so the Coming Next section changes as work is finished.{% else %}Showing the list built into this release{% if meta.error %} (the live copy could not be reached: {{ meta.error }}){% endif %}.{% endif %}</p>
 <p class="dim" style="margin-top:14px;font-size:.84rem">Versions 1.0.15 and 1.0.17 were built but not published; their changes are included in 1.0.16 and 1.0.18. The first release, 1.0.0, was the work of the first day.</p>
 {% endblock %}

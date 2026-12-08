@@ -343,7 +343,7 @@ def overview():
     hrs = int(hours) if hours.isdigit() and 1 <= int(hours) <= 720 else cfg_int("ais_list_hours")
     rows, place = geo.apply(vessels(hrs, q, cat if cat in CATEGORIES else ""), lambda r: (r.get("lat"), r.get("lon")))
     c = counts()
-    return render_template("ais.html", place=place, rows=rows[:500], total=len(rows), c=c, q=q, cat=cat, hours=hrs, cats=CATEGORIES, by_cat=_icount(vessels(hrs)), credit=CREDIT, underway=cfg_int("ais_underway_minutes"))
+    return render_template("ais.html", map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), place=place, rows=rows[:500], total=len(rows), c=c, q=q, cat=cat, hours=hrs, cats=CATEGORIES, by_cat=_icount(vessels(hrs)), credit=CREDIT, underway=cfg_int("ais_underway_minutes"))
 
 
 @bp.route("/ais/map")

@@ -1,20 +1,40 @@
 {% extends "feed_base.html" %}
 {% from "partials/_feedsec.html" import sec, data_and_help with context %}
 {% block title %}How to Feed{% endblock %}
+{% macro card(href, name, text, icon, need) -%}
+<a class="fcard" href="{{ href }}"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ icon }}"/></svg></span><span class="fn">{{ name }}</span><span class="ft">{{ text[:1] | upper }}{{ text[1:] }}</span><span class="ff">{% if need %}<span class="fneed">{{ need }}</span>{% endif %}<span class="fgo">Set it up &rarr;</span></span></a>
+{%- endmacro %}
 {% block feed_body %}
-<h1>How to <span>Feed</span> the Network</h1>
-<div class="sub">{{ site_name }} is built from what its members receive: aircraft, weather stations, weather balloons, mesh radios and more. Pick what you have and follow its page. Everything starts the same way: <a href="/my/register">make an account</a> (or <a href="/my/login">sign in</a>), then connect your equipment with the address and key shown on the page. Not sure whether yours already works? <a href="/feed/check">Am I Feeding?</a></div>
+{% set ICONS = {
+  '/feed/weather': 'M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 11.2 3.4 3.4 0 0 0 7 18z',
+  '/feed/sondes': 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 15v3M10 18h4v3h-4z',
+  '/feed/mesh': 'M6 7a2 2 0 1 0 0-.01M18 7a2 2 0 1 0 0-.01M12 19a2 2 0 1 0 0-.01M8 7h8M7 9l4 8M17 9l-4 8',
+  '/feed/acars': 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  '/feed/ais': 'M3 15h18l-2 5H5zM12 3v9M12 4l6 6h-6',
+  '/feed/drones': 'M5 5l14 14M19 5L5 19M5 5a2.5 2.5 0 1 0 .01 0M19 5a2.5 2.5 0 1 0 .01 0M5 19a2.5 2.5 0 1 0 .01 0M19 19a2.5 2.5 0 1 0 .01 0',
+  '/feed/satellites': 'M5 19l5-5M4 12a8 8 0 0 0 8 8M14 4l6 6-5 5-6-6zM12 12l2-2'} %}
+{% set NEEDS = {'/feed/weather': 'Your weather station', '/feed/sondes': '400 MHz receiver', '/feed/mesh': 'Meshtastic node', '/feed/acars': 'VHF receiver', '/feed/ais': 'Marine VHF receiver', '/feed/drones': 'Wi-Fi or Bluetooth receiver', '/feed/satellites': 'Antenna and SDR'} %}
+{% set PLANE = 'M12 3c1 0 1.5 1 1.5 2.500V10l7 4v2l-7-2v4.500l2 1.500v1.500L12 20.500 8.500 21.500V20l2-1.500V14l-7 2v-2l7-4V5.500C10.500 4 11 3 12 3z' %}
+<div class="ph"><div><h1>How to <span>Feed</span> the Network</h1>
+<div class="sub">{{ site_name }} is built from what its members receive: aircraft, weather stations, weather balloons, mesh radios and more. Pick what you have and follow its page.</div></div>
+<div class="ph-actions"><a class="btn" href="/feed/check">Am I Feeding?</a> <a class="btn neutral" href="/my/">My Feeders</a></div></div>
+
+<ol class="fsteps">
+  <li><b>Make an account</b><span><a href="/my/register">Register</a> or <a href="/my/login">sign in</a>.</span></li>
+  <li><b>Connect your equipment</b><span>Use the address and key shown on its page.</span></li>
+  <li><b>See that it works</b><span><a href="/feed/check">Am I Feeding?</a> shows what the network hears from you.</span></li>
+</ol>
 
 {% call sec('adsb', 'Aircraft (ADS-B)', True) %}
-  <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin:0">
-    <a class="panel tile" href="/feed/adsb" style="text-decoration:none"><div class="tv" style="font-size:1.1rem">ADS-B (1090 MHz)</div><div class="tl">An inexpensive receiver and an antenna, a small computer, and one line in your ultrafeeder. The part nearly everyone does.</div></a>
-    {% if mlat_enabled %}<a class="panel tile" href="/feed/mlat" style="text-decoration:none"><div class="tv" style="font-size:1.1rem">MLAT</div><div class="tl">Finds aircraft that do not broadcast a position. The same receiver and container as ADS-B, with your exact position.</div></a>{% endif %}
-    {% if uat_enabled %}<a class="panel tile" href="/feed/uat" style="text-decoration:none"><div class="tv" style="font-size:1.1rem">UAT (978 MHz)</div><div class="tl">The second datalink used by small aircraft in the United States. Needs its own radio; nothing extra to send.</div></a>{% endif %}
+  <div class="fgrid">
+    {{ card('/feed/adsb', 'ADS-B (1090 MHz)', 'An inexpensive receiver and an antenna, a small computer, and one line in your ultrafeeder. The part nearly everyone does.', PLANE, 'Start here') }}
+    {% if mlat_enabled %}{{ card('/feed/mlat', 'MLAT', 'Finds aircraft that do not broadcast a position. The same receiver and container as ADS-B, with your exact position.', 'M12 12a2 2 0 1 0 0-.01M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8', 'Same receiver') }}{% endif %}
+    {% if uat_enabled %}{{ card('/feed/uat', 'UAT (978 MHz)', 'The second datalink used by small aircraft in the United States. Needs its own radio; nothing extra to send.', PLANE, 'Second radio') }}{% endif %}
   </div>
 {% endcall %}
 {% if others %}{% call sec('others', 'Everything Else (' ~ others | length ~ ')', True) %}
-  <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin:0">
-    {% for o in others %}<a class="panel tile" href="{{ o.href }}" style="text-decoration:none"><div class="tv" style="font-size:1.1rem">{{ o.name }}</div><div class="tl">{{ o.text }}</div></a>{% endfor %}
+  <div class="fgrid">
+    {% for o in others %}{{ card(o.href, o.name, o.text, ICONS.get(o.href, 'M12 5v14M5 12h14'), NEEDS.get(o.href, '')) }}{% endfor %}
   </div>
 {% endcall %}{% endif %}
 {% call sec('check', 'Check That It Works', False) %}

@@ -150,14 +150,14 @@ check("the wind predictor flies the balloon through our own GFS winds (its note 
 adm = sess("marty", PW)
 anon = requests.Session()
 pg = anon.get(B + "/weather/place?q=Conway+AR", timeout=60).text
-check("Weather for a Place has the hour-by-hour model forecast (25 rows) in a folding section with its credit", 'id="sec-model"' in pg and pg.count("<tr>") >= 25 and "NOAA GFS weather model" in pg and 'id="model-fc"' in pg, len(pg))
+check("My Weather has the hour-by-hour model forecast (25 rows) in a folding section with its credit", 'id="sec-model"' in pg and pg.count("<tr>") >= 25 and "NOAA GFS weather model" in pg and 'id="model-fc"' in pg, len(pg))
 check("it follows the visitor's units", "°F" in pg.split('id="model-fc"')[1][:900] and "°C" in anon.get(B + "/weather/place?q=Conway+AR&units=metric", timeout=60).text.split('id="model-fc"')[1][:900])
 check("a place outside the area has no model section", 'id="sec-model"' not in anon.get(B + "/weather/place?lat=10&lon=0", timeout=60).text)
 j = adm.get(B + "/admin/sondes/predict/status.json").json()
 check("the admin panel's data carries the GFS status", j.get("ok") and j["stats"].get("gfs", {}).get("ready"))
 check("the admin Radiosondes page has the Read the Newest GFS Cycle Now button and shows the GFS line", "Read the Newest GFS Cycle Now" in adm.get(B + "/admin/sondes").text and "NOAA GFS (read by this site)" in adm.get(B + "/admin/sondes").text)
 st = adm.get(B + "/admin/settings").text
-check("the settings are in Admin > Settings", all(x in st for x in ("Forecast Winds From", "Read NOAA GFS Ourselves", "GFS Area (South, West, North, East)", "GFS Forecast Hours Kept", "Look for a New GFS Cycle Every", "Show the Model Forecast on Weather for a Place")))
+check("the settings are in Admin > Settings", all(x in st for x in ("Forecast Winds From", "Read NOAA GFS Ourselves", "GFS Area (South, West, North, East)", "GFS Forecast Hours Kept", "Look for a New GFS Cycle Every", "Show the Model Forecast on My Weather")))
 tok = re.search(r'name="csrf_token" value="([^"]+)"', adm.get(B + "/admin/sondes").text).group(1)
 r = adm.post(B + "/admin/sondes/predict/gfs", data={"csrf_token": tok}, headers={"X-Requested-With": "XMLHttpRequest"})
 check("the admin button starts a read of the newest cycle", r.status_code == 200 and r.json()["ok"], r.text[:200])

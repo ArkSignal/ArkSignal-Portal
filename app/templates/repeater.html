@@ -2,11 +2,13 @@
 {% block title %}{{ r.callsign or 'Repeater' }} {{ rp_mhz(out) }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
-<h1><span>{{ r.callsign or 'Repeater' }}</span> {{ rp_mhz(out) }} MHz</h1>
-<div class="sub">{{ rp_kinds.get(r.kind, r.kind) }}{{ ' in ' ~ r.city if r.city }}. <a href="/repeaters/">All repeaters</a> &middot; <a href="/repeaters/map">Repeater Map</a>{% if r.lat is not none and r.lon is not none %} &middot; <a class="show-on-map" href="/repeaters/map?rep={{ r.id }}&amp;lat={{ '%.5f' % r.lat }}&amp;lon={{ '%.5f' % r.lon }}&amp;zoom=12">Show on Repeater Map</a>{% endif %}{% if not r.approved %} &middot; <b>Waiting for an editor</b>{% endif %}</div>
-<div class="panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">
-  <div>
-    <table>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>{{ r.callsign or 'Repeater' }}</span> {{ rp_mhz(out) }} MHz</h1>
+<div class="sub">{{ rp_kinds.get(r.kind, r.kind) }}{{ ' in ' ~ r.city if r.city }}.{% if not r.approved %} <b>Waiting for an editor</b>{% endif %}</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/repeaters/">All Repeaters</a> <a class="btn neutral" href="/repeaters/map">Repeater Map</a> {% if r.lat is not none and r.lon is not none %}<a class="btn show-on-map" href="/repeaters/map?rep={{ r.id }}&amp;lat={{ '%.5f' % r.lat }}&amp;lon={{ '%.5f' % r.lon }}&amp;zoom=12">Show on Repeater Map</a>{% endif %}</div></div>
+<div class="dash pair">
+  <div class="panel c5">
+    <table class="facts">
       <tr><th>Output (you listen)</th><td class="mono">{{ rp_mhz(out) }} MHz</td></tr>
       <tr><th>Input (you transmit)</th><td class="mono">{{ rp_mhz(inp) }} MHz{% if r.offset_hz %} ({{ '%+.1f' % (r.offset_hz / 1e6) }} MHz){% else %} (simplex){% endif %}</td></tr>
       <tr><th>Band</th><td>{{ band }}</td></tr>
@@ -20,13 +22,13 @@
       <tr><th>Status</th><td>{{ rp_statuses.get(r.status, r.status) }}{% if r.verified_at %}, verified {{ r.verified_at.date() }} by {{ r.verified_by }}{% else %}, not verified by a person{% endif %}</td></tr>
       {% if r.power %}<tr><th>Power</th><td>{{ r.power }}</td></tr>{% endif %}
       {% if r.restriction %}<tr><th>Access</th><td>{{ r.restriction }}</td></tr>{% endif %}
-      <tr><th>Place</th><td>{{ r.city }}{{ ', ' ~ r.state if r.state and r.state != '-' else '' }} {% if r.lat is not none and r.lon is not none %}<span class="dim mono">({{ '%.4f' % r.lat }}, {{ '%.4f' % r.lon }})</span>{% else %}<span class="dim">(no position yet: an editor adds it)</span>{% endif %}</td></tr>
+      <tr><th>Place</th><td>{{ [r.city, r.state] | reject('equalto', '-') | select | join(', ') }} {% if r.lat is not none and r.lon is not none %}<span class="dim mono">({{ '%.4f' % r.lat }}, {{ '%.4f' % r.lon }})</span>{% else %}<span class="dim">(no position yet: an editor adds it)</span>{% endif %}</td></tr>
       {% if r.owner_name and r.claim_status == 'approved' %}<tr><th>Looked after by</th><td>{{ r.owner_name }}</td></tr>{% endif %}
       <tr><th>Listing from</th><td>{% if r.source == 'hearham' %}<a href="https://hearham.com" target="_blank" rel="noopener">Hearham</a> (open data){% elif r.source == 'member' %}an Arkansas ham{% else %}this network's editors{% endif %}{% if r.edited and r.source == 'hearham' %}, corrected here{% endif %}</td></tr>
     </table>
     {% if r.description %}<p style="white-space:pre-line;margin-bottom:0">{{ r.description }}</p>{% endif %}
   </div>
-  {% if r.lat is not none and r.lon is not none %}<div id="rmap" style="height:300px;border-radius:12px;min-height:240px"></div>{% else %}<div class="panel" style="align-self:start"><b>No position yet</b><p class="dim" style="margin:6px 0 0">This repeater came from a radio's channel list, which has no location. It is in the list; it shows on the map once an editor adds its position.</p></div>{% endif %}
+  {% if r.lat is not none and r.lon is not none %}<div class="panel mapcard c7"><div id="rmap" class="fill"></div></div>{% else %}<div class="panel c7" style="align-self:start"><b>No position yet</b><p class="dim" style="margin:6px 0 0">This repeater came from a radio's channel list, which has no location. It is in the list; it shows on the map once an editor adds its position.</p></div>{% endif %}
 </div>
 {% if linked or can_edit %}<div class="panel" id="rp-linked" style="margin-top:14px"><h3 style="margin-top:0">Linked Repeaters</h3>
   {% if linked %}{% for g in linked %}<div style="margin-bottom:10px"><b>{{ g.name }}</b>{% if g.notes %} <span class="dim">{{ g.notes }}</span>{% endif %}
@@ -110,7 +112,7 @@ fetch("/api/callsign/{{ r.callsign | urlencode }}.json").then(function (r) { ret
 }).catch(function () { var el = document.getElementById("rp-lic"); if (el) el.textContent = "the FCC license search did not answer"; });
 </script>{% endif %}
 {% if (r.lat is not none and r.lon is not none) or can_edit %}
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 {% endif %}
 <script nonce="{{ csp_nonce() }}">
 (function () {

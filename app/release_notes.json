@@ -1,5 +1,54 @@
 [
  {
+  "version": "1.9.18",
+  "released": "2026-12-08",
+  "title": "New page layouts, a 3D aircraft map, and where stations have been",
+  "added": [
+   "Where a moving APRS station or mesh node has been: signed-in members choose 24 hours, 7 days or 30 days on its page and the track is drawn on the map. How long it is kept is in Admin > Settings (APRS and Mesh Nodes). Tracks start building once the services are updated",
+   "3D Map (Aircraft menu, or View in 3D in the live map's Maps panel): the live aircraft on a tilted map you can turn and zoom, each with the silhouette of its type, pointed the way it is flying and drawn at its height with a line down to the ground. Click one for its card, its path in 3D, and Follow. Street or aerial picture. Starting tilt and height stretch are in Admin > Settings",
+   "Widgets on the Kiosk Display: weather now, forecast, weather alerts, rain, humidity, wind, air quality, sun and moon and what the network hears, beside the date and time. Drag them where you want them, stretch them from the corner to any size (up to readable across a room on a TV), choose a look (see-through, solid, light, high contrast or no box) and full or big-and-simple detail, and pick the place for the weather in Setup. Widgets snap to the screen edges and to each other (joined ones move together), and each line of the weather widget can be turned off. A widget can be set several columns wide or rows tall to span others, and the widgets stay above a map's color bar and credit line. A bookmark or copied link keeps the layout",
+   "Eighteen more amateur radio satellites on Satellite Passes, among them SO-131, SO-132, PO-101, SO-127 and AO-129, with their frequencies, and a Packet data filter for the faster digipeaters. A list of tracked satellites you saved gets them added once",
+   "Saved places on My Weather: save any place you look up as a favorite. It opens on the last place you looked at, or your own station; a visitor who has not chosen one sees a default place and quick picks (Admin > Settings > Weather Stations). A guest's favorites stay in their browser. Manage Places renames, reorders and removes them, and picks one for the page to open on",
+   "An almanac on My Weather (average and record highs and lows, the year's rain against average) from NOAA climate data, and the EPA AirNow air quality with tomorrow's forecast"
+  ],
+  "improved": [
+   "An APRS weather station's page now looks like the site's own weather stations: current conditions, charts, a daily summary and records",
+   "The radiosonde flight page has the new layout, and the airport page has a map (street or aerial), the key figures and the airports nearby",
+   "Boxes side by side are the same height on every page, and the 3D Map tilts to 85 degrees, nearly level with the horizon",
+   "Your own and the public pages for a weather station, ADS-B feeder, mesh node and hospital lead with what matters now: big current figures with their last day drawn small, a map beside the details (a feeder's shows how far it hears in each direction, a node's shows which gateways heard it, a hospital's page lists the hospitals nearby), and charts three across. A feeder's activity chart now scales to its busiest moment instead of the next power of ten",
+   "The Aircraft Tracking page has the same new layout: the live numbers in one strip, and beside the radar every aircraft in the air, not just the first few. Sort it by highest, lowest, fastest or military, search for a flight, tail number or type, and open any one on the live map",
+   "The Weather page has the same new layout: the station numbers in one strip, the station map beside what is happening now (alerts, earthquakes, rivers, space weather and balloons), and the station list in its own scrolling box with its headings kept in view",
+   "The rest of the overview pages (Mesh, River Traffic, Drones, Radio) and the list pages (Flights, Flight History, ADS-B Feeders, Airports, Hospitals, Balloon Flights, Sonde Receiving Stations, Repeaters, APRS, Mesh Nodes, Satellite Passes) have the new layout: compact headings with buttons, one row of numbers, slim search bars, and long lists that scroll in their own box with the headings kept in view",
+   "Radio, River Traffic and Drones show a map beside their list: the repeaters around Arkansas, and the vessels and drones being heard",
+   "Calmer Weather, Layers and Filters panels on the maps: plain section rows, rounded buttons, and each weather layer as a slim row with its preview, full description when switched on",
+   "The Radiosondes overview has a new layout: the numbers in one strip, recent flights beside the next launches in short lists that scroll on their own, and far less page to scroll. It also lists balloons launched elsewhere that come down in Arkansas, and says which launch sites send them",
+   "Satellite Passes opens looking 12 hours ahead instead of 48 (Admin > Settings > Satellites)",
+   "Satellite paths on the maps run a whole orbit ahead instead of 45 minutes, and the Satellite Map offers 2 or 4 orbits",
+   "The counts above the home map are now what the network hears in Arkansas: aircraft, weather stations, radiosondes, mesh nodes and APRS stations (and vessels or drones when there are some). The column beside the map counts Arkansas too",
+   "The How to Feed pages are easier to follow: the overview has three steps and a card for each thing you can send, and each setup page shows one topic at a time with a list down the side, Back and Next, and Show Everything",
+   "Satellite Passes leads with the passes: a slim search bar, the numbers that matter, a Next Up card with a countdown and a large sky chart, and the satellite picker folded until you want it",
+   "Every map has a toolbar along the bottom: Search, Maps, Filters, Layers, Tools, Settings, Weather and Legend. Each slides in its own short panel, so with nothing open the map has the whole screen. The long Layers and Filters list is gone, the choices are on/off switches, and on a phone the toolbar is within thumb reach",
+   "Weather for a Place is now called My Weather and is laid out as a dashboard: a Right Now band with each reading's last 24 hours, a weather map (radar with Play and a time slider, satellite, station choices) beside The Week Ahead, one hour-by-hour drawing of the week, today against the record and average temperatures, and a Sun and Moon day bar",
+   "Frequencies, Call Signs and Talkgroups, Mesh Health, Mesh Weather, About and Service Status have the new layout: frequencies in a card for each service, a call sign's license beside everything the site knows about it, mesh problems in their own boxes, and a status page that lists anything needing attention first",
+   "The home page has the new layout: the live numbers in one row, Right Now as small tiles beside the map that open to full width, and shorter service cards, two across on a phone",
+   "The rest of the list pages (ACARS, Nets, Winlink Gateways, Satellite Images, Space Weather, MLAT Network, Router Planning, Mesh Communities, the weather and balloon statistics, Release Notes and Roadmap) have the new layout, with a list of versions to jump to on Release Notes",
+   "The page for a single airport, hospital, repeater, balloon, receiving station, launch site, feeder, weather station, mesh node, APRS station, vessel, drone or county has the new layout: buttons by the title, the numbers in one row, and what is known beside where it is"
+  ],
+  "fixed": [
+   "A hospital no longer picks up a neighbor's website and picture (the UAMS page showed the old Arkansas State Hospital), and photo credits no longer name the author twice. Run Admin > Data Updates > Hospital and County Websites and Pictures to correct what is already stored",
+   "The Kiosk Display's date and time no longer cover the map's Show List button: it starts at the top center and can be dragged anywhere, and the seasonal theme notice stays off the display",
+   "Maps that go round the world keep showing aircraft, stations, ships, paths and everything else after panning onto the next copy. They no longer zoom out so far that the same place shows twice",
+   "The Flights page (aircraft in the air now) has the Country and State filter the other lists got",
+   "Satellites that are in none of CelesTrak's groups, and the newest ones with six-digit catalog numbers, now get orbit data and show passes",
+   "A satellite pass that rises near the end of the chosen hours is shown in full instead of being cut off",
+   "Combined weather station labels no longer wrap into a narrow column on the small weather maps",
+   "Opening Mesh Nodes from the Feed menu stays in the Feed section instead of jumping to Mesh",
+   "On a phone the map data credits are much smaller and no longer cover the map toolbar",
+   "The Coverage card on the home page shows how many stations are reporting again"
+  ],
+  "security": []
+ },
+ {
   "version": "1.9.17",
   "released": "2026-12-04",
   "title": "Place filters, airports worldwide, and station details filled in",

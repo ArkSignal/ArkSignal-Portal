@@ -45,7 +45,7 @@ def violations():
     return [e["message"][:200] for e in d.get_log("browser") if "Content Security Policy" in e["message"] or "Refused to execute" in e["message"] or "Refused to load the script" in e["message"]]
 try:
     seen = []
-    for who, s, paths in (("guest", None, ["/", "/live", "/flight/", "/history/", "/weather/", "/sondes/map", "/repeaters/", "/mesh/", "/about", "/status", "/login", "/aprs/weather"]),
+    for who, s, paths in (("guest", None, ["/", "/live", "/live/3d", "/flight/", "/history/", "/weather/", "/sondes/map", "/repeaters/", "/mesh/", "/about", "/status", "/login", "/aprs/weather"]),
                           ("member", user, ["/my/account", "/my/flights/map", "/my/notifications", "/my/alerts", "/my/flights/new", "/my/community"]),
                           ("administrator", adm, ["/admin/settings", "/admin/users", "/admin/feeders", "/admin/sondes", "/admin/interesting", "/admin/overview", "/admin/status", "/admin/communities"])):
         login(s); d.get_log("browser")

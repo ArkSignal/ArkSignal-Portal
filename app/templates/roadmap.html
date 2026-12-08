@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Roadmap{% endblock %}
 {% block content %}
-<h1>{% if admin_view %}<span>Admin</span> Full {% endif %}<span>Roadmap</span></h1>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 {% if admin_view %}{% include "partials/_admin_subnav.html" %}{% endif %}
-<div class="sub">{% if admin_view %}Everything on the list, including the items marked <b>Admin only</b>, which the public Roadmap does not show. {% endif %}What is coming, what is being built and what has just arrived. This page reads the project's own list and stays current while the work goes on. See the <a href="/release-notes">Release Notes</a> for what each version changed.</div>
+<div class="ph"><div><h1>{% if admin_view %}<span>Admin</span> Full {% endif %}<span>Roadmap</span></h1>
+<div class="sub">{% if admin_view %}Everything on the list, including the items marked <b>Admin only</b>, which the public Roadmap does not show. {% endif %}What is coming, what is being built and what has just arrived. This page reads the project's own list and stays current while the work goes on. See the <a href="/release-notes">Release Notes</a> for what each version changed.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/release-notes">Release Notes</a> <a class="btn neutral" href="/about">About</a> <a class="btn" href="/contact">Suggest Something</a> </div></div>
 
-<div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0" id="rm-areas">
-  <button type="button" class="tag live" data-area="">All areas</button>
-  {% for a in areas %}<button type="button" class="tag" data-area="{{ a }}">{{ a }}</button>{% endfor %}
+<div class="panel strip" style="margin-bottom:12px">{% for key, label, blurb, items in groups %}<a href="#rm-{{ key }}"><div class="tl">{{ label }}</div><div class="tv">{{ items | length }}</div><div class="tl">&nbsp;</div></a>{% endfor %}</div>
+<div class="seg" id="rm-areas">
+  <button type="button" class="on" data-area="">All areas</button>
+  {% for a in areas %}<button type="button" data-area="{{ a }}">{{ a }}</button>{% endfor %}
 </div>
 
 {% for key, label, blurb, items in groups %}
@@ -33,7 +36,7 @@
   var chips = document.querySelectorAll("#rm-areas [data-area]");
   chips.forEach(function (c) {
     c.addEventListener("click", function () {
-      chips.forEach(function (x) { x.classList.toggle("live", x === c); });
+      chips.forEach(function (x) { x.classList.toggle("on", x === c); });
       var a = c.dataset.area;
       document.querySelectorAll(".rmitem").forEach(function (el) { el.style.display = !a || el.dataset.area === a ? "" : "none"; });
     });

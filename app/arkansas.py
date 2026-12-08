@@ -4,6 +4,7 @@ positions are rounded for privacy, from dropping out. A place with no position a
 import json
 import math
 import os
+from functools import lru_cache
 
 from .settings import cfg, cfg_int
 
@@ -44,6 +45,7 @@ def _edge_miles(lat, lon, poly):
     return best
 
 
+@lru_cache(maxsize=100000)   # an answer never changes for a position, and the home page asks about the same few thousand stations over and over
 def contains(lat, lon, margin_miles=0):
     """True for a point in the state or within `margin_miles` of its edge."""
     if lat is None or lon is None:

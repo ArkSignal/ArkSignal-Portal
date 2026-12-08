@@ -22,7 +22,7 @@ def groups(tools):
     tool_items = [(t["name"], "/view/" + t["slug"]) for t in tools if t["slug"] not in NETWORK_TOOLS + WEATHER_TOOLS + SONDE_TOOLS + members_only]
     feeder_tools = [x for x in tool_items if x[1] == "/view/network-feeders"]
     view_tools = [x for x in tool_items if x not in feeder_tools]
-    air = [H("Tracking"), ("Aircraft Tracking", "/aircraft"), ("Live Map", "/live"), ("Flights", "/flight/"), ("Flight History", "/history/"), H("Views")] + view_tools
+    air = [H("Tracking"), ("Aircraft Tracking", "/aircraft"), ("Live Map", "/live"), ("3D Map", "/live/3d"), ("Flights", "/flight/"), ("Flight History", "/history/"), H("Views")] + view_tools
     air += [H("Feeders and Network"), ("ADS-B Feeders", "/feeders/")] + feeder_tools   # the public list of aircraft feeders belongs with the aircraft (the Network menu is the coverage and the status of the whole network)
     if mlat:
         air.append(("MLAT Network", "/mlat/"))
@@ -79,7 +79,7 @@ def groups(tools):
         radio += [H("Mine")] + mine
     out = [{"key": "aircraft", "label": "Aircraft", "home": "/aircraft", "items": air},
            {"key": "places", "label": "Places", "home": "/counties/", "items": places},
-           *([{"key": "weather", "label": "Weather", "home": "/weather/", "items": [("Overview", "/weather/"), ("Weather Map", "/weather/map"), ("Weather for a Place", "/weather/place")] + ([("GOES Imagery", "/weather/goes")] if cfg("goes_enabled") == "1" else []) + [("Weather Statistics", "/weather/statistics")] + [(DASH.get(t["slug"], t["name"]), "/view/" + t["slug"]) for t in tools if t["slug"] in WEATHER_TOOLS] + [("My Weather Stations", "/my/weather")]}] if cfg("wx_enabled") == "1" else []),
+           *([{"key": "weather", "label": "Weather", "home": "/weather/", "items": [("Overview", "/weather/"), ("Weather Map", "/weather/map"), ("My Weather", "/weather/place")] + ([("GOES Imagery", "/weather/goes")] if cfg("goes_enabled") == "1" else []) + [("Weather Statistics", "/weather/statistics")] + [(DASH.get(t["slug"], t["name"]), "/view/" + t["slug"]) for t in tools if t["slug"] in WEATHER_TOOLS] + [("My Weather Stations", "/my/weather")]}] if cfg("wx_enabled") == "1" else []),
            *([{"key": "sondes", "label": "Radiosondes", "home": "/sondes/", "items": [("Overview", "/sondes/"), ("Radiosonde Map", "/sondes/map"), ("Flights", "/sondes/flights"), ("Sonde Receiving Stations", "/sondes/stations/"), ("Radiosonde Statistics", "/sondes/statistics")] + [(DASH.get(t["slug"], t["name"]), "/view/" + t["slug"]) for t in tools if t["slug"] in SONDE_TOOLS] + [("My Sonde Stations", "/my/sondes")]}] if cfg("sonde_enabled") == "1" else []),
            *([{"key": "radio", "label": "Radio", "home": "/radio/", "items": radio}]),
            *([{"key": "ais", "label": "River Traffic", "home": "/ais/", "items": [("Overview", "/ais/"), ("River Traffic Map", "/ais/map"), ("My AIS Stations", "/my/ais")]}] if cfg("ais_enabled") == "1" else []),
@@ -97,6 +97,9 @@ def groups(tools):
     path = request.path
     for g in out:
         g["active"] = any(path == href.rstrip("/") or path == href or (href not in ("/", "/aircraft", "/my/") and path.startswith(href.rstrip("/") + "/")) for _l, href in g["items"] if href)
+    if path.startswith("/feed/"):   # a How to Feed page stays in the Feed section, even when another menu (Mesh, River Traffic...) also links to it
+        for g in out:
+            g["active"] = g["key"] == "feed"
     if not any(g["active"] for g in out) and (path == "/aircraft" or path.startswith(("/flight", "/skyview", "/cockpit", "/my/feeders", "/my/claim"))):
         out[0]["active"] = True
     return out

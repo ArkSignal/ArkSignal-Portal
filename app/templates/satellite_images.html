@@ -2,8 +2,10 @@
 {% from "partials/_feedsec.html" import sec with context %}
 {% block title %}Satellite Images{% endblock %}
 {% block content %}
-<h1><span>Satellite</span> Images</h1>
-<div class="sub">Weather satellite pictures (Meteor-M, GOES, NOAA) received and decoded by this network's members with their own radios. Each shows which satellite, which receiver and when.</div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>Satellite</span> Images</h1>
+<div class="sub">Weather satellite pictures (Meteor-M, GOES, NOAA) received and decoded by this network's members with their own radios. Each shows which satellite, which receiver and when.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/radio/satellites">Satellite Passes</a> <a class="btn" href="/feed/satellites">Send Pictures</a> </div></div>
 
 {% call sec('filters', 'Filters', False) %}
   <form method="get" action="/radio/satellite-images" class="tfilterbar" style="align-items:flex-end">

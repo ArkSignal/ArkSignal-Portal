@@ -1,6 +1,6 @@
 {# One look for every How to Feed page: the same sections in the same order, built from these. #}
-{% macro sec(id, title, open=True, wide=False) -%}
-<details class="panel setsec" id="sec-{{ id }}" {{ 'open' if open }} style="margin-bottom:14px{{ ';overflow-x:auto' if wide }}"><summary><span class="role-name">{{ title }}</span></summary><div class="secbody">{{ caller() }}</div></details>
+{% macro sec(id, title, open=True, wide=False, cls='') -%}
+<details class="panel setsec{{ ' ' ~ cls if cls }}" id="sec-{{ id }}" {{ 'open' if open }} style="margin-bottom:14px{{ ';overflow-x:auto' if wide }}"><summary><span class="role-name">{{ title }}</span></summary><div class="secbody">{{ caller() }}</div></details>
 {%- endmacro %}
 
 {% macro other_feeds() -%}

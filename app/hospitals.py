@@ -550,7 +550,13 @@ def hospital_page(fid):
     from . import counties as co
     ct = tr.county_trauma((h["county"] or "").title(), h["state"]) if h["county"] else None
     cslug = next((c["slug"] for c in co.shapes() if c["state"] == h["state"] and c["base"].lower() == (h["county"] or "").lower()), "") if h["county"] else ""
-    return render_template("hospital.html", h=h, heli=heli, services=dict(SERVICES), trauma=dict(TRAUMA), osrm_on=cfg("osrm_enabled") == "1" and h["lat"] is not None and h["pos_source"] != "zip",
+    near = []
+    if h["lat"] is not None:   # the closest other hospitals, straight-line miles
+        near = get_db().execute(
+            "SELECT facility_id, name, city, state, trauma, emergency, 7917.6 * asin(sqrt(sin(radians(lat - %(lat)s) / 2) ^ 2 + cos(radians(%(lat)s)) * cos(radians(lat)) * sin(radians(lon - %(lon)s) / 2) ^ 2)) AS mi "
+            "FROM hospitals WHERE lat IS NOT NULL AND facility_id <> %(fid)s AND lat BETWEEN %(lat)s - 1.5 AND %(lat)s + 1.5 AND lon BETWEEN %(lon)s - 2 AND %(lon)s + 2 ORDER BY mi LIMIT 6",
+            {"lat": h["lat"], "lon": h["lon"], "fid": h["facility_id"]}).fetchall()
+    return render_template("hospital.html", near=near, wx_on=cfg("wx_enabled") == "1", h=h, heli=heli, services=dict(SERVICES), trauma=dict(TRAUMA), osrm_on=cfg("osrm_enabled") == "1" and h["lat"] is not None and h["pos_source"] != "zip",
                            media=tr.media_for("hospital", h["facility_id"]), ct=ct, county_slug=cslug, in_trauma_map=bool(h["trauma_scope"]), border_min=h["border_min"], border_minutes=cfg("trauma_border_minutes"))
 
 

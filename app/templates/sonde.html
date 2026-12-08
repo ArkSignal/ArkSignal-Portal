@@ -4,41 +4,54 @@
 {% block content %}
 <link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
 {% include "partials/_wxicons.html" %}
-<style>@media(max-width:760px){.wxcharts{grid-template-columns:minmax(0,1fr)!important}}.wxcharts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}.wxchart{min-width:0;max-width:980px}.wxchart h3{margin:8px 0 2px;font-size:.95rem;display:flex;gap:6px;align-items:center}.wxchart svg.chart{display:block;width:100%;height:auto}</style>
-<h1>{{ f.serial }} <span>{{ f.type or ('Amateur Balloon' if f.kind == 'amateur' else 'Radiosonde') }}</span></h1>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<style>#f-mapcard>div:not(#fmap){padding:6px 12px;font-size:.85rem;border-bottom:1px solid var(--line)}#f-mapcard .f-tools{display:flex;gap:6px 16px;flex-wrap:wrap}</style>
+<div class="ph"><div><h1>{{ f.serial }} <span>{{ f.type or ('Amateur Balloon' if f.kind == 'amateur' else 'Radiosonde') }}</span></h1>
 <div class="sub">
   {% if f.agency %}{{ f.agency }} &middot; {% elif f.kind == 'amateur' %}Amateur balloon &middot; {% endif %}
   <span id="phase-tag">{% if phase == 'climbing' %}<span class="tag live">{{ phase_label }}</span>{% elif phase == 'falling' %}<span class="tag" style="border-color:#ff9f43;color:#ff9f43">{{ phase_label }}</span>{% elif phase == 'landed' %}<span class="tag off">Landed</span>{% else %}<span class="tag off">Signal lost</span>{% endif %}</span>
   <span id="rec-tag">{% if recs %}{% set r0 = recs[0] %}{% if r0.recovered %}<span class="tag live" title="{{ r0.note }}">Recovered</span>{% elif r0.planned %}<span class="tag" style="border-color:#3b82f6;color:#3b82f6" title="{{ r0.note }}">Recovery planned</span>{% else %}<span class="tag" style="border-color:#ff9f43;color:#ff9f43" title="{{ r0.note }}">Looked for, not found</span>{% endif %}{% endif %}</span>
   {% if f.site_name %}&middot; launched from <a href="/sondes/sites/{{ f.site_id }}">{{ f.site_name }}</a>{% endif %}
   &middot; last heard <span id="lastheard">{{ f.last_seen | localtime("%b %-d %H:%M:%S") }}</span>
-</div>
-<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="/sondes/flights">&larr; Flights</a>
+</div></div>
+<div class="ph-actions" style="align-items:center"><a class="btn neutral" href="/sondes/flights">All Flights</a>
   <a class="btn small show-on-map" href="/sondes/map?only={{ f.serial }}">Show on Radiosonde Map</a>
   <a class="btn small neutral" href="/sondes/map?replay={{ f.serial }}" rel="nofollow">Replay on the Big Map</a>
   {% if f.last_lat is not none %}<a class="btn small show-on-map" href="/live?lat={{ '%.4f' % f.last_lat }}&amp;lon={{ '%.4f' % f.last_lon }}&amp;zoom=9&amp;layers=sondes">Show on Aircraft Map</a>{% endif %}
   {% if current_user.is_authenticated and push_on_site %}<form class="inline" method="post" action="/my/notifications/balloons/{{ f.serial }}/{{ 'unfollow' if following else 'follow' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small{{ ' neutral' if following }}" type="submit" title="Get a notification when this balloon lands">{{ 'Stop Following' if following else 'Follow This Balloon' }}</button></form>{% endif %}
-  {% if current_user.is_authenticated %}<a class="btn small" href="/sondes/{{ f.serial }}/track.csv">Download CSV</a> <a class="btn small" href="/sondes/{{ f.serial }}/track.geojson">Download GeoJSON</a>{% else %}<span class="dim" style="font-size:.85rem"><a href="/my/login?next=/sondes/{{ f.serial }}">Sign in</a> to download this track.</span>{% endif %}</div>
+  {% if current_user.is_authenticated %}<a class="btn small" href="/sondes/{{ f.serial }}/track.csv">Download CSV</a> <a class="btn small" href="/sondes/{{ f.serial }}/track.geojson">Download GeoJSON</a>{% else %}<span class="dim" style="font-size:.85rem"><a href="/my/login?next=/sondes/{{ f.serial }}">Sign in</a> to download this track.</span>{% endif %}</div></div>
 
-<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:14px">
-  <div class="panel tile"><div class="tv" style="font-size:1.4rem" id="t-alt">{{ (latest.alt | u_alt) if latest and latest.alt is not none else '-' }}</div><div class="tl">Altitude now</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.4rem">{{ (f.max_alt | u_alt) if f.max_alt is not none else '-' }}</div><div class="tl">Highest</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.4rem">{{ summ.duration_min ~ ' min' if summ.duration_min is not none else '-' }}</div><div class="tl">Time tracked</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.4rem">{{ summ.ascent_ms | u_vspd }}</div><div class="tl">Average climb</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.4rem">{{ summ.descent_ms | u_vspd }}</div><div class="tl">Average descent</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.4rem">{{ summ.drift_km | u_dist }}</div><div class="tl">Drift, launch to landing</div></div>
+<div class="panel">
+  <div class="nowband">
+    <div class="hero" style="padding-bottom:0">
+      <div class="t"><b class="word" id="t-alt">{{ (latest.alt | u_alt) if latest and latest.alt is not none else '-' }}</b></div>
+      <div class="words">{{ phase_label if phase in ('climbing', 'falling') else 'Landed' if phase == 'landed' else 'Signal lost' }}</div>
+      <div class="dim">Altitude now</div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><span class="k">Highest</span><span class="v">{{ (f.max_alt | u_alt) if f.max_alt is not none else '-' }}</span></div>
+      <div class="tile"><span class="k">Time Tracked</span><span class="v">{{ summ.duration_min ~ ' min' if summ.duration_min is not none else '-' }}</span></div>
+      <div class="tile"><span class="k">Average Climb</span><span class="v">{{ summ.ascent_ms | u_vspd }}</span></div>
+      <div class="tile"><span class="k">Average Descent</span><span class="v">{{ summ.descent_ms | u_vspd }}</span></div>
+      <div class="tile"><span class="k">Drift, Launch to Landing</span><span class="v">{{ summ.drift_km | u_dist }}</span></div>
+    </div>
+  </div>
 </div>
 
-<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><label style="margin:0">Icon size <select id="f-isize" style="width:auto"><option value="75">Small</option><option value="100">Medium</option><option value="125">Large</option><option value="160">Extra large</option><option value="200">Huge</option></select></label>
-  <label style="margin:0">Labels <select id="f-labels" style="width:auto"><option value="1">Shown</option><option value="0">Hidden (hover for the details)</option></select></label></div>
-<div class="panel" style="padding:10px;display:flex;flex-direction:column;gap:8px;margin-bottom:14px"><div id="sr-host"><div class="dim" id="sr-idle" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.85rem"><button class="btn small" type="button" id="f-replay" title="Play this flight back on the map below">Replay</button></div></div><div id="fmap" style="height:460px;border-radius:14px;overflow:hidden"></div></div>
+<div class="dash">
+<div class="panel mapcard bigmap c8" id="f-mapcard">
+  <div id="sr-host"><div class="dim" id="sr-idle" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn small" type="button" id="f-replay" title="Play this flight back on the map below" style="margin:0">Replay</button></div></div>
+  <div class="f-tools"><label style="margin:0">Icon size <select id="f-isize" style="width:auto;margin:0"><option value="75">Small</option><option value="100">Medium</option><option value="125">Large</option><option value="160">Extra large</option><option value="200">Huge</option></select></label>
+    <label style="margin:0">Labels <select id="f-labels" style="width:auto;margin:0"><option value="1">Shown</option><option value="0">Hidden (hover for the details)</option></select></label></div>
+  <div id="fmap" class="fill" style="min-height:520px"></div>
+</div>
 
-{% call sec('now', 'Telemetry Now', True) %}
+{% call sec('now', 'Telemetry Now', True, False, 'c4') %}
   <div class="dim" style="font-size:.8rem;margin:0 0 8px"><span id="live-note">{% if f.status == 'aloft' %}Updates by itself every {{ sonde_live }} seconds while the balloon is in the air.{% else %}The last telemetry received.{% endif %}</span></div>
-  <div id="live-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 18px;font-size:.88rem"></div>
+  <div id="live-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 18px;font-size:.85rem"></div>
 {% endcall %}
 
-{% call sec('recovery', 'Recovery', True) %}
+{% call sec('recovery', 'Recovery', True, False, 'c6') %}
   <div id="rec-body">
   {% if recs %}{% for r in recs %}<div style="margin-bottom:8px"><b>{% if r.recovered %}Recovered{% elif r.planned %}Recovery planned{% else %}Looked for, not found{% endif %}</b> by {{ r.by or 'someone' }} <span class="dim">&middot; {{ r.time[:16].replace('T', ' ') }} UTC{% if r.software %} &middot; reported with {{ r.software }}{% endif %}</span>{% if r.note %}<br><span class="dim">{{ r.note }}</span>{% endif %}{% if r.lat is not none %}<br><span class="mono dim">{{ '%.5f' % r.lat }}, {{ '%.5f' % r.lon }}</span>{% endif %}</div>{% endfor %}
   {% else %}<p class="dim" style="margin:0">{% if phase == 'landed' or phase == 'lost' %}Nobody has reported finding this sonde yet.{% else %}It has not landed yet.{% endif %} Recovery reports come from <a href="https://sondehub.org" target="_blank" rel="noopener">SondeHub</a> (chasers file them there, or with the tracker's Found button).</p>{% endif %}
@@ -81,9 +94,9 @@
   {% endif %}
 {% endcall %}
 
-{% call sec('details', 'Flight Details', True) %}
-  <table style="max-width:760px">
-    <tr><th style="width:210px">Serial</th><td class="mono copyable">{{ f.serial }}</td></tr>
+{% call sec('details', 'Flight Details', True, False, 'c6') %}
+  <table class="facts">
+    <tr><th>Serial</th><td class="mono copyable">{{ f.serial }}</td></tr>
     <tr><th>Type</th><td>{{ f.manufacturer }} {{ f.type }}{% if f.subtype and f.subtype != f.type %} ({{ f.subtype }}){% endif %}{% if f.kind == 'amateur' %} amateur balloon payload{% endif %}</td></tr>
     {% if f.frequency %}<tr><th>Frequency</th><td class="mono">{{ '%.3f' % f.frequency }} MHz</td></tr>{% endif %}
     <tr><th>Source</th><td>{% if f.agency %}{{ f.agency }}{% elif f.kind == 'amateur' %}Amateur{% else %}Other radiosonde (not from a National Weather Service site){% endif %}</td></tr>
@@ -100,19 +113,19 @@
   </table>
 {% endcall %}
 
-{% call sec('heard', 'Heard By', True, True) %}
+{% call sec('heard', 'Heard By', True, True, 'c12') %}
   <div class="tfilterbar" style="margin:0 0 8px"><input type="search" id="hf-q" placeholder="Search the receiving stations" aria-label="Search the receiving stations" style="max-width:260px">
     <label style="margin:0"><input type="checkbox" id="hf-claimed"> Claimed only</label><label style="margin:0"><input type="checkbox" id="hf-pos"> With a known position only</label>
     <label style="margin:0">Heard in the last <select id="hf-age"><option value="">any time</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="3600">hour</option><option value="21600">6 hours</option></select></label><label style="margin:0">Sort by <select id="hf-sort"><option value="snr">Signal now</option><option value="best_snr">Best signal</option><option value="callsign">Receiving station</option><option value="freq">Frequency</option><option value="packets">Messages</option><option value="az">Direction</option><option value="el">Elevation</option><option value="range_km">Distance</option><option value="age">Last heard</option></select></label><button type="button" class="btn small neutral" id="hf-dir" style="margin:0" aria-label="Reverse the sort order">High to Low</button><span class="dim tcount" id="hf-count"></span></div>
   <div class="dim" style="font-size:.8rem;margin:0 0 6px">Choose Sort by, or click a heading. The signal is each station's latest reading and changes while the balloon is in the air. Direction, elevation and distance from a station are shown only where its owner shares its position.</div>
-  <table id="heard-tbl"><thead><tr><th data-k="callsign">Receiving Station</th><th data-k="snr">Signal Now</th><th data-k="best_snr">Best Signal</th><th data-k="freq">Frequency</th><th data-k="packets">Messages</th><th data-k="az">Direction</th><th data-k="el">Elevation</th><th data-k="range_km">Distance</th><th data-k="age">Last Heard</th></tr></thead>
+  <div class="tbox"><table id="heard-tbl"><thead><tr><th data-k="callsign">Receiving Station</th><th data-k="snr">Signal Now</th><th data-k="best_snr">Best Signal</th><th data-k="freq">Frequency</th><th data-k="packets">Messages</th><th data-k="az">Direction</th><th data-k="el">Elevation</th><th data-k="range_km">Distance</th><th data-k="age">Last Heard</th></tr></thead>
   <tbody>{% for h in heard %}<tr><td><a class="mono" href="/sondes/stations/{{ h.callsign | callurl }}">{{ h.callsign }}</a>{% if h.claimed %} <span class="tag live">claimed</span>{% endif %}</td><td>{{ '%.1f dB' % h.snr if h.snr is not none else '-' }}</td><td>{{ '%.1f dB' % h.best_snr if h.best_snr is not none else '-' }}</td><td>{{ '%.3f MHz' % h.freq if h.freq else '-' }}</td><td>{{ h.packets }}</td><td>{{ h.look.az ~ '°' if h.look else '-' }}</td><td>{{ h.look.el ~ '°' if h.look else '-' }}</td><td>{{ h.look.range_km ~ ' km' if h.look else '-' }}</td><td>{{ h.age }} s ago</td></tr>
-  {% else %}<tr><td colspan="9" class="dim">No receiving station is recorded for this flight.</td></tr>{% endfor %}</tbody></table>
+  {% else %}<tr><td colspan="9" class="dim">No receiving station is recorded for this flight.</td></tr>{% endfor %}</tbody></table></div>
 {% endcall %}
 
-{% call sec('charts', 'Charts', True, True) %}
+{% call sec('charts', 'Charts', True, True, 'c12') %}
   <div class="dim" style="font-size:.8rem;margin-bottom:6px">Move the pointer over a chart to read it. Time is minutes from the first position stored.</div>
-  <div class="wxcharts">
+  <div class="charts3">
     <div class="wxchart"><h3><svg class="wxi tile-i"><use href="#wxi-cloud"/></svg>Altitude</h3><div id="ch-alt"></div><div class="dim" style="font-size:.8rem">Height above sea level ({{ unit_name('alt') }}) by time since launch</div></div>
     <div class="wxchart"><h3><svg class="wxi tile-i"><use href="#wxi-rate"/></svg>Climb and Descent Rate</h3><div id="ch-vv"></div><div class="dim" style="font-size:.8rem">Vertical speed ({{ unit_name('vspd') }}): up is positive</div></div>
     <div class="wxchart"><h3><svg class="wxi tile-i"><use href="#wxi-temp"/></svg>Temperature and Dew Point by Height</h3><div id="ch-temp"></div><div class="dim" style="font-size:.8rem">Air temperature and dew point ({{ unit_name('temp') }}) on the way up &nbsp; <span style="color:#ff6b6b">&#9632;</span> Temperature &nbsp; <span style="color:#4fb3ff">&#9632;</span> Dew point</div></div>
@@ -123,15 +136,16 @@
   </div>
 {% endcall %}
 
-{% call sec('skewt', 'Skew-T Diagram', False) %}
+{% call sec('skewt', 'Skew-T Diagram', False, False, 'c12') %}
   <h3 style="margin:0 0 4px;font-size:.95rem;display:flex;gap:6px;align-items:center"><svg class="wxi tile-i"><use href="#wxi-dew"/></svg>Temperature and Dew Point Against Pressure</h3>
   <p class="dim" style="margin-top:0;font-size:.85rem">The atmosphere the balloon measured on the way up: temperature (red) and dew point (blue) against pressure. Radiosonde humidity and temperature sensors are not calibrated by the receivers, so treat the values as indicative.</p>
   <div id="skewt"></div>
 {% endcall %}
 
+</div>
 <p class="dim" style="font-size:.8rem">{{ credit }}. Telemetry is uploaded by volunteers' receiving stations to <a href="https://sondehub.org" target="_blank" rel="noopener">SondeHub</a> and shared under the <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">Creative Commons BY-SA 2.0</a> license; what you download from this page carries the same license.</p>
 
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/sondechart.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/sondeicons.js"></script>

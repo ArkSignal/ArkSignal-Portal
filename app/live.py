@@ -310,10 +310,9 @@ def _map_settings():
 @bp.route("/")
 def home():
     """The ArkSignal overview: what is happening right now and a card for every service."""
-    from . import mlat, releasenotes, status
+    from . import releasenotes, status
     rows = fd.public_feeders(cfg("default_rank_period"), cfg("default_rank_sort"))
     totals = fd.network_totals()
-    mlat_on = cfg("mlat_enabled") == "1"
     try:
         release = next((e for e in releasenotes.entries() if e["version"] != "next"), None)
     except Exception:
@@ -336,9 +335,16 @@ def home():
             get_db().rollback()
     from . import services
     from .roadmap import coming_services
-    return render_template("overview.html", coming=coming_services(), svc_now=services.collect("home_now"), svc_cards=services.home_cards(current_user.is_authenticated), wx=wx_card, sonde=sonde_card, layers=homemap.layers(), stations=fd.online_in_state(), ar=arkansas.js_config(), named=totals["claimed"], tagline=cfg("site_tagline"),
-                           refresh=cfg_int("home_refresh_seconds"), m=_map_settings(), mlat_on=mlat_on, mlat_working=len(mlat.working_uuids()) if mlat_on else 0,
+    return render_template("overview.html", coming=coming_services(), svc_now=services.collect("home_now"), pills=services.collect("home_pill"), svc_cards=services.home_cards(current_user.is_authenticated), wx=wx_card, sonde=sonde_card, layers=homemap.layers(), ar=arkansas.js_config(), named=totals["claimed"], stations=totals["online"], tagline=cfg("site_tagline"),
+                           refresh=cfg_int("home_refresh_seconds"), m=_map_settings(),
                            status=status.run(False, sources=False), release=release, home_area=[float(x) for x in cfg("home_map_area").split(",")])
+
+
+@bp.route("/home/pills")
+def home_pills():
+    """The counts above the home map, for the page to refresh without a reload."""
+    from . import services
+    return render_template("partials/_home_pills.html", pills=services.collect("home_pill"))
 
 
 @bp.route("/home/now")
@@ -579,12 +585,40 @@ def flight_history():
 
 @bp.route("/flight/")
 def flight_search():
-    return render_template("flight_search.html", q=request.args.get("q", "")[:20])
+    country, region = geo.chosen() if geo.loaded() else ("", "")
+    return render_template("flight_search.html", q=request.args.get("q", "")[:20], places=geo.loaded(), country=country, region=region)
+
+
+@bp.route("/api/aircraft-places.json")
+def api_aircraft_places():
+    """Which country and state each aircraft in the air is over, for the Flights page's filter. Positions are taken to about a kilometer, and one answer serves everyone for a few seconds."""
+    def load():
+        data, err = hub_aircraft()
+        if err or not geo.loaded():
+            return None
+        aircraft = data["aircraft"]
+        tags = geo.tag([(round(a["lat"], 2), round(a["lon"], 2)) if a.get("lat") is not None else None for a in aircraft])
+        countries, regions = geo.names()
+        home_country, home_regions = geo.home()
+        return {"at": {a["hex"]: [c, r or ""] for a, (c, r) in zip(aircraft, tags) if c}, "countries": {c: countries.get(c, c) for c, _r in tags if c},
+                "regions": {r: regions.get(r, r) for _c, r in tags if r}, "home": home_country, "home_regions": home_regions}
+    out = cached("aircraft-places", load, 5)
+    resp = jsonify(out or {"at": None})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @bp.route("/cockpit/<hex_>")
 def cockpit_moved(hex_):
     return redirect("/skyview/" + hex_, code=301)
+
+
+@bp.route("/live/3d")
+def live3d():
+    """The 3D Map: the live aircraft on a tilted map, each drawn at its height and pointed the way it is flying."""
+    c = {"lib": cfg("maplibre_base_url"), "dem": cfg("skyview_dem_url"), "imagery": cfg("skyview_imagery_url"), "street": cfg("map_tile_url"),
+         "pitch": cfg_int("live3d_pitch"), "exag": float(cfg("live3d_height_exaggeration"))}
+    return render_template("live3d.html", c=c, m=_map_settings())
 
 
 @bp.route("/skyview/<hex_>")

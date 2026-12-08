@@ -68,6 +68,20 @@ with app.app_context():
         tr.save_media("hospital", "zz-ar-er", "", "", "")
         check("clearing all three hands it back to the lookup", tr._save_media("hospital", "zz-ar-er", "https://found.example", None, "Wikidata") and tr.media_for("hospital", "zz-ar-er")["website"] == "https://found.example")
         d.execute("DELETE FROM place_media WHERE kind='hospital' AND key LIKE 'zz-%'")
+        # ---- a neighbor is not mistaken for the hospital, and what was taken from one is given back
+        uams = "University of Arkansas Medical Sciences"
+        check("sharing only the state's name is not a match (UAMS is not the Arkansas State Hospital)", tr._match(uams, "Little Rock", "Arkansas State Hospital") == 0, tr._match(uams, "Little Rock", "Arkansas State Hospital"))
+        check("an entry named by the hospital's initials is it", tr._match(uams, "Little Rock", "UAMS Medical Center") == 1)
+        check("sharing only the town is not a match", tr._match("Little Rock Surgery Hospital", "Little Rock", "Little Rock Heart Clinic") == 0)
+        check("a hospital still matches its own name", tr._match("Arkansas State Hospital", "Little Rock", "Arkansas State Hospital") == 1 and tr._match("Baptist Health Medical Center Little Rock", "Little Rock", "Baptist Health Medical Center") >= 0.5)
+        check("the author's name is not doubled by Commons' hidden copy", tr._plain('<span>Unknown author</span><span style="display: none;">Unknown author</span>') == "Unknown author")
+        tr._save_media("hospital", "zz-ar-er", "https://neighbor.example", ("https://neighbor/p.jpg", "Someone", "https://neighbor/page"), "Wikidata")
+        tr._save_media("hospital", "zz-ar-er", "", None, "OpenStreetMap")
+        check("a later look-up without a picture keeps the picture's credit", tr.media_for("hospital", "zz-ar-er")["photo_credit"] == "Someone")
+        tr._drop_rejected("zz-ar-er", {"https://neighbor.example"}, {"https://neighbor/p.jpg"})
+        got = tr.media_for("hospital", "zz-ar-er")
+        check("a neighbor's website and picture are taken back", not got["website"] and not got["photo_url"] and not got["photo_credit"], got)
+        d.execute("DELETE FROM place_media WHERE kind='hospital' AND key LIKE 'zz-%'")
     finally:
         for k, v in old.items():
             set_setting(k, v)

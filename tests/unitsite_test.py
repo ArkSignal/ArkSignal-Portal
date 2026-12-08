@@ -23,7 +23,7 @@ psql("insert into sondes (serial, kind, type, first_seen, last_seen, status, las
      "('UNITTEST1','radiosonde','RS41', now() - interval '3 hours', now() - interval '30 minutes','landed', 35.4, -91.8, 150, 35.4, -91.8, 150, 34.8, -92.3, 170, now() - interval '3 hours', 30000, now() - interval '1 hour', 'NWS')")
 time.sleep(6)
 def page(s): return s.get(B + "/sondes/UNITTEST1").text
-def tiles(h): return re.sub(r"<[^>]+>", " ", h[h.index('class="tiles"'):h.index('class="tiles"') + 2600])
+def tiles(h): return re.sub(r"<[^>]+>", " ", h[h.index('class="nowband"'):h.index('id="f-mapcard"')])
 t = tiles(page(anon))
 check("by default the flight page uses feet, ft/min and miles", "ft" in t and "ft/min" in t and " mi" in t and "m/s" not in t and " km" not in t, t[:400])
 for who, s in (("a signed-in member with no choice", me),):

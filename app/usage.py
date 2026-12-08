@@ -41,6 +41,8 @@ NAMES = {
     "davidmegginson.github.io": "OurAirports data",
     "registry.opendata.aws": "AWS Open Data",
     "api.open-meteo.com": "Open-Meteo (GFS forecast winds)",
+    "data.rcc-acis.org": "NOAA climate data (almanac)",
+    "files.airnowtech.org": "EPA AirNow (air quality)",
     "mqtt.meshtastic.org": "Meshtastic public server",
 }
 

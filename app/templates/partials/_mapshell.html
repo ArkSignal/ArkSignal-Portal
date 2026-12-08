@@ -107,7 +107,7 @@
 {# The script every map page shares: label size/background choices, the Layers panel (static/maplayers.js), Filters and Legend buttons, list show/hide, the share link, reset. The page gives
    its own map object and a few hooks: returns the AL (ArkLayers) object so the page can sync it. #}
 {% macro boot(url, storekey) -%}
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/colocate.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/maplayers.js"></script>
@@ -118,6 +118,7 @@
 <script nonce="{{ csp_nonce() }}" src="/static/mapfull.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/mapfit.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/mapfs.js?v={{ app_version }}" data-ark-rerun></script>
+<script nonce="{{ csp_nonce() }}" src="/static/mapdock.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/mapheadfold.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}" src="/static/unitsel.js?v={{ app_version }}" data-ark-rerun></script>
 <script nonce="{{ csp_nonce() }}">

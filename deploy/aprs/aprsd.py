@@ -38,6 +38,7 @@ DEFAULTS = {
     "filter": "r/34.8/-92.4/300",
     "trail_hours": "3",
     "keep_days": "30",
+    "history_days": "30",         # where moving stations have been and what weather stations reported
     "window_hours": "24",
     "write_seconds": "30",
 }
@@ -63,6 +64,8 @@ def init_db():
                 c.execute("CREATE TABLE IF NOT EXISTS trail (call TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL, lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, PRIMARY KEY (call, ts))")
                 c.execute("""CREATE TABLE IF NOT EXISTS weather (call TEXT PRIMARY KEY, ts TIMESTAMPTZ NOT NULL, lat DOUBLE PRECISION, lon DOUBLE PRECISION, temp_c DOUBLE PRECISION, wind_dir INT, wind_ms DOUBLE PRECISION,
                     gust_ms DOUBLE PRECISION, humidity INT, pressure_hpa DOUBLE PRECISION, rain_1h_mm DOUBLE PRECISION, rain_24h_mm DOUBLE PRECISION, rain_mid_mm DOUBLE PRECISION, luminosity INT)""")
+                c.execute("""CREATE TABLE IF NOT EXISTS weather_history (call TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL, temp_c DOUBLE PRECISION, wind_dir INT, wind_ms DOUBLE PRECISION, gust_ms DOUBLE PRECISION, humidity INT,
+                    pressure_hpa DOUBLE PRECISION, rain_1h_mm DOUBLE PRECISION, rain_mid_mm DOUBLE PRECISION, luminosity INT, PRIMARY KEY (call, ts))""")
                 c.execute("CREATE TABLE IF NOT EXISTS hidden (call TEXT PRIMARY KEY, reason TEXT NOT NULL DEFAULT '', added TIMESTAMPTZ NOT NULL DEFAULT now())")
                 for r in c.execute("SELECT call, symbol_table, symbol, speed_kmh, kind FROM stations WHERE kind <> 'weather'").fetchall():   # stations kept before the table was taken into account get the kind the symbol set gives them
                     k = kind_of(r["symbol"], r["symbol_table"], r["speed_kmh"], False)
@@ -259,6 +262,9 @@ def writer():
                         wind_ms=COALESCE(EXCLUDED.wind_ms, weather.wind_ms), gust_ms=COALESCE(EXCLUDED.gust_ms, weather.gust_ms), humidity=COALESCE(EXCLUDED.humidity, weather.humidity),
                         pressure_hpa=COALESCE(EXCLUDED.pressure_hpa, weather.pressure_hpa), rain_1h_mm=COALESCE(EXCLUDED.rain_1h_mm, weather.rain_1h_mm), rain_24h_mm=COALESCE(EXCLUDED.rain_24h_mm, weather.rain_24h_mm),
                         rain_mid_mm=COALESCE(EXCLUDED.rain_mid_mm, weather.rain_mid_mm), luminosity=COALESCE(EXCLUDED.luminosity, weather.luminosity)""", w)
+                    conn.execute("""INSERT INTO weather_history (call, ts, temp_c, wind_dir, wind_ms, gust_ms, humidity, pressure_hpa, rain_1h_mm, rain_mid_mm, luminosity)
+                        SELECT call, date_trunc('second', now()), temp_c, wind_dir, wind_ms, gust_ms, humidity, pressure_hpa, rain_1h_mm, rain_mid_mm, luminosity FROM weather
+                        WHERE call=%(call)s AND NOT EXISTS (SELECT 1 FROM weather_history WHERE call=%(call)s AND ts > now() - interval '5 minutes') ON CONFLICT DO NOTHING""", {"call": r["call"]})
                 STATE["stored"] += 1
         except Exception as e:
             STATE["error"] = "database: " + str(e)[:100]
@@ -274,7 +280,10 @@ def pruner():
     while True:
         try:
             with db() as c:
-                c.execute("DELETE FROM trail WHERE ts < now() - make_interval(hours => %s)", (int(cfg("trail_hours")),))
+                c.execute("DELETE FROM trail WHERE ts < now() - make_interval(hours => %s)", (max(int(cfg("trail_hours")), int(cfg("history_days")) * 24),))
+                c.execute("DELETE FROM weather_history WHERE ts < now() - make_interval(days => %s)", (int(cfg("history_days")),))
+                c.execute("DELETE FROM trail USING hidden h WHERE trail.call = h.call OR regexp_replace(trail.call, '-[0-9]+$', '') = h.call")
+                c.execute("DELETE FROM weather_history USING hidden h WHERE weather_history.call = h.call OR regexp_replace(weather_history.call, '-[0-9]+$', '') = h.call")
                 c.execute("DELETE FROM stations WHERE last_heard < now() - make_interval(days => %s)", (int(cfg("keep_days")),))
                 c.execute("DELETE FROM weather WHERE ts < now() - make_interval(days => %s)", (int(cfg("keep_days")),))
                 c.execute("DELETE FROM stations USING hidden h WHERE stations.call = h.call OR regexp_replace(stations.call, '-[0-9]+$', '') = h.call")
@@ -375,9 +384,15 @@ class H(BaseHTTPRequestHandler):
                     r = c.execute("SELECT * FROM stations WHERE call=%s", (call,)).fetchone()
                     if not r:
                         return self.send({"error": "not found"}, 404)
-                    tr = c.execute("SELECT ts, lat, lon FROM trail WHERE call=%s ORDER BY ts", (call,)).fetchall()
+                    # the short trail unless a longer stretch is asked for (?hours=), never more than is kept; the weather that went before only when asked (?wx_hours=)
+                    keep = max(int(cfg("trail_hours")), int(cfg("history_days")) * 24)
+                    hours = max(1, min(int(q.get("hours") or cfg("trail_hours")), keep))
+                    tr = c.execute("SELECT ts, lat, lon FROM trail WHERE call=%s AND ts > now() - make_interval(hours => %s) ORDER BY ts DESC LIMIT 3000", (call, hours)).fetchall()[::-1]
                     wx = c.execute("SELECT * FROM weather WHERE call=%s", (call,)).fetchone()
-                return self.send({"station": row(r), "trail": [[iso(t["ts"]), t["lat"], t["lon"]] for t in tr], "weather": row(wx) if wx else None})
+                    past = []
+                    if q.get("wx_hours"):
+                        past = c.execute("SELECT * FROM weather_history WHERE call=%s AND ts > now() - make_interval(hours => %s) ORDER BY ts DESC LIMIT 9000", (call, max(1, min(int(q["wx_hours"]), keep)))).fetchall()[::-1]
+                return self.send({"station": row(r), "trail": [[iso(t["ts"]), t["lat"], t["lon"]] for t in tr], "weather": row(wx) if wx else None, "weather_history": [row(x) for x in past]})
             if p == "/weather":
                 where, args = mine_bbox(q)
                 with db() as c:
@@ -410,6 +425,7 @@ class H(BaseHTTPRequestHandler):
                     c.execute("DELETE FROM stations WHERE call=%s OR regexp_replace(call, '-[0-9]+$', '') = %s", (call, call))
                     c.execute("DELETE FROM weather WHERE call=%s OR regexp_replace(call, '-[0-9]+$', '') = %s", (call, call))
                     c.execute("DELETE FROM trail WHERE call=%s OR regexp_replace(call, '-[0-9]+$', '') = %s", (call, call))
+                    c.execute("DELETE FROM weather_history WHERE call=%s OR regexp_replace(call, '-[0-9]+$', '') = %s", (call, call))
                 return self.send({"ok": True})
             if p == "/unhide":
                 with db() as c:

@@ -1,33 +1,40 @@
 {% extends "base.html" %}
+{% from "partials/_feedsec.html" import sec with context %}
 {% block title %}Mesh Health{% endblock %}
 {% block content %}
-<h1>Mesh <span>Health</span></h1>
-<div class="sub">What needs attention on the Arkansas mesh, from what its nodes report: low batteries, routers that have gone quiet, old firmware and busy channels. {{ credit }}. Limits are set in <a href="/admin/settings/mesh#sec-mesh-nodes">Settings &gt; Mesh Nodes</a>.</div>
-<div class="tiles" style="margin-bottom:14px">
-  <div class="panel tile"><div class="tv">{{ h.total }}</div><div class="tl">Nodes heard in the last {{ h.days }} days</div></div>
-  <div class="panel tile"><div class="tv">{{ h.active }}</div><div class="tl">Heard in the last 24 hours</div></div>
-  <div class="panel tile"><div class="tv">{{ h.routers }}</div><div class="tl">Routers and repeaters ({{ h.routers_quiet | length }} quiet)</div></div>
-  <div class="panel tile"><div class="tv">{{ h.newest_fw or '-' }}</div><div class="tl">Newest Meshtastic firmware seen{% if h.project_fw %} (the project's newest: {{ h.project_fw }}){% endif %}</div></div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<style>.mh-why{margin:0 0 8px;font-size:.8rem;color:var(--dim)}.mh-ok{display:flex;gap:10px;align-items:center;color:var(--dim);margin:0}.mh-ok::before{content:"\2713";display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(62,230,168,.16);color:#3ee6a8;font-weight:700;flex:none}.strip .mh-bad .tv{color:#f5c542}</style>
+<div class="ph"><div><h1>Mesh <span>Health</span></h1>
+<div class="sub">What needs attention on the Arkansas mesh, from what its nodes report. {{ credit }}. Limits are set in <a href="/admin/settings/mesh#sec-mesh-nodes">Settings &gt; Mesh Nodes</a>.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/mesh/map">Mesh Map</a> <a class="btn neutral" href="/mesh/nodes">All Nodes</a> <a class="btn neutral" href="/mesh/">Overview</a></div></div>
+<div class="panel strip">
+  <div><div class="tl">Heard</div><div class="tv">{{ h.total }}</div><div class="tl">nodes in {{ h.days }} days</div></div>
+  <div><div class="tl">Active</div><div class="tv">{{ h.active }}</div><div class="tl">in the last 24 hours</div></div>
+  <a href="#sec-quiet" class="{{ 'mh-bad' if h.routers_quiet }}"><div class="tl">Quiet Routers</div><div class="tv">{{ h.routers_quiet | length }}</div><div class="tl">of {{ h.routers }} routers and repeaters</div></a>
+  <a href="#sec-battery" class="{{ 'mh-bad' if h.low_battery }}"><div class="tl">Low Batteries</div><div class="tv">{{ h.low_battery | length }}</div><div class="tl">at {{ h.low_pct }}% or less</div></a>
+  <a href="#sec-busy" class="{{ 'mh-bad' if h.busy }}"><div class="tl">Busy Channels</div><div class="tv">{{ h.busy | length }}</div><div class="tl">at {{ h.busy_pct }}% or more</div></a>
+  <a href="#sec-firmware" class="{{ 'mh-bad' if h.old_fw }}"><div class="tl">Older Firmware</div><div class="tv">{{ h.old_fw | length }}</div><div class="tl">newest seen {{ h.newest_fw or '-' }}</div></a>
 </div>
 {% macro nodetable(rows, empty, label='', key='', fmt='') %}
-  {% if rows %}<table class="sortable"><thead><tr><th data-sort="text">Node</th><th data-sort="text">Network</th>{% if label %}<th data-sort="text">{{ label }}</th>{% endif %}<th data-sort="text">Last Heard</th></tr></thead><tbody>
-  {% for n in rows %}<tr><td><a href="/mesh/{{ n.slug }}">{{ n.long_name or n.short_name or n.id }}</a></td><td>{{ 'MeshCore' if n.network == 'meshcore' else 'Meshtastic' }}</td>{% if label %}<td>{% if fmt == 'pct' %}{{ n[key] }}%{% elif fmt == 'pct0' %}{{ '%.0f' % n[key] }}%{% else %}{{ n[key] or '-' }}{% endif %}</td>{% endif %}<td><time class="ts" datetime="{{ n.last_seen }}" data-fmt="dt">{{ n.last_seen[:16].replace('T', ' ') }}</time></td></tr>{% endfor %}</tbody></table>
+  {% if rows %}<div class="tbox"><table class="sortable"><thead><tr><th data-sort="text">Node</th><th data-sort="text">Network</th>{% if label %}<th data-sort="text">{{ label }}</th>{% endif %}<th data-sort="text">Last Heard</th></tr></thead><tbody>
+  {% for n in rows %}<tr><td><a href="/mesh/{{ n.slug }}">{{ n.long_name or n.short_name or n.id }}</a></td><td>{{ 'MeshCore' if n.network == 'meshcore' else 'Meshtastic' }}</td>{% if label %}<td>{% if fmt == 'pct' %}{{ n[key] }}%{% elif fmt == 'pct0' %}{{ '%.0f' % n[key] }}%{% else %}{{ n[key] or '-' }}{% endif %}</td>{% endif %}<td><time class="ts" datetime="{{ n.last_seen }}" data-fmt="dt">{{ n.last_seen[:16].replace('T', ' ') }}</time></td></tr>{% endfor %}</tbody></table></div>
   {% else %}<p class="dim" style="margin:0">{{ empty }}</p>{% endif %}
 {% endmacro %}
-<div class="panel" style="margin-bottom:14px;overflow-x:auto"><h3 style="margin-top:0">Routers and Repeaters Gone Quiet ({{ h.routers_quiet | length }})</h3>
-  <p class="dim" style="margin-top:0">Routers and repeaters heard in the last {{ h.days }} days but not for {{ h.offline_hours }} hours: they carry the mesh for others.</p>
-  {{ nodetable(h.routers_quiet, 'Every router and repeater has been heard lately.') }}</div>
-<div class="panel" style="margin-bottom:14px;overflow-x:auto"><h3 style="margin-top:0">Low Batteries ({{ h.low_battery | length }})</h3>
-  <p class="dim" style="margin-top:0">Reporting {{ h.low_pct }}% or less (a node on external power reports 101).</p>
-  {{ nodetable(h.low_battery, 'No node reports a low battery.', 'Battery', 'battery', 'pct') }}</div>
-<div class="panel" style="margin-bottom:14px;overflow-x:auto"><h3 style="margin-top:0">Busy Channels ({{ h.busy | length }})</h3>
-  <p class="dim" style="margin-top:0">Channel use of {{ h.busy_pct }}% or more: the radio channel around that node is crowded, so messages are lost.</p>
-  {{ nodetable(h.busy, 'No node reports a crowded channel.', 'Channel Use', 'channel_util', 'pct0') }}</div>
-<div class="panel" style="margin-bottom:14px;overflow-x:auto"><h3 style="margin-top:0">Older Firmware ({{ h.old_fw | length }})</h3>
-  <p class="dim" style="margin-top:0">Meshtastic nodes running a release older than the newest one seen on the network (<span class="mono">{{ h.newest_fw or '-' }}</span>) by more than {{ h.fw_gap }} minor versions.</p>
-  {{ nodetable(h.old_fw, 'Every node is on a recent release.', 'Firmware', 'firmware', '') }}</div>
-<div class="panel" style="overflow-x:auto"><h3 style="margin-top:0">Where Routers Are Missing</h3>
-  <p class="dim" style="margin-top:0">Places with several nodes and no router or repeater within {{ h.gap_mi }} miles, a likely place for a new one (nodes that published a position).</p>
-  {% if h.gaps %}<table><thead><tr><th>Near</th><th>Nodes</th><th>Closest Router or Repeater</th></tr></thead><tbody>{% for g in h.gaps %}<tr><td><a href="/mesh/map?lat={{ g.lat }}&amp;lon={{ g.lon }}&amp;zoom=11">{{ '%.2f' % g.lat }}, {{ '%.2f' % g.lon }}</a></td><td>{{ g.count }}</td><td>{{ ('%.0f miles' % g.router_mi) if g.router_mi is not none else 'none known' }}</td></tr>{% endfor %}</tbody></table>
-  {% else %}<p class="dim" style="margin:0">Every group of nodes has a router or repeater near it.</p>{% endif %}</div>
+{% macro box(id, title, why, rows, empty, label='', key='', fmt='') %}
+  {% call sec(id, title ~ ' (' ~ rows | length ~ ')', True, False, 'c6') %}
+    <p class="mh-why">{{ why }}</p>
+    {% if rows %}{{ nodetable(rows, empty, label, key, fmt) }}{% else %}<p class="mh-ok">{{ empty }}</p>{% endif %}
+  {% endcall %}
+{% endmacro %}
+<div class="dash">
+  {{ box('quiet', 'Routers and Repeaters Gone Quiet', 'Heard in the last ' ~ h.days ~ ' days but not for ' ~ h.offline_hours ~ ' hours: they carry the mesh for others.', h.routers_quiet, 'Every router and repeater has been heard lately.') }}
+  {{ box('battery', 'Low Batteries', 'Reporting ' ~ h.low_pct ~ '% or less (a node on external power reports 101).', h.low_battery, 'No node reports a low battery.', 'Battery', 'battery', 'pct') }}
+  {{ box('busy', 'Busy Channels', 'Channel use of ' ~ h.busy_pct ~ '% or more: the radio channel around that node is crowded, so messages are lost.', h.busy, 'No node reports a crowded channel.', 'Channel Use', 'channel_util', 'pct0') }}
+  {{ box('firmware', 'Older Firmware', 'Meshtastic nodes older than the newest release seen (' ~ (h.newest_fw or '-') ~ ') by more than ' ~ h.fw_gap ~ ' minor versions.' ~ (' For comparison, the project\'s newest: ' ~ h.project_fw ~ '.' if h.project_fw else ''), h.old_fw, 'Every node is on a recent release.', 'Firmware', 'firmware') }}
+  {% call sec('gaps', 'Where Routers Are Missing', True, False, 'c12') %}
+    <p class="mh-why">Places with several nodes and no router or repeater within {{ h.gap_mi }} miles, a likely place for a new one (nodes that published a position).</p>
+    {% if h.gaps %}<div class="tbox"><table><thead><tr><th>Near</th><th>Nodes</th><th>Closest Router or Repeater</th></tr></thead><tbody>{% for g in h.gaps %}<tr><td><a href="/mesh/map?lat={{ g.lat }}&amp;lon={{ g.lon }}&amp;zoom=11">{{ '%.2f' % g.lat }}, {{ '%.2f' % g.lon }}</a></td><td>{{ g.count }}</td><td>{{ ('%.0f miles' % g.router_mi) if g.router_mi is not none else 'none known' }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="mh-ok">Every group of nodes has a router or repeater near it.</p>{% endif %}
+  {% endcall %}
+</div>
 {% endblock %}

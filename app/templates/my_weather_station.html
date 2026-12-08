@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ r.sid or 'My Weather Station' }}{% endblock %}
 {% block content %}
+{% include "partials/_wxicons.html" %}
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 {% with active = 'weather' %}{% include "partials/_my_subnav.html" %}{% endwith %}
 <h1>My <span>Weather Station</span> {{ r.sid or '' }}</h1>
 <div class="sub">{{ kinds[r.kind] }} &middot; {% if r.disabled %}switched off by an administrator{% elif online %}reporting{% else %}no recent report{% endif %}{% if r.last_report %}, last report {{ r.last_report | localtime("%b %-d %H:%M") }}{% endif %}</div>
@@ -11,17 +13,11 @@
 
 <details class="panel setsec" id="sec-latest-reading" open><summary><span class="role-name">Latest Reading</span></summary><div class="secbody">
   {% if la.temp_f is none and la.hum is none and la.wind_mph is none %}<p class="dim" style="margin:0">Nothing has arrived yet. {% if addr %}Set up your station with the address below; a reading shows here within a minute or two.{% else %}Use Read Now below to test your keys.{% endif %}</p>
-  {% else %}<table style="max-width:420px">
-    <tr><th>Temperature</th><td class="mono">{{ show('temp_f')[0] }} {{ show('temp_f')[1] }}</td></tr>
-    <tr><th>Humidity</th><td class="mono">{{ show('hum')[0] }}{{ show('hum')[1] }}</td></tr>
-    <tr><th>Pressure</th><td class="mono">{{ show('press_in')[0] }} {{ show('press_in')[1] }}</td></tr>
-    <tr><th>Wind</th><td class="mono">{{ show('wind_mph')[0] }} {{ show('wind_mph')[1] }}</td></tr>
-    <tr><th>Rain Today</th><td class="mono">{{ show('rain_day_in')[0] }} {{ show('rain_day_in')[1] }}</td></tr>
-  </table>{% endif %}
+  {% else %}{% include "partials/_wx_now.html" %}{% endif %}
 </div></details>
 
 {% if addr %}
-<details class="panel setsec" id="sec-upload-address" open style="margin-top:14px"><summary><span class="role-name">Upload Address</span></summary><div class="secbody">
+<details class="panel setsec" id="sec-upload-address" {{ 'open' if not r.last_report }} style="margin-top:14px"><summary><span class="role-name">Upload Address</span></summary><div class="secbody">
   <p style="margin-top:0">This address belongs to your station alone. Anyone who has it can send readings as your station, so keep it private; if it leaks, make a new one below.</p>
   {% if r.kind == 'ecowitt_push' %}
   <p>In the Ecowitt app (WS View Plus) or the gateway's web page: <b>Weather Services &rarr; Customized</b>, choose <b>Ecowitt</b> as the protocol, then enter:</p>
@@ -87,9 +83,9 @@
 
 <details class="panel setsec" id="sec-station" open style="margin-top:14px"><summary><span class="role-name">Station</span></summary><form method="post" action="/my/weather/{{ r.id }}/save" data-async>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label for="n1">Station Name</label><input type="text" id="n1" name="name" maxlength="60" value="{{ r.name }}">
-  <label for="n2">Hardware</label><input type="text" id="n2" name="hardware" maxlength="200" value="{{ r.hardware }}">
-  <label for="n3">About the Station</label><input type="text" id="n3" name="description" maxlength="500" value="{{ r.description }}">
+  <div class="fgrid"><div><label for="n1">Station Name</label><input type="text" id="n1" name="name" maxlength="60" value="{{ r.name }}">
+  </div><div><label for="n2">Hardware</label><input type="text" id="n2" name="hardware" maxlength="200" value="{{ r.hardware }}">
+  </div><div><label for="n3">About the Station</label><input type="text" id="n3" name="description" maxlength="500" value="{{ r.description }}"></div></div>
   {% if r.fuuid %}
   <p class="dim">This station belongs to your ADS-B feeder <a href="/my/feeders/{{ r.fuuid }}" class="mono">{{ r.sid or r.fuuid[:8] }}</a>: its ID, location and location privacy are the feeder's.</p>
   {% else %}

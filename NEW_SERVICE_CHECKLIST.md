@@ -11,6 +11,7 @@ Add one entry to `SERVICES` in `app/services.py`. It gives, with no further page
 - [ ] `about`: the line on the About page (What You Can Do Here Today)
 - [ ] `feed`: the Feed menu entry (and build the `/feed/<service>` How to Feed page)
 - [ ] `home_layers`: the layer(s) on the **home page map** (one legend switch each)
+- [ ] `home_pill`: the **count above the home map** (Arkansas only when the home page is limited to the state), for a service with something to count
 - [ ] `home_now`: the block in the **card beside the home map** (Weather Right Now, Radiosondes Right Now ...); it also refreshes by itself
 - [ ] `admin_tiles`, `admin_attention`, `admin_data`: the **admin Overview** (numbers, things to look at, data kept)
 

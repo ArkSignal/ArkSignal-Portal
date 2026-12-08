@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Radiosonde Statistics{% endblock %}
 {% block content %}
-<h1><span>Radiosonde</span> Statistics</h1>
-<div class="sub">Flights, how high they burst, how long they flew and which receiving stations heard them. Search for a flight (serial), a receiving station or a launch site, choose the kinds of balloon, the status and the dates.</div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>Radiosonde</span> Statistics</h1>
+<div class="sub">Flights, how high they burst, how long they flew and which receiving stations heard them. Search for a flight (serial), a receiving station or a launch site, choose the kinds of balloon, the status and the dates.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/sondes/flights">Flights</a> <a class="btn neutral" href="/sondes/map">Balloon Map</a> <a class="btn neutral" href="/sondes/">Overview</a> </div></div>
 <div class="panel">
   <div class="rsx-filters">
     <div><div class="lv-sub" style="margin-top:0">Dates</div><div class="lv-row" style="margin-top:0"><label>From <input type="date" id="rs-from"></label><label>To <input type="date" id="rs-to"></label></div>
@@ -15,9 +17,12 @@
       <div class="help dim" style="font-size:.78rem">Nothing added means every flight in the dates. Add several flights, stations or sites to compare them.</div></div>
   </div>
 </div>
-<div class="tiles" style="margin-top:14px">
-  <div class="panel tile"><div class="tv" id="rs-n">-</div><div class="tl">Flights</div></div><div class="panel tile"><div class="tv" id="rs-burst">-</div><div class="tl">Average burst height</div></div>
-  <div class="panel tile"><div class="tv" id="rs-min">-</div><div class="tl">Typical flight time (median)</div></div><div class="panel tile"><div class="tv" id="rs-climb">-</div><div class="tl">Average climb</div></div></div>
+<div class="panel strip" style="margin:12px 0 0">
+  <div><div class="tl">Flights</div><div class="tv" id="rs-n">-</div><div class="tl">in the dates chosen</div></div>
+  <div><div class="tl">Burst Height</div><div class="tv" id="rs-burst">-</div><div class="tl">average</div></div>
+  <div><div class="tl">Flight Time</div><div class="tv" id="rs-min">-</div><div class="tl">typical (median)</div></div>
+  <div><div class="tl">Climb</div><div class="tv" id="rs-climb">-</div><div class="tl">average</div></div>
+</div>
 <div class="rsx-two" style="margin-top:14px">
   <div class="panel"><h3 style="margin-top:0">Flights Per Day</h3><div id="rs-days"></div></div>
   <div class="panel"><h3 style="margin-top:0">How High They Burst</h3><div id="rs-hist"></div></div>
@@ -26,8 +31,8 @@
   <div class="panel"><h3 style="margin-top:0">Stations That Heard the Most</h3><table id="rs-top"><thead><tr><th>Receiving station</th><th>Flights heard</th></tr></thead><tbody></tbody></table></div>
   <div class="panel"><h3 style="margin-top:0">By Kind</h3><div id="rs-kinds" class="dim"></div></div>
 </div>
-<div class="panel" style="margin-top:14px;overflow-x:auto"><div class="tfilterbar"><input type="search" class="tfilter" data-table="#rs-tbl" placeholder="Search the flights listed" aria-label="Search the flights listed"><span class="dim tcount"></span></div>
-  <table class="sortable" id="rs-tbl"><thead><tr><th data-sort="text">Flight</th><th data-sort="text">Type</th><th data-sort="text">Source</th><th data-sort="text">Launch site</th><th data-sort="num">Launched</th><th data-sort="num">Burst</th><th data-sort="num">Flight time</th><th data-sort="num">Heard by</th><th data-sort="text">Status</th></tr></thead><tbody></tbody></table>
+<div class="panel tpanel" style="margin-top:14px"><div class="tfilterbar"><input type="search" class="tfilter" data-table="#rs-tbl" placeholder="Search the flights listed" aria-label="Search the flights listed"><span class="dim tcount"></span></div>
+  <div class="tbox tall"><table class="sortable" id="rs-tbl"><thead><tr><th data-sort="text">Flight</th><th data-sort="text">Type</th><th data-sort="text">Source</th><th data-sort="text">Launch site</th><th data-sort="num">Launched</th><th data-sort="num">Burst</th><th data-sort="num">Flight time</th><th data-sort="num">Heard by</th><th data-sort="text">Status</th></tr></thead><tbody></tbody></table></div>
   <div class="dim" style="font-size:.78rem" id="rs-more"></div></div>
 {% include "partials/_sondecredit.html" %}
 <script nonce="{{ csp_nonce() }}" src="/static/sondechart.js"></script>

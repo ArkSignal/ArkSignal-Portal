@@ -38,6 +38,7 @@ try:
     d = webdriver.Chrome(options=o)
     try:
         d.get(B + "/live"); time.sleep(3)
+        d.execute_script("document.getElementById('lv-searchbtn').click()"); time.sleep(.5)   # Search is a button on the map toolbar
         box = d.find_element(By.ID, "q"); box.send_keys("Hot Springs"); time.sleep(1.5)
         links = d.find_elements(By.CSS_SELECTOR, "#lv-places a")
         check("typing a city offers places on the live map", links and "Hot Springs" in links[0].text, [l.text for l in links])

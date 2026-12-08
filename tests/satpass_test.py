@@ -99,6 +99,7 @@ check("the picker has grouped toggle buttons, All, None, Only These, a filter bo
 check("every satellite's name in the passes opens its card", 'class="sp-open"' in t and "How to work" in t)
 check("the passes carry the downlink and the Doppler shift from rise to set (high to low)", "Doppler (kHz)" in t and (lambda m: len(m) > 5 and sum(1 for a, b in m if not float(a) > 0 > float(b)) <= 1)(re.findall(r'class="mono">([+-]\d+\.\d) to ([+-]\d+\.\d)', t)))
 
+t = anon.get(B + "/radio/satellites?hours=48").text   # two days: the space station can go more than twelve hours between passes
 _tb = re.findall(r'<div class="sp-cap">([^<]*)</div>', t)
 _one = re.search(r'<div class="sp-cap">Voice Repeater[^<]*</div>(.*?)</div></div>', t, re.S)
 _cells = re.findall(r"<span>(\d+\.\d{4})</span><span>(\d+\.\d{4})</span>", _one.group(1)) if _one else []
@@ -123,6 +124,19 @@ check("the space station's card lists each of its radios with its frequencies", 
 check("it has an Operators Report column, with a report or a plain 'no reports' for every radio", "Operators Report" in issp and issp.count("sp-st sp-") + issp.count("No reports in") >= 6, issp.count("sp-st sp-"))
 check("a satellite with one radio shows the operators' report too", "Operators Report" in anon.get(B + "/radio/satellites?sel=1&sat=27607").text)
 check("the passes list the other radios' downlinks of the space station", "also 2395.000" in issp or "no pass" in issp.lower() or "No pass climbs" in issp, issp[:100])
+# the satellites added in 2026-12: some are in no CelesTrak group, and the newest have catalog numbers the two-line format cannot hold
+have_ = psql("select norad from sat_tle where norad in (101101,101102,101098,100470,68446,43678,67291,69912,66778) order by norad").split()
+check("satellites in no group are fetched one by one, including numbers above 99999", len(have_) >= 8 and "101101" in have_, have_)
+check("they are named by their OSCAR number", "SO-131" in psql("select name from sat_tle where norad=101101") and "AO-129" in psql("select name from sat_tle where norad=101098"))
+new_ = anon.get(B + "/radio/satellites?sel=1&sat=101101&sat=101098&sat=43678&hours=168&min=0").text
+check("SO-131, AO-129 and PO-101 show passes, frequencies and an Operators Report", all(x in new_ for x in ("436.888", "145.925", "435.900", "145.900", "141.3 Hz", "Operators Report")) and 'id="sp-passes"' in new_, new_[:80])
+check("fast packet satellites are filtered as Packet data, not APRS", "Packet data" in t)
+def reach(q):
+    g = anon.get(B + "/api/satellites.geojson?sat=25544" + q).json()["features"]
+    return max([len(f["geometry"]["coordinates"]) for f in g if f["geometry"]["type"] == "LineString"] or [0])
+check("the satellite's path runs a whole orbit ahead, and a visitor can ask for two or four", reach("") == 96 and reach("&ahead=190") == 191 and reach("&ahead=380") == 381 and reach("&ahead=99999") == 96, (reach(""), reach("&ahead=190")))
+check("the Satellite Map offers the choice", all(x in anon.get(B + "/radio/satellites/map").text for x in ('id="sm-ahead"', "1 orbit", "4 orbits")))
+check("the page opens looking 12 hours ahead", '<option value="12" selected>' in anon.get(B + "/radio/satellites").text)
 # the amateur satellites an Arkansas station can work, and the fixed GOES weather satellites
 check("the orbit data holds the added amateur satellites and the two GOES satellites", int(psql("select count(*) from sat_tle where norad in (61781,43803,39444,59112,26931,40908,60133,51850)") or 0) >= 6, psql("select norad from sat_tle order by norad"))
 am_ = anon.get(B + "/radio/satellites?sel=1&sat=61781&sat=43803&sat=39444&sat=59112&sat=26931").text

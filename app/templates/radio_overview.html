@@ -1,30 +1,51 @@
 {% extends "base.html" %}
+{% from "partials/_feedsec.html" import sec with context %}
 {% block title %}Radio{% endblock %}
 {% block content %}
-<h1><span>Radio</span></h1>
-<div class="sub">Amateur radio on the network: the repeaters of Arkansas, the APRS network, satellite passes and pictures, nets and Winlink gateways, space weather, the frequencies people ask about, and call sign, DMR contact and talkgroup lookups.</div>
-<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:14px">
-  {% if rep_on %}<div class="panel tile"><div class="tl" style="font-weight:700;font-size:1.05rem">Repeaters</div><div class="tv">{{ rep.total }}</div>
-    <div class="tl">{{ rep.active }} active{% if rep.dmr %}, {{ rep.dmr }} DMR{% endif %}. FM, DMR, D-STAR, Fusion and P25 around Arkansas.</div>
-    <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="/repeaters/">Repeater List</a><a class="btn small neutral" href="/repeaters/map">Repeater Map</a><a class="btn small neutral" href="/my/repeaters">My Repeaters</a></p></div>{% endif %}
-  {% if aprs_on %}<div class="panel tile"><div class="tl" style="font-weight:700;font-size:1.05rem">APRS</div><div class="tv">{{ aprs.get('stations', aprs.get('total', '-')) if aprs else '-' }}</div>
-    <div class="tl">Stations heard on the APRS network: digipeaters, gateways, weather stations and more.</div>
-    <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="/aprs/">APRS Stations</a><a class="btn small neutral" href="/aprs/map">APRS Map</a><a class="btn small neutral" href="/aprs/weather">APRS Weather</a></p></div>{% endif %}
-  {% if satpass_on or satimg_on %}<div class="panel tile"><div class="tl" style="font-weight:700;font-size:1.05rem">Satellites</div><div class="tv">{{ sat.pictures if sat else '-' }}</div>
-    <div class="tl">{% if satimg_on %}Weather satellite pictures decoded by members' own receivers{% if sat %} ({{ sat.active }} receiver{{ '' if sat.active == 1 else 's' }} sending){% endif %}. {% endif %}{% if satpass_on %}When the space station, weather satellites and amateur radio satellites pass over you, with their frequencies and how to work them.{% endif %}</div>
-    <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">{% if satpass_on %}<a class="btn small" href="/radio/satellites">Satellite Passes</a>{% endif %}{% if satimg_on %}<a class="btn small neutral" href="/radio/satellite-images">Satellite Images</a><a class="btn small neutral" href="/feed/satellites">How to Feed</a><a class="btn small neutral" href="/my/sat-receivers">My Receivers</a>{% endif %}</p></div>{% endif %}
-  {% if lists_on %}<div class="panel tile"><div class="tl" style="font-weight:700;font-size:1.05rem">Nets and Winlink Gateways</div><div class="tv">{{ nets.nets + nets.gateways if nets else '-' }}</div>
-    <div class="tl">{{ nets.nets if nets else 0 }} net{{ '' if nets and nets.nets == 1 else 's' }} with the time of the next one in your time zone, and {{ nets.gateways if nets else 0 }} Winlink gateway{{ '' if nets and nets.gateways == 1 else 's' }}, kept by the network's members.</div>
-    <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="/radio/nets">Nets</a><a class="btn small neutral" href="/radio/winlink">Winlink Gateways</a><a class="btn small neutral" href="/my/nets">My Nets and Gateways</a></p></div>{% endif %}
-  {% if sw_on %}<div class="panel tile"><div class="tl" style="font-weight:700;font-size:1.05rem">Space Weather</div><div class="tv" style="font-size:1.2rem">HF conditions</div>
-    <div class="tl">NOAA's storm scales, the K index, solar flux and X-ray flares, with a rough guide to which HF bands are open.</div>
-    <p style="margin:10px 0 0"><a class="btn small" href="/radio/space-weather">Space Weather</a></p></div>{% endif %}
-  <div class="panel tile"><div class="tl" style="font-weight:700;font-size:1.05rem">Frequencies</div><div class="tv">{{ nfreq }}</div>
-    <div class="tl">APRS, calling frequencies, FRS, GMRS, MURS, weather radio, marine and mesh.</div>
-    <p style="margin:10px 0 0"><a class="btn small" href="/frequencies">Open Frequencies</a></p></div>
-  {% if lookup %}<div class="panel tile"><div class="tl" style="font-weight:700;font-size:1.05rem">Call Signs, Contacts and Talkgroups</div><div class="tv">{{ dmr.talkgroups }}</div>
-    <div class="tl">Look up a call sign (FCC records), find a DMR contact{% if dmr.contacts %} ({{ dmr.contacts }} kept){% endif %}, and see the talkgroups repeaters use.</div>
-    <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="/callsign">Call Sign Lookup</a><a class="btn small neutral" href="/callsign?tab=contacts">DMR Contacts</a><a class="btn small neutral" href="/callsign?tab=talkgroups">Talkgroups</a></p></div>{% endif %}
+<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<style>.rrow{padding:11px 8px;border-bottom:1px solid var(--line)}.rrow:last-child{border-bottom:0}.rrow .rh{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.rrow .rv{font:700 1.2rem 'JetBrains Mono',monospace;white-space:nowrap}
+.rrow .s{font-size:.82rem;color:var(--dim);margin:2px 0 7px}.rrow .rb{display:flex;gap:6px;flex-wrap:wrap}.rrow .rb .btn{margin:0}</style>
+<div class="ph"><div><h1><span>Radio</span></h1>
+<div class="sub">Amateur radio on the network: repeaters, APRS, satellites, nets and Winlink gateways, space weather, frequencies, and call sign and talkgroup lookups.</div></div>
+<div class="ph-actions">{% if rep_on %}<a class="btn" href="/repeaters/map">Repeater Map</a> {% endif %}{% if aprs_on %}<a class="btn neutral" href="/aprs/map">APRS Map</a> {% endif %}{% if satpass_on %}<a class="btn neutral" href="/radio/satellites">Satellite Passes</a> {% endif %}<a class="btn neutral" href="/frequencies">Frequencies</a></div></div>
+
+<div class="panel strip">
+  {% if rep_on %}<a href="/repeaters/"><div class="tv">{{ rep.total }}</div><div class="tl">Repeaters listed</div></a>
+  <a href="/repeaters/?status=active"><div class="tv">{{ rep.active }}</div><div class="tl">Repeaters active</div></a>{% endif %}
+  {% if aprs_on %}<a href="/aprs/"><div class="tv">{{ aprs.get('stations', aprs.get('total', '-')) if aprs else '-' }}</div><div class="tl">APRS stations</div></a>{% endif %}
+  <a href="/frequencies"><div class="tv">{{ nfreq }}</div><div class="tl">Frequencies</div></a>
+  {% if lookup %}<a href="/callsign?tab=talkgroups"><div class="tv">{{ dmr.talkgroups }}</div><div class="tl">DMR talkgroups</div></a>{% endif %}
+</div>
+
+<div class="dash">
+{% if rep_on %}{% call sec('map', 'Repeaters Around Arkansas', True, cls='c7 eq') %}
+  <div class="mapbox"><div id="minimap"></div></div>
+  <p class="lfoot"><a href="/repeaters/map">Open the Repeater Map</a> <span class="dim" id="mini-note"></span></p>
+{% endcall %}{% endif %}
+{% call sec('services', 'Radio Services', True, cls='c5 eq' if rep_on else 'c12') %}
+  <div class="lbox">
+{% if rep_on %}    <div class="rrow"><div class="rh"><b>Repeaters</b><span class="rv">{{ rep.total }}</span></div><div class="s wrap">{{ rep.active }} active{% if rep.dmr %}, {{ rep.dmr }} DMR{% endif %}. FM, DMR, D-STAR, Fusion and P25 around Arkansas.</div><div class="rb"><a class="btn small" href="/repeaters/">Repeater List</a><a class="btn small neutral" href="/repeaters/map">Repeater Map</a><a class="btn small neutral" href="/my/repeaters">My Repeaters</a></div></div>{% endif %}
+{% if aprs_on %}    <div class="rrow"><div class="rh"><b>APRS</b><span class="rv">{{ aprs.get('stations', aprs.get('total', '-')) if aprs else '-' }}</span></div><div class="s wrap">Stations heard on the APRS network: digipeaters, gateways, weather stations and more.</div><div class="rb"><a class="btn small" href="/aprs/">APRS Stations</a><a class="btn small neutral" href="/aprs/map">APRS Map</a><a class="btn small neutral" href="/aprs/weather">APRS Weather</a></div></div>{% endif %}
+{% if satpass_on or satimg_on %}    <div class="rrow"><div class="rh"><b>Satellites</b><span class="rv">{{ sat.pictures if sat else '' }}</span></div><div class="s wrap">{% if satimg_on %}Weather satellite pictures decoded by members' own receivers{% if sat %} ({{ sat.active }} receiver{{ '' if sat.active == 1 else 's' }} sending){% endif %}. {% endif %}{% if satpass_on %}When the space station, weather satellites and amateur radio satellites pass over you, with their frequencies and how to work them.{% endif %}</div><div class="rb">{% if satpass_on %}<a class="btn small" href="/radio/satellites">Satellite Passes</a>{% endif %}{% if satimg_on %}<a class="btn small neutral" href="/radio/satellite-images">Satellite Images</a><a class="btn small neutral" href="/feed/satellites">How to Feed</a><a class="btn small neutral" href="/my/sat-receivers">My Receivers</a>{% endif %}</div></div>{% endif %}
+{% if lists_on %}    <div class="rrow"><div class="rh"><b>Nets and Winlink Gateways</b><span class="rv">{{ nets.nets + nets.gateways if nets else '-' }}</span></div><div class="s wrap">{{ nets.nets if nets else 0 }} net{{ '' if nets and nets.nets == 1 else 's' }} with the time of the next one in your time zone, and {{ nets.gateways if nets else 0 }} Winlink gateway{{ '' if nets and nets.gateways == 1 else 's' }}, kept by the network's members.</div><div class="rb"><a class="btn small" href="/radio/nets">Nets</a><a class="btn small neutral" href="/radio/winlink">Winlink Gateways</a><a class="btn small neutral" href="/my/nets">My Nets and Gateways</a></div></div>{% endif %}
+{% if sw_on %}    <div class="rrow"><div class="rh"><b>Space Weather</b><span class="rv" id="r-sw">HF</span></div><div class="s wrap">NOAA's storm scales, the K index, solar flux and X-ray flares, with a rough guide to which HF bands are open.</div><div class="rb"><a class="btn small" href="/radio/space-weather">Space Weather</a></div></div>{% endif %}
+    <div class="rrow"><div class="rh"><b>Frequencies</b><span class="rv">{{ nfreq }}</span></div><div class="s wrap">APRS, calling frequencies, FRS, GMRS, MURS, weather radio, marine and mesh.</div><div class="rb"><a class="btn small" href="/frequencies">Open Frequencies</a></div></div>
+{% if lookup %}    <div class="rrow"><div class="rh"><b>Call Signs, Contacts and Talkgroups</b><span class="rv">{{ dmr.talkgroups }}</span></div><div class="s wrap">Look up a call sign (FCC records), find a DMR contact{% if dmr.contacts %} ({{ dmr.contacts }} kept){% endif %}, and see the talkgroups repeaters use.</div><div class="rb"><a class="btn small" href="/callsign">Call Sign Lookup</a><a class="btn small neutral" href="/callsign?tab=contacts">DMR Contacts</a><a class="btn small neutral" href="/callsign?tab=talkgroups">Talkgroups</a></div></div>{% endif %}
+  </div>
+{% endcall %}
 </div>
 {% if coming %}<p class="dim" style="margin-top:14px">Coming: {{ coming | join(", ") }}. See the <a href="/roadmap">Roadmap</a>.</p>{% endif %}
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/minimap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  {% if rep_on %}ArkMini({el: "minimap", note: "mini-note", url: "/api/repeaters/map.json", lat: {{ map_lat }}, lon: {{ map_lon }}, tile: {{ tile_url | tojson }}, attr: {{ tile_attr | tojson }}, zoom: 7, one: "repeater with a position", many: "repeaters with a position", none: "No repeater has a position yet.",
+    points: function (d) { return (d.repeaters || []).filter(function (r) { return r.lat != null; }).map(function (r) {
+      var digital = r.modes.some(function (m) { return m !== "FM"; });
+      return {lat: r.lat, lon: r.lon, color: digital ? "#4fb3ff" : "#3ee6a8", title: r.call + " " + (r.out / 1e6).toFixed(3), sub: r.modes.join(", ") + (r.city ? ", " + r.city : ""), href: "/repeaters/" + r.id}; }); }});{% endif %}
+  var sw = document.getElementById("r-sw");
+  if (sw) fetch("/api/space-weather.json").then(function (r) { return r.json(); }).then(function (d) { if (d.ok && d.kp_now != null) sw.textContent = "K " + d.kp_now; }).catch(function () {});
+})();
+</script>
 {% endblock %}

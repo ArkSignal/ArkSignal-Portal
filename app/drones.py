@@ -328,7 +328,7 @@ def overview():
     hours = request.args.get("hours", "")
     hrs = int(hours) if hours.isdigit() and 1 <= int(hours) <= 720 else cfg_int("rid_list_hours")
     rows, place = geo.apply(drones(hrs, q, kind if kind in KINDS else ""), lambda r: (r.get("lat"), r.get("lon")))
-    return render_template("drones.html", place=place, rows=rows[:500], total=len(rows), c=counts(), q=q, kind=kind, hours=hrs, kinds=KINDS, credit=CREDIT, current=cfg_int("rid_current_minutes"))
+    return render_template("drones.html", map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), place=place, rows=rows[:500], total=len(rows), c=counts(), q=q, kind=kind, hours=hrs, kinds=KINDS, credit=CREDIT, current=cfg_int("rid_current_minutes"))
 
 
 @bp.route("/drones/map")

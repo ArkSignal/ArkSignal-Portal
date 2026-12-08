@@ -1,0 +1,34 @@
+/* The How to Feed pages: the overview's three steps and cards, and the setup guides read one topic at a time (static/feedguide.js). */
+.fsteps{list-style:none;counter-reset:fs;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px;padding:0}
+.fsteps li{counter-increment:fs;position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card-bg);padding:12px 14px 12px 58px;min-width:0}
+.fsteps li::before{content:counter(fs);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(79,179,255,.18);color:var(--acc);font:700 .95rem 'JetBrains Mono',monospace}
+.fsteps b{display:block}.fsteps span{display:block;font-size:.84rem;color:var(--dim)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.fcard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:6px 12px;border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--text);text-decoration:none;transition:border-color .15s,transform .15s}
+.fcard:hover{border-color:var(--acc);transform:translateY(-2px)}
+.fic{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(79,179,255,.14);color:var(--acc)}
+.fic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fn{align-self:center;font-weight:700;font-size:1.02rem}
+.ft{grid-column:1/-1;font-size:.84rem;color:var(--dim);line-height:1.45}
+.ff{grid-column:1/-1;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fneed{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--dim)}
+.fgo{margin-left:auto;font:600 .82rem Inter,sans-serif;color:var(--acc)}
+@media(max-width:720px){.fsteps{grid-template-columns:minmax(0,1fr)}}
+
+.feedcols{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.feedrail{position:sticky;top:80px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:14px;background:var(--card-bg);padding:8px}
+.feedrail button{display:flex;gap:10px;align-items:center;text-align:left;border:0;border-radius:9px;background:none;color:var(--dim);padding:8px 10px;font:600 .86rem Inter,sans-serif;cursor:pointer}
+.feedrail button:hover{background:rgba(127,150,180,.12);color:var(--text)}
+.feedrail button.on{background:rgba(79,179,255,.18);color:var(--acc)}
+.feedrail button.all{border-top:1px solid var(--line);border-radius:0 0 9px 9px;margin-top:4px;font-weight:500}
+.feedrail a.btn{margin:6px 0 0;text-align:center}
+.feedmain{min-width:0;max-width:980px}
+.feedpager{display:flex;gap:8px;justify-content:space-between;margin:0 0 14px}.feedpager .btn{margin:0}
+.feedmain.one>details.setsec>summary{pointer-events:none}.feedmain.one>details.setsec>summary::before{content:none}
+@media(max-width:860px){
+  .feedcols{grid-template-columns:minmax(0,1fr)}
+  .feedrail{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:thin}
+  .feedrail button{white-space:nowrap}
+  .feedrail button.all{border-top:0;border-radius:9px;margin-top:0}
+  .feedrail a.btn{margin:0;white-space:nowrap}
+}

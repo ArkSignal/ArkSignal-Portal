@@ -655,6 +655,15 @@ def assign_states(conn, limit=500):
         for r in rows:
             conn.execute(f"UPDATE {table} SET state=%s WHERE {key}=%s", (states.state_of(r["lat"], r["lon"]) if r["lat"] is not None else "-", r["k"]))
         n += len(rows)
+    # where a flight ended: worked out once when it is over, and again each time while it is still in the air (not counted: those are never finished)
+    for where, more in (("end_state IS NULL AND status <> 'aloft'", True), ("status = 'aloft'", False)):
+        rows = conn.execute(f"SELECT serial, end_state, COALESCE(landing_lat, last_lat) AS lat, COALESCE(landing_lon, last_lon) AS lon FROM sondes WHERE {where} LIMIT %s", (limit,)).fetchall()
+        for r in rows:
+            at = states.state_of(r["lat"], r["lon"])
+            if at != r["end_state"]:
+                conn.execute("UPDATE sondes SET end_state=%s WHERE serial=%s", (at, r["serial"]))
+        if more:
+            n += len(rows)
     conn.commit()
     return n
 
@@ -662,7 +671,7 @@ def assign_states(conn, limit=500):
 def sweep(conn):
     """Flights that have gone quiet are over: landed if they were low, lost if the signal ended at height. The landing is the last position heard."""
     mins = max(2, cfg_int("sonde_stale_minutes"))
-    conn.execute("UPDATE sondes SET status = CASE WHEN COALESCE(last_alt, 0) < %s THEN 'landed' ELSE 'lost' END, "
+    conn.execute("UPDATE sondes SET end_state = NULL, status = CASE WHEN COALESCE(last_alt, 0) < %s THEN 'landed' ELSE 'lost' END, "
                  "landing_lat = CASE WHEN COALESCE(last_alt, 0) < %s THEN last_lat END, landing_lon = CASE WHEN COALESCE(last_alt, 0) < %s THEN last_lon END, landing_alt = CASE WHEN COALESCE(last_alt, 0) < %s THEN last_alt END "
                  "WHERE status = 'aloft' AND last_seen < now() - make_interval(mins => %s)", (cfg_float("sonde_landed_below_m"),) * 4 + (mins,))
     conn.commit()
@@ -1061,12 +1070,13 @@ def feed_alive(maxage=180):
 
 
 def counts(states=None):
-    """Flight and receiving-station numbers; with `states` (codes) only the flights launched in those states and the stations in them."""
-    fw, sw, args = "", "", []
+    """Flight and receiving-station numbers; with `states` (codes) only the flights launched or ending in those states and the stations in them."""
+    fw, sw, args, fargs = "", "", [], []
     if states:
-        fw = " WHERE (state = ANY(%s) OR state IS NULL)"; sw = fw; args = [list(states)]
+        sw = " WHERE (state = ANY(%s) OR state IS NULL)"; args = [list(states)]
+        fw = " WHERE (state = ANY(%s) OR state IS NULL OR end_state = ANY(%s))"; fargs = args * 2
     r = get_db().execute("SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE status='aloft') AS aloft, COUNT(*) FILTER (WHERE agency='NWS') AS nws, "
-                         "COUNT(*) FILTER (WHERE last_seen > now() - interval '24 hours') AS day, COUNT(*) FILTER (WHERE kind='amateur') AS amateur FROM sondes" + fw, args).fetchone()
+                         "COUNT(*) FILTER (WHERE last_seen > now() - interval '24 hours') AS day, COUNT(*) FILTER (WHERE kind='amateur') AS amateur FROM sondes" + fw, fargs).fetchone()
     s = get_db().execute("SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE owner_id IS NOT NULL AND claim_status='claimed') AS claimed, COUNT(*) FILTER (WHERE claim_status='pending') AS pending, "
                          "COUNT(*) FILTER (WHERE last_seen > now() - interval '24 hours') AS active FROM sonde_stations" + sw, args).fetchone()
     return {"flights": dict(r), "stations": dict(s)}
@@ -1108,7 +1118,7 @@ def flights(hours=None, agency="", status="", q="", kind="", typ="", site="", li
     elif recovery == "unreported":
         where.append("s.status IN ('landed', 'lost') AND NOT EXISTS (SELECT 1 FROM sonde_recoveries x WHERE x.serial = s.serial)")
     if states:
-        where.append("(s.state = ANY(%s) OR s.state IS NULL)"); args.append(list(states))
+        where.append("(s.state = ANY(%s) OR s.state IS NULL OR s.end_state = ANY(%s))"); args += [list(states), list(states)]
     if kind in ("radiosonde", "amateur"):
         where.append("s.kind = %s"); args.append(kind)
     if typ:

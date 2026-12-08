@@ -58,6 +58,7 @@ if ac:
         d = webdriver.Chrome(options=o)
         try:
             d.get(B + "/live"); time.sleep(5)
+            d.execute_script("if (document.getElementById('lv-toolsbody').style.display === 'none') document.getElementById('lv-tab-filters').click()"); time.sleep(.8)
             d.execute_script("document.querySelector('#lv-toolsbody details.fsec[data-k=flags]').open = true")
             check("the Aircraft Flags filter offers both Air ambulance flags", d.find_element(By.CSS_SELECTOR, '#f-flags input[data-flag="16"]').is_displayed() and d.find_element(By.CSS_SELECTOR, '#f-flags input[data-flag="32"]').is_displayed())
             d.execute_script("Array.from(document.querySelectorAll('#f-flags input')).find(function (c) { return c.dataset.flag === '16'; }).click()"); time.sleep(.8)

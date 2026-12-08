@@ -15,3 +15,18 @@
   </tr>{% else %}<tr><td colspan="7" class="dim">{{ empty }}</td></tr>{% endfor %}
   </tbody></table></div>
 {%- endmacro %}
+
+{# The same flights as compact rows, for the modern layout (static/dash.css). #}
+{% macro site_short(name) -%}{{ name.split(' (')[0].split(',')[0] }}{%- endmacro %}
+{% macro phase_tags(r) -%}
+{% set ph = sonde_phase(r) %}{% if ph == 'climbing' %}<span class="tag live">Climbing</span>{% elif ph == 'falling' %}<span class="tag" style="border-color:#ff9f43;color:#ff9f43" title="{{ sonde_phase_label(r) }}">Burst, falling</span>{% elif ph == 'landed' %}<span class="tag off">Landed</span>{% else %}<span class="tag off">Signal lost</span>{% endif %}
+{% if r.rec_recovered %}<span class="tag live" title="Recovered by {{ r.rec_by }}">Recovered</span>{% elif r.rec_recovered is not none %}<span class="tag" style="border-color:#ff9f43;color:#ff9f43" title="{{ r.rec_note }}">Not found</span>{% endif %}
+{%- endmacro %}
+{% macro flight_list(rows, empty='No flights.') -%}
+{% for r in rows %}<div class="lrow">
+  <div style="min-width:0"><div class="t"><a class="mono" href="/sondes/{{ r.serial }}">{{ r.serial }}</a> {% if r.agency %}<span class="tag admin">{{ r.agency }}</span>{% elif r.kind == 'amateur' %}<span class="tag">Amateur</span>{% endif %} {{ phase_tags(r) }}</div>
+    <div class="s">{% if r.site_name %}<a href="/sondes/sites/{{ r.site_id }}" title="{{ r.site_name }}">{{ site_short(r.site_name) }}</a>{% else %}Launch site not known{% endif %}{% if r.end_state and r.state and r.end_state not in ('-', r.state) %} &rarr; {{ r.end_state }}{% endif %}{% if r.type %} &middot; {{ r.type }}{% endif %} &middot; {{ r.last_seen | localtime("%b %-d %H:%M") }}</div></div>
+  <div class="n">{% if r.max_alt is not none %}<b>{{ r.max_alt | u_alt(0) }}</b><span class="meter" title="Highest point, against {{ 40000 | u_alt(0) }}"><i style="width:{{ [100, (r.max_alt / 400) | round(0) | int] | min }}%"></i></span>{% else %}<b>-</b>{% endif %}</div>
+  <a class="go" href="/sondes/map?replay={{ r.serial }}" title="Replay this flight on the map" aria-label="Replay flight {{ r.serial }}" rel="nofollow">&#9654;</a>
+</div>{% else %}<p class="dim" style="margin:0">{{ empty }}</p>{% endfor %}
+{%- endmacro %}

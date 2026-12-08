@@ -38,6 +38,13 @@ check("the flights launched at North Little Rock are in AR and the one from Shre
 ov = requests.get(B + "/sondes/").text
 check("the overview lists Arkansas only by default: the Shreveport flight is not on it, the Little Rock ones are", "TESTCCC3" not in ov and "TESTBBB2" in ov and "<b>Arkansas</b>" in ov, "Arkansas" in ov)
 check("and the Balloon Map data and the flight list still carry every state", "TESTCCC3" in requests.get(B + "/sondes/flights", params={"hours": 72}).text and any(x["id"] == "TESTCCC3" for x in requests.get(B + "/api/sondes/map.json", params={"hours": 72}).json()["flights"]))
+was = psql("select status from sondes where serial='TESTCCC3'").strip()
+psql("update sondes set landing_lat=34.2, landing_lon=-92.0, status='landed', end_state=NULL where serial='TESTCCC3'")
+ssh(D + "exec -w /app -e PYTHONPATH=/app adsb-portal python /tmp/sondes_states.py")
+ov3 = requests.get(B + "/sondes/").text
+check("a flight from Shreveport that comes down in Arkansas is listed, shown as ending there", "TESTCCC3" in ov3 and "&rarr; AR" in ov3, psql("select state || ' ' || coalesce(end_state, 'none') from sondes where serial='TESTCCC3'"))
+psql(f"update sondes set landing_lat=NULL, landing_lon=NULL, status='{was}', end_state=NULL where serial='TESTCCC3'")   # as it was seeded: signal lost high
+ssh(D + "exec -w /app -e PYTHONPATH=/app adsb-portal python /tmp/sondes_states.py")
 psql("insert into settings (key, value) values ('sonde_overview_states','AR,LA') on conflict (key) do update set value='AR,LA'")
 ov2 = requests.get(B + "/sondes/").text
 check("with Louisiana added in Settings the Shreveport flight appears and the page names both states", "TESTCCC3" in ov2 and "Arkansas, Louisiana" in ov2)
@@ -231,7 +238,7 @@ psql("update sonde_stations set owner_id=NULL, claim_status='unclaimed', claim_c
 mp = anon.get(B + "/sondes/map").text
 check("the balloon map lets you choose the icon size and turn the labels off (hover shows the details)", 'id="sm-isize"' in mp and "Huge" in mp and "No label (hover for the details)" in mp and "/static/sondeicons.js" in mp)
 fpg = anon.get(B + "/sondes/TESTAAA1").text
-check("the flight page has the same icon size and label choices, and charts laid out like the weather station charts with icons", 'id="f-isize"' in fpg and 'id="f-labels"' in fpg and 'class="wxcharts"' in fpg and fpg.count('class="wxi tile-i"') >= 7)
+check("the flight page has the same icon size and label choices, and charts laid out like the weather station charts with icons", 'id="f-isize"' in fpg and 'id="f-labels"' in fpg and 'class="charts3"' in fpg and fpg.count('class="wxi tile-i"') >= 7)
 
 # ---- the county map can show every kind of point
 cmp_ = anon.get(B + "/counties/").text

@@ -4,7 +4,7 @@
 #lvmap{position:absolute;inset:0}
 .leaflet-container{background:var(--map-bg);font:inherit}
 .leaflet-tile-pane{filter:var(--map-filter)}
-.lv-panel{position:absolute;z-index:500;background:var(--card-bg);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.lv-panel{position:absolute;z-index:500;background:var(--card-bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #lv-left{position:absolute;z-index:500;top:12px;left:12px;bottom:12px;width:min(340px,calc(100% - 24px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
 #lv-left>.lv-panel{position:relative;pointer-events:auto}
 #lv-tools{flex:0 0 auto;padding:12px;max-height:100%;overflow:auto}
@@ -86,7 +86,10 @@
 #lv-card details.csec[open]>summary::after{content:"▾"}
 #lv-card details.csec>.k{margin:8px 14px 4px}
 #lv-toolsbody details.fsec{margin:8px -12px 0}
-#lv-toolsbody details.fsec>summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:center;padding:5px 12px;background:rgba(62,230,168,.1);color:var(--acc);font:600 .7rem Inter,sans-serif;text-transform:uppercase;letter-spacing:.12em}
+#lv-toolsbody details.fsec+details.fsec{margin-top:0}
+#lv-tools input[type=checkbox],#lv-tools input[type=radio],#lv-wx input[type=checkbox]{accent-color:var(--acc)}
+#lv-toolsbody details.fsec>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);color:var(--text);font:600 .86rem Inter,sans-serif}
+#lv-toolsbody details.fsec>summary:hover{background:rgba(127,150,180,.12)}#lv-toolsbody details.fsec>summary .ic{color:var(--dim)}#lv-toolsbody details.fsec[open]>summary .ic{color:var(--acc)}
 #lv-toolsbody details.fsec>summary::-webkit-details-marker{display:none}
 #lv-toolsbody details.fsec>summary::after{content:"\25b8";margin-left:auto;color:var(--dim)}
 #lv-toolsbody details.fsec[open]>summary::after{content:"\25be"}
@@ -103,7 +106,8 @@
 #lv-legbtn[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
 .lv-head{display:flex;flex-wrap:wrap;gap:8px}
 .lv-head input[type=text]{flex:1 1 100%}
-.lv-head .btn{flex:1 1 0;margin:0!important;white-space:nowrap}
+.lv-head .btn{flex:1 1 0;margin:0!important;white-space:nowrap;border-radius:999px;background:var(--input-bg-soft);color:var(--text)}
+.lv-head .btn:hover{border-color:var(--acc)}
 @media (max-width:700px){ #lv-legend{max-height:62%} }
 #lv-legbody{padding:0}
 #lv-legbody h6{margin:10px 0 4px;color:var(--dim);font:600 .66rem Inter,sans-serif;text-transform:uppercase;letter-spacing:.1em}
@@ -167,12 +171,14 @@
 @media(max-width:700px){ #lv-fold{height:28px;min-width:60px;line-height:26px;margin-top:-24px}}
 #lv-wx h4{margin:12px 0 6px;color:var(--dim);font:600 .68rem Inter,sans-serif;text-transform:uppercase;letter-spacing:.12em}
 #lv-wx h4:first-of-type{margin-top:0}
-.wx-tile{display:grid;grid-template-columns:96px 1fr auto;gap:4px 10px;align-items:center;padding:8px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg-soft)}
-.wx-tile.on{border-color:var(--acc)}
-.wx-thumb{width:96px;height:64px;border-radius:8px;overflow:hidden;background:var(--map-bg);grid-row:span 2;pointer-events:none}
+.wx-tile{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 6px;border:1px solid transparent;border-bottom-color:var(--line);border-radius:10px}
+.wx-tile:hover{background:rgba(127,150,180,.1)}
+.wx-tile.on{border-color:var(--acc);background:var(--input-bg-soft);margin:2px 0}
+.wx-thumb{width:52px;height:38px;border-radius:8px;overflow:hidden;background:var(--map-bg);grid-row:span 2;pointer-events:none}
 .wx-thumb .leaflet-tile-pane{filter:var(--map-filter)}
 .wx-info b{display:block;font-size:.88rem}
-.wx-info span{display:block;color:var(--dim);font-size:.74rem;line-height:1.3}
+.wx-info{min-width:0}.wx-info span{display:block;color:var(--dim);font-size:.74rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx-tile.on .wx-info span{white-space:normal}
 .wx-sw{position:relative;display:inline-block;width:40px;height:22px;margin:0}
 .wx-sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
 .wx-sw i{position:absolute;inset:0;border-radius:11px;background:var(--line);transition:background .15s}
@@ -196,7 +202,7 @@
   #lv-left{top:8px;left:8px;right:8px;bottom:8px;width:auto}
   #lv-tools{padding:8px;max-height:calc(52% - 14px)}   /* the list takes the lower 48%: the open panel and its fold arrow stay above it */
   #lv-toolsbody details.fsec{margin:8px -8px 0}
-  #lv-toolsbody details.fsec>summary{padding:5px 8px}
+  #lv-toolsbody details.fsec>summary{padding:9px 8px}
   #lv-toolsbody details.fsec>.fbody{margin:8px 8px 4px}
   #lv-tools input[type=text],#lv-tools input[type=number],#lv-tools select{font-size:16px;min-height:40px}
   #lv-card{margin-top:auto;max-height:52%;padding:12px;border-radius:16px 16px 12px 12px}
@@ -322,17 +328,6 @@ body.lv-isfull{overflow:hidden}
 main.wide #lv:not(.lv-full){flex:1 1 0;height:auto!important;min-height:180px}
 @media (max-width:700px){ .lv-replay .rp-ctl>.btn{flex:1 1 56px;min-width:58px} }
 
-/* the top panel folds to its buttons once the map has been moved (static/mapheadfold.js); the Search button only shows while folded */
-#lv-searchbtn{display:none}
-@media (max-width:700px){
-  #lv-tools.head-min #lv-maptype,#lv-tools.head-min #q,#lv-tools.head-min #ms-box{display:none}
-  #lv-tools.head-min #lv-searchbtn{display:inline-block}
-  #lv-tools.head-min .lv-head{flex-wrap:nowrap;gap:6px}
-  #lv-tools.head-min .lv-head .btn{flex:1 1 0;min-width:0;padding:8px 2px;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #lv-tools.head-min .lv-head #lv-filtbtn{flex:1.4 1 0}
-  #lv-tools.head-min .lv-head #lv-searchbtn,#lv-tools.head-min .lv-head #lv-wxbtn{flex:.8 1 0}
-}
-
 /* an open details card is never covered by the floating buttons (static/mapheadfold.js sets card-open) */
 @media (max-width:700px){
   #lv.card-open #ark-normal,#lv.card-open .lv-locate,#lv.card-open #lv-fullbtn,#lv.card-open #dr-clearmap{display:none!important}
@@ -369,3 +364,80 @@ main.wide #lv:not(.lv-full){flex:1 1 0;height:auto!important;min-height:180px}
 /* the fold arrow overlaps the bottom edge of the top panel: keep a little room under the last line, and make a link scrolled into view land above it */
 #lv-toolsbody{padding-bottom:22px}
 #lv-tools{scroll-padding-bottom:36px}
+
+/* the map toolbar and its focused panels (static/mapdock.js) */
+#lv-dock{position:absolute;z-index:620;left:0;right:var(--listw,0px);bottom:calc(14px + var(--rp,0px));margin:0 auto;width:max-content;max-width:calc(100% - 16px);display:flex;gap:2px;padding:5px;border:1px solid var(--line);border-radius:18px;background:var(--card-bg);box-shadow:0 10px 30px rgba(0,0,0,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#lv-dock button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:68px;min-width:0;min-height:50px;margin:0;padding:5px 2px;border:0;border-radius:13px;background:none;color:var(--dim);font:600 .68rem Inter,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:none}
+#lv-dock button[hidden]{display:none}
+#lv-dock button:hover{background:rgba(127,150,180,.14);color:var(--text)}
+#lv-dock button.on{background:rgba(79,179,255,.18);color:var(--acc)}
+#lv-dock svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#lv-dock em,#lv-dock #lv-legn{position:absolute;top:2px;right:6px;min-width:16px;padding:0 4px;border-radius:999px;background:var(--acc2);color:#04121c;font:700 .62rem/16px Inter,sans-serif;font-style:normal}
+#lv-dock em:empty,#lv-dock #lv-legn:empty{display:none}
+#lv-dock #lv-legn{background:rgba(127,150,180,.28);color:var(--text)}
+#lv-left{bottom:calc(86px + var(--rp,0px))}
+html.kiosk.kidle #lv-dock{opacity:0;pointer-events:none}
+
+#lv-dockhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px -12px 4px;padding:10px 12px 0;border-top:1px solid var(--line)}
+#lv-dockhead b{font:700 1rem Inter,sans-serif}
+#lv-dockhead button{width:30px;height:30px;padding:0;border:0;border-radius:999px;background:rgba(127,150,180,.18);color:var(--text);cursor:pointer;font:inherit}
+#lv-toolsbody[data-tab=filters] details.fsec:not([data-grp=filters]),#lv-toolsbody[data-tab=layers] details.fsec:not([data-grp=layers]),#lv-toolsbody[data-tab=tools] details.fsec:not([data-grp=tools]),#lv-toolsbody[data-tab=map] details.fsec:not([data-grp=map]){display:none!important}
+#ark-units-sel:empty,#ark-units-h:has(+#ark-units-sel:empty){display:none}   /* the aircraft map has its own Units choice */
+#lv-filtbtn{display:none!important}   /* still the panel's own open/close switch, pressed by the toolbar */
+#lv-toolsbody details.fsec.solo[open]>summary,#lv-toolsbody[data-tab=layers] details.fsec[data-k=layers][open]>summary{display:none}
+#lv-toolsbody input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:34px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:999px;background:rgba(127,150,180,.38);cursor:pointer;vertical-align:middle;transition:background .15s}
+#lv-toolsbody input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s}
+#lv-toolsbody input[type=checkbox]:checked{background:var(--acc)}
+#lv-toolsbody input[type=checkbox]:checked::after{transform:translateX(14px)}
+#lv-toolsbody input[type=checkbox]:disabled{opacity:.45;cursor:default}
+#lv-toolsbody input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#lv-toolsbody label:has(>input[type=checkbox]){display:flex;align-items:center;gap:8px;flex:1 1 100%;width:100%;margin:0;padding:5px 0;cursor:pointer}
+#lv-toolsbody label>input[type=checkbox]{order:9;margin-left:auto}
+
+@media (max-width:700px){
+  #lv-dock{left:6px;right:6px;width:auto;max-width:none;bottom:calc(24px + var(--rp,0px));justify-content:space-around;padding:4px;border-radius:16px;background:var(--bg)}
+  #lv-dock button{width:auto;flex:1 1 0;font-size:.64rem}
+  #lv-left{bottom:calc(86px + var(--rp,0px))}
+  #lv.card-open #lv-left{bottom:26px}
+  #lv.card-open #lv-dock,#lv.fs-open #lv-dock{display:none}
+  #lv.fs-open #lv-dockhead,#lv.fs-open #lv-tools .lv-head{display:none}
+  #lv.panel-open #ark-normal,#lv.panel-open .lv-locate,#lv.panel-open #lv-fullbtn,#lv.panel-open #lv-hide,#lv.panel-open #dr-clearmap{display:none!important}   /* an open panel is not covered by floating buttons */
+  #lv-list{bottom:calc(84px + var(--rp,0px))}
+  #lv-hide{bottom:calc(88px + var(--rp,0px))!important}
+  #lv .leaflet-bottom.leaflet-right .leaflet-control-attribution{margin-top:66px}
+  #lv-fullbtn{bottom:calc(190px + var(--rp,0px))}
+  #ark-normal.ark-normal-map{bottom:calc(130px + var(--rp,0px))!important}
+  #dr-clearmap{bottom:calc(186px + var(--rp,0px))!important}
+}
+
+/* Search and Maps live in the toolbar; the panel at the left is only there when something is open, and slides in (static/mapdock.js) */
+#lv-tools.idle{display:none}
+#lv-tools.chipsonly{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
+#lv-tools.chipsonly #lv-chips{margin-top:0}
+#lv-tools.chipsonly #lv-chips .chip{background:var(--card-bg)}
+#lv-tools:not([data-mode=search]) .lv-head,#lv-tools:not([data-mode=search]) #lv-hist,#lv-tools:not([data-mode=search]) #lv-places,#lv-tools:not([data-mode=search]) #ms-box,#lv-tools:not([data-mode=search]) .ms-note{display:none!important}
+#lv-tools[data-mode=search] #lv-chips,#lv-tools[data-mode=maps] #lv-chips{display:none}
+.lv-head #lv-maptype{display:none}
+#lv-maps{display:none}
+#lv-tools[data-mode=maps] #lv-maps{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#lv-maps b{grid-column:1/-1;font:700 1rem Inter,sans-serif;margin-bottom:2px}
+#lv-maps button{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg-soft);color:var(--text);font:600 .84rem Inter,sans-serif;text-align:left;cursor:pointer}
+#lv-maps button:hover{border-color:var(--acc)}
+#lv-maps a{grid-column:1/-1;min-height:42px;display:flex;align-items:center;justify-content:center;border:1px solid var(--acc);border-radius:10px;color:var(--acc);font:700 .86rem Inter,sans-serif;text-decoration:none}
+#lv-maps button.on{border-color:var(--acc);background:rgba(79,179,255,.18);color:var(--acc)}
+#lv-dock i{align-self:center;width:1px;height:30px;margin:0 3px;background:var(--line)}
+#lv-dock button.used::after{content:"";position:absolute;top:5px;right:16px;width:8px;height:8px;border-radius:50%;background:var(--acc2)}
+#lv-tools.slide,#lv-wx,#lv-legend,#lv-card,#lv-drive{animation:lv-in .26s cubic-bezier(.2,.8,.3,1)}
+#lv-list{animation:lv-in-right .26s cubic-bezier(.2,.8,.3,1)}
+@keyframes lv-in{from{transform:translateX(calc(-100% - 16px));opacity:.3}to{transform:none;opacity:1}}
+@keyframes lv-in-right{from{transform:translateX(calc(100% + 16px));opacity:.3}to{transform:none;opacity:1}}
+@keyframes lv-up{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:700px){
+  #lv-tools.slide,#lv-wx,#lv-legend,#lv-card,#lv-drive,#lv-list{animation-name:lv-up}
+  #lv-dock i{display:none}
+  #lv-tools[data-mode=maps]{margin-top:auto;max-height:100%}
+  #lv-tools[data-mode=search].slide{animation-name:lv-in}
+  #lv-dock button{font-size:.58rem;padding:4px 0;border-radius:11px}
+  #lv-dock button.used::after{right:8px}
+}
+@media (prefers-reduced-motion:reduce){ #lv-tools.slide,#lv-wx,#lv-legend,#lv-card,#lv-drive,#lv-list{animation:none} }

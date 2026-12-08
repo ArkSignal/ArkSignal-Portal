@@ -2,57 +2,67 @@
 {% block title %}{{ n.long_name or n.id[:12] }} | Mesh Nodes{% endblock %}
 {% block content %}
 {% set mc = n.network == 'meshcore' %}
-<h1><span>Mesh</span> Node {{ n.long_name or n.id[:12] }}</h1>
-<div class="sub">{{ 'MeshCore' if mc else 'Meshtastic' }} &middot; <span class="mono">{{ n.id[:19] }}{{ '...' if n.id | length > 19 }}</span>{% if n.short_name %} &middot; {{ n.short_name }}{% endif %} &middot; <span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ colors.get(n.role_name, '#8a9bb3') }}"></span> {{ n.role_name or ('kind not stated' if mc else 'role not stated') }} &middot; last heard <time class="ts" datetime="{{ n.last_seen }}" data-fmt="dt">{{ n.last_seen[:16].replace('T', ' ') }}</time></div>
-<div class="tiles" style="margin-bottom:14px">
-  {% if mc %}
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{{ n.role_name or '-' }}</div><div class="tl">Kind</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{{ n.advert_time[:16].replace('T', ' ') if n.advert_time else '-' }}</div><div class="tl">Last advert (UTC)</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{{ n.packets }}</div><div class="tl">Adverts heard</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{{ heard | length }}</div><div class="tl">Observers that heard it</div></div>
-  {% else %}
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{{ n.hardware or '-' }}</div><div class="tl">Hardware{% set sl = shop_link(n.hardware) %}{% if sl %} &middot; <a href="{{ sl.url }}" target="_blank" rel="{{ 'sponsored ' if sl.sponsored }}nofollow noopener">Where to buy</a>{% endif %}</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{{ n.firmware or '-' }}</div><div class="tl">Firmware</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{{ n.region_name or '-' }}{% if n.preset_name %} &middot; {{ n.preset_name }}{% endif %}</div><div class="tl">Region and preset</div></div>
-  <div class="panel tile"><div class="tv" style="font-size:1.05rem">{% if n.battery is not none %}{{ ('%d%%' % n.battery) if n.battery <= 100 else 'powered' }}{% else %}-{% endif %}</div><div class="tl">Battery</div></div>
-  {% endif %}
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+{% if n.lat is not none %}<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">{% endif %}
+<div class="ph"><div><h1><span>Mesh</span> Node {{ n.long_name or n.id[:12] }}</h1>
+<div class="sub">{{ 'MeshCore' if mc else 'Meshtastic' }} &middot; <span class="mono">{{ n.id[:19] }}{{ '...' if n.id | length > 19 }}</span>{% if n.short_name %} &middot; {{ n.short_name }}{% endif %} &middot; <span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ colors.get(n.role_name, '#8a9bb3') }}"></span> {{ n.role_name or ('kind not stated' if mc else 'role not stated') }} &middot; last heard <time class="ts" datetime="{{ n.last_seen }}" data-fmt="dt">{{ n.last_seen[:16].replace('T', ' ') }}</time></div></div>
+<div class="ph-actions"><a class="btn neutral" href="/mesh/nodes">All Nodes</a> <a class="btn neutral" href="/mesh/">Mesh Overview</a> {% if n.lat is not none %}<a class="btn" href="/mesh/map?lat={{ n.lat }}&lon={{ n.lon }}&zoom=12&node={{ n.slug }}">Show on the Mesh Map</a> {% endif %}</div></div>
+{% set best = heard | map(attribute='best_snr') | reject('none') | list %}
+<div class="panel">
+  <div class="nowband">
+    <div class="hero" style="padding-bottom:0">
+      <div class="t"><span style="width:18px;height:18px;border-radius:50%;background:{{ colors.get(n.role_name, '#8a9bb3') }}"></span><b class="word">{{ n.role_name or 'Node' }}</b></div>
+      <div class="words">Heard <time class="ts" datetime="{{ n.last_seen }}" data-fmt="dt">{{ n.last_seen[:16].replace('T', ' ') }}</time></div>
+      {% if n.via_long %}<div class="dim">{{ n.via_long }}</div>{% endif %}
+    </div>
+    <div class="tiles">
+      <div class="tile"><span class="k">Heard By</span><span class="v">{{ heard | length }}</span><span class="s">{{ ('observer' if mc else 'gateway') ~ ('' if heard | length == 1 else 's') }}{% if best %}, best {{ best | max }} dB{% endif %}</span></div>
+      <div class="tile"><span class="k">{{ 'Adverts Heard' if mc else 'Packets Seen' }}</span><span class="v">{{ '{:,}'.format(n.packets or 0) }}</span><span class="s">since {{ n.first_seen[:10] }}</span></div>
+      {% if mc %}
+      {% if n.advert_time %}<div class="tile"><span class="k">Last Advert</span><span class="v word">{{ n.advert_time[:16].replace('T', ' ') }}</span><span class="s">UTC</span></div>{% endif %}
+      {% else %}
+      {% if n.battery is not none %}<div class="tile"><span class="k">Battery</span><span class="v">{{ ('%d%%' % n.battery) if n.battery <= 100 else 'Powered' }}</span><span class="s">{% if n.voltage is not none %}{{ '%.2f V' % n.voltage }}{% endif %}</span>{% if n.battery <= 100 %}<span class="rbar" style="margin-top:auto"><i style="left:0;width:{{ n.battery }}%"></i></span>{% endif %}</div>
+      {% elif n.voltage is not none %}<div class="tile"><span class="k">Voltage</span><span class="v">{{ '%.2f' % n.voltage }}<small>V</small></span></div>{% endif %}
+      {% if n.channel_util is not none %}<div class="tile"><span class="k">Channel Use</span><span class="v">{{ '%.1f' % n.channel_util }}<small>%</small></span><span class="s">{% if n.air_util is not none %}{{ '%.1f' % n.air_util }}% its own air time{% endif %}</span></div>{% endif %}
+      {% if n.uptime is not none %}<div class="tile"><span class="k">Uptime</span><span class="v">{{ (n.uptime // 86400) ~ ' d' if n.uptime >= 172800 else (n.uptime // 3600) ~ ' h' }}</span><span class="s">since it last started</span></div>{% endif %}
+      {% if n.online_local is not none %}<div class="tile"><span class="k">Nodes It Hears</span><span class="v">{{ n.online_local }}</span></div>{% endif %}
+      {% if n.hardware %}<div class="tile"><span class="k">Hardware</span><span class="v word">{{ n.hardware }}</span><span class="s">{% set sl = shop_link(n.hardware) %}{% if sl %}<a href="{{ sl.url }}" target="_blank" rel="{{ 'sponsored ' if sl.sponsored }}nofollow noopener">Where to buy</a>{% endif %}{% if n.firmware %} firmware {{ n.firmware }}{% endif %}</span></div>{% endif %}
+      {% if n.region_name %}<div class="tile"><span class="k">Region and Preset</span><span class="v word">{{ n.region_name }}{% if n.preset_name %} &middot; {{ n.preset_name }}{% endif %}</span></div>{% endif %}
+      {% endif %}
+    </div>
+  </div>
 </div>
-<div class="panel" style="margin-bottom:14px">
-  <table style="max-width:700px">
-    {% if n.via_long %}<tr><th style="width:190px">Last heard</th><td><time class="ts" datetime="{{ n.last_seen }}" data-fmt="dt">{{ n.last_seen[:16].replace('T', ' ') }}</time> <span class="dim">&middot; {{ n.via_long }}</span></td></tr>{% endif %}
-    <tr><th style="width:190px">Position</th><td class="mono">{% if n.lat is not none %}{{ '%.4f' % n.lat }}, {{ '%.4f' % n.lon }}{% if not mc and n.precision_bits %} <span class="dim">(rounded by the owner's setting: {{ n.precision_bits }} bits)</span>{% endif %}{% if not mc and n.alt is not none %} &middot; {{ n.alt }} m{% endif %}{% else %}<span class="dim">not published</span>{% endif %}</td></tr>
-    {% if mc %}
-    <tr><th>Public key</th><td class="mono" style="word-break:break-all">{{ n.pubkey }}</td></tr>
+<div class="dash pair">
+{% if n.lat is not none %}<div class="panel mapcard bigmap c8"><div id="nodemap" class="fill"></div>{% if not mc and not private_only %}{% include "partials/_trackbar.html" %}{% endif %}<div class="under">The node{% if heard %}, with a line to each {{ 'observer' if mc else 'gateway' }} that heard it and shows its own position{% endif %}.{% if not mc and n.precision_bits %} The position is rounded by the owner's setting ({{ n.precision_bits }} bits).{% endif %}</div></div>{% endif %}
+<div class="panel {{ 'c4' if n.lat is not none else 'c12' }}">
+  <table class="facts">
+    <tr><th>Position</th><td class="mono">{% if n.lat is not none %}{{ '%.4f' % n.lat }}, {{ '%.4f' % n.lon }}{% if not mc and n.alt is not none %} &middot; {{ n.alt }} m{% endif %}{% else %}<span class="dim">not published</span>{% endif %}</td></tr>
+    <tr><th>Network</th><td>{{ 'MeshCore' if mc else 'Meshtastic' }}</td></tr>
+    <tr><th>Node ID</th><td class="mono">{{ n.id[:19] }}{{ '...' if n.id | length > 19 }}</td></tr>
+    {% if n.short_name %}<tr><th>Short Name</th><td>{{ n.short_name }}</td></tr>{% endif %}
+    {% if mc %}<tr><th>Public key</th><td class="mono" style="word-break:break-all">{{ n.pubkey }}</td></tr>{% endif %}
     <tr><th>First heard</th><td>{{ n.first_seen[:16].replace('T', ' ') }} UTC</td></tr>
-    {% else %}
-    <tr><th>Other nodes it hears</th><td>{{ n.online_local if n.online_local is not none else '-' }}</td></tr>
-    <tr><th>Channel use, air time</th><td>{{ ('%.1f%%' % n.channel_util) if n.channel_util is not none else '-' }}{% if n.air_util is not none %}, {{ '%.1f%%' % n.air_util }}{% endif %}</td></tr>
-    <tr><th>Voltage, uptime</th><td>{{ ('%.2f V' % n.voltage) if n.voltage is not none else '-' }}{% if n.uptime is not none %}, {{ (n.uptime // 3600) }} h{% endif %}</td></tr>
-    <tr><th>First heard, packets seen</th><td>{{ n.first_seen[:16].replace('T', ' ') }} UTC, {{ n.packets }}</td></tr>
-    {% endif %}
+    {% if owners %}<tr><th>Run by</th><td>{{ owners | join(", ") }}</td></tr>{% endif %}
   </table>
-  {% if not mc and n.battery is none and n.voltage is none and n.uptime is none and n.channel_util is none %}<p class="dim" style="font-size:.85rem">Battery, voltage, uptime and channel use are not in the map report a node sends. They show here only when the node, or a gateway that hears it, sends its telemetry in the clear: the owner can turn <b>Encryption Enabled</b> off and the primary channel's <b>Uplink</b> on (see <a href="/feed/mesh">How to Join</a>). Nothing private is read either way.</p>{% endif %}
-  {% if n.lat is not none %}<p style="margin-bottom:0"><a class="btn small" href="/mesh/map?lat={{ n.lat }}&lon={{ n.lon }}&zoom=12&node={{ n.slug }}">Show on the Mesh Map</a></p>{% endif %}
+  {% if not mc and n.battery is none and n.voltage is none and n.uptime is none and n.channel_util is none %}<p class="dim" style="font-size:.82rem">Battery, voltage, uptime and channel use are not in the map report a node sends. They show here only when the node, or a gateway that hears it, sends its telemetry in the clear: the owner can turn <b>Encryption Enabled</b> off and the primary channel's <b>Uplink</b> on (see <a href="/feed/mesh">How to Join</a>). Nothing private is read either way.</p>{% endif %}
 </div>
-{% if owners %}<p class="dim">Run by {{ owners | join(", ") }}.</p>{% endif %}
+{% if neighbors %}<div class="panel c12"><div class="grp" style="margin-top:0">Neighbors (Direct)</div>
+  <p class="dim" style="margin-top:0">Nodes this one reported hearing directly, with no relay in between (from its Neighbor Info reports), and nodes that reported hearing it. SNR is the signal quality at the receiving end: above 5 dB is strong, below -5 dB is weak.</p>
+  <div class="tbox"><table class="sortable"><thead><tr><th data-sort="text">Node</th><th data-sort="text">Link</th><th data-sort="num">SNR (dB)</th><th data-sort="text">Reported</th></tr></thead><tbody>
+  {% for x in neighbors %}<tr><td class="mono">{% if x.name %}<a href="/mesh/{{ x.slug }}">{{ x.name }}</a> <span class="dim">{{ x.id }}</span>{% else %}{{ x.id }}{% endif %}</td><td>{{ 'this node hears it' if x.direction == 'hears' else 'it hears this node' }}</td>
+    <td data-v="{{ x.snr if x.snr is not none else -99 }}">{{ x.snr if x.snr is not none else '-' }}</td><td><time class="ts" datetime="{{ x.last_seen }}" data-fmt="dt">{{ x.last_seen[:16].replace('T', ' ') }}</time></td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endif %}
+</div>
 {% if my_claim == 'claimed' %}<p class="dim">This is your node. You can change how it is shown on <a href="/my/mesh#sec-claims">My Mesh Nodes</a>.</p>
 {% elif my_claim == 'pending' %}<p class="dim">Your claim on this node is waiting: put its code in the node's name, then press Check Now on <a href="/my/mesh#sec-claims">My Mesh Nodes</a>.</p>
 {% elif not owners %}{% if current_user.is_authenticated %}<form method="post" action="/my/mesh/claim" style="margin:0 0 14px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="node" value="{{ n.id }}"><button class="btn small" type="submit" id="claim-node">Claim This Node</button> <span class="dim">Is this your node? Claim it to show you run it: you get a code to put in the node's name.</span></form>
 {% else %}<p class="dim"><a href="/my/login">Sign in</a> to claim this node if it is yours.</p>{% endif %}{% endif %}
-{% if neighbors %}<h2>Neighbors (Direct)</h2>
-<div class="panel" style="overflow-x:auto">
-  <p class="dim" style="margin-top:0">Nodes this one reported hearing directly, with no relay in between (from its Neighbor Info reports), and nodes that reported hearing it. SNR is the signal quality at the receiving end: above 5 dB is strong, below -5 dB is weak.</p>
-  <table class="sortable"><thead><tr><th data-sort="text">Node</th><th data-sort="text">Link</th><th data-sort="num">SNR (dB)</th><th data-sort="text">Reported</th></tr></thead><tbody>
-  {% for x in neighbors %}<tr><td class="mono">{% if x.name %}<a href="/mesh/{{ x.slug }}">{{ x.name }}</a> <span class="dim">{{ x.id }}</span>{% else %}{{ x.id }}{% endif %}</td><td>{{ 'this node hears it' if x.direction == 'hears' else 'it hears this node' }}</td>
-    <td data-v="{{ x.snr if x.snr is not none else -99 }}">{{ x.snr if x.snr is not none else '-' }}</td><td><time class="ts" datetime="{{ x.last_seen }}" data-fmt="dt">{{ x.last_seen[:16].replace('T', ' ') }}</time></td></tr>{% endfor %}</tbody></table>
-</div>
-{% endif %}
 {% if charts %}
-<style>@media(max-width:760px){.wxcharts{grid-template-columns:minmax(0,1fr)!important}}.wxcharts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}.wxchart{min-width:0;max-width:980px}.wxchart h3{margin:8px 0 2px;font-size:.95rem;display:flex;gap:6px;align-items:center}.wxchart svg.chart{display:block;width:100%;height:auto}</style>
 <details class="panel setsec" id="sec-readings" open style="margin:14px 0"><summary><span class="role-name">Readings</span></summary><div class="secbody">
   <p class="dim" style="margin-top:0">What this node reported in the clear: battery, voltage and channel use, and any sensors it has. Averaged into time slots; kept {{ keep_days }} days.</p>
   <div class="subnav" style="margin-bottom:10px">{% for k, v in periods.items() %}<a class="{{ 'active' if k == period }}" href="?period={{ k }}#sec-readings">{{ v[0] }}</a>{% endfor %}</div>
-  <div class="wxcharts">
+  <div class="charts3">
   {% for title, svg, caption, legend in charts %}
   <div class="wxchart"><h3>{{ title }}</h3>{{ svg }}
   <div class="dim" style="font-size:.8rem">{{ caption }}{% for c, l in legend %} &nbsp; <span style="color:{{ c }}">&#9632;</span> {{ l }}{% endfor %}</div></div>
@@ -88,15 +98,43 @@
   </tbody></table>{% endif %}
 </div></details>
 {% endif %}
-<h2>Heard By</h2>
-<div class="panel" style="overflow-x:auto">
+<details class="panel setsec" id="sec-heard" open style="margin:14px 0;overflow-x:auto"><summary><span class="role-name">Heard By</span></summary><div class="secbody">
   {% if heard %}<p class="dim" style="margin-top:0">{{ 'The observers (repeaters and companions that report to the broker) that heard this node\'s adverts' if mc else 'The gateways (nodes that uplink to the broker) that heard this node' }}, with the signal at the last packet. This is measured from what was heard, not a prediction.</p>
-  <table class="sortable"><thead><tr><th data-sort="text">{{ 'Observer' if mc else 'Gateway' }}</th><th data-sort="num">SNR (dB)</th><th data-sort="num">Best SNR</th><th data-sort="num">RSSI (dBm)</th>{% if mc %}<th data-sort="num">Hops</th>{% endif %}<th data-sort="num">Packets</th><th data-sort="text">Last</th></tr></thead><tbody>
-  {% for h in heard %}<tr><td class="mono">{% if h.slug %}<a href="/mesh/{{ h.slug }}"{% if h.name and not mc %} title="{{ h.gateway }}"{% endif %}>{{ h.name or h.gateway[:15] }}</a>{% elif mc %}{{ h.name or h.gateway[:15] }}{% else %}{{ h.gateway }}{% endif %}</td><td data-v="{{ h.snr if h.snr is not none else -99 }}">{{ h.snr if h.snr is not none else '-' }}</td><td data-v="{{ h.best_snr if h.best_snr is not none else -99 }}">{{ h.best_snr if h.best_snr is not none else '-' }}</td><td>{{ h.rssi if h.rssi is not none else '-' }}</td>{% if mc %}<td>{{ h.hops if h.hops is not none else '-' }}</td>{% endif %}<td>{{ h.count }}</td>
+  <table class="sortable"><thead><tr><th data-sort="text">{{ 'Observer' if mc else 'Gateway' }}</th><th data-sort="num">SNR (dB)</th><th class="snrbar">Signal</th><th data-sort="num">Best SNR</th><th data-sort="num">RSSI (dBm)</th>{% if mc %}<th data-sort="num">Hops</th>{% endif %}<th data-sort="num">Packets</th><th data-sort="text">Last</th></tr></thead><tbody>
+  {% for h in heard %}<tr><td class="mono">{% if h.slug %}<a href="/mesh/{{ h.slug }}"{% if h.name and not mc %} title="{{ h.gateway }}"{% endif %}>{{ h.name or h.gateway[:15] }}</a>{% elif mc %}{{ h.name or h.gateway[:15] }}{% else %}{{ h.gateway }}{% endif %}</td><td data-v="{{ h.snr if h.snr is not none else -99 }}">{{ h.snr if h.snr is not none else '-' }}</td><td class="snrbar">{% if h.snr is not none %}<span class="rbar"><i style="left:0;width:{{ '%.0f' % ([[(h.snr + 20) / 32 * 100, 3] | max, 100] | min) }}%"></i></span>{% endif %}</td><td data-v="{{ h.best_snr if h.best_snr is not none else -99 }}">{{ h.best_snr if h.best_snr is not none else '-' }}</td><td>{{ h.rssi if h.rssi is not none else '-' }}</td>{% if mc %}<td>{{ h.hops if h.hops is not none else '-' }}</td>{% endif %}<td>{{ h.count }}</td>
     <td><time class="ts" datetime="{{ h.ts }}" data-fmt="dt">{{ h.ts[:16].replace('T', ' ') }}</time></td></tr>{% endfor %}</tbody></table>
   {% else %}<p class="dim" style="margin:0">No {{ 'observer' if mc else 'gateway' }} has been recorded hearing this node yet.</p>{% endif %}
   {% if gateway_for %}<p style="margin-bottom:0">This node is itself {{ 'an observer' if mc else 'a gateway' }} for {{ gateway_for }} node{{ '' if gateway_for == 1 else 's' }}.</p>{% endif %}
-</div>
-<p><a href="/mesh/nodes">&larr; All nodes</a> &middot; <a href="/mesh/">Mesh overview</a></p>
+</div></details>
+<style>.snrbar{width:22%}@media(max-width:720px){.snrbar,table.stack td.snrbar{display:none!important}}</style>
 <p class="dim" style="font-size:.8rem">{{ credit }}.{% if shop_note() %} {{ shop_note() }}{% endif %}</p>
+{% if n.lat is not none %}
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var at = [{{ n.lat }}, {{ n.lon }}], map = L.map("nodemap").setView(at, 12), heard = {{ heard | map(attribute='gateway') | list | tojson }};
+  L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
+  var me = L.circleMarker(at, {radius: 9, color: "#fff", weight: 2, fillColor: {{ colors.get(n.role_name, '#8a9bb3') | tojson }}, fillOpacity: .95}).addTo(map);
+  var track = {{ track | tojson }};   // where it has been (signed-in members)
+  if (track.length > 1) {
+    var line = L.polyline(track.map(function (p) { return [p[1], p[2]]; }), {color: "#ffb454", weight: 3, opacity: .85}).addTo(map);
+    track.forEach(function (p) { L.circleMarker([p[1], p[2]], {radius: 3, color: "#ffb454", weight: 1, fillOpacity: .9}).addTo(map).bindTooltip(new Date(p[0]).toLocaleString()); });
+    map.fitBounds(line.getBounds().extend(at).pad(.1), {maxZoom: 14});
+  }
+  if (!heard.length) return;
+  var want = {}; heard.forEach(function (g) { want[String(g).replace("!", "").toLowerCase()] = true; });
+  fetch("/api/mesh/nodes.json").then(function (r) { return r.json(); }).then(function (d) {
+    var box = L.latLngBounds([at]), esc = function (v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    (d.nodes || []).forEach(function (g) {
+      if (g.lat == null || !want[String(g.id).replace("!", "").toLowerCase()] || (g.lat === at[0] && g.lon === at[1])) return;
+      L.polyline([at, [g.lat, g.lon]], {color: "#2f9bff", weight: 2, opacity: .75}).addTo(map);
+      L.circleMarker([g.lat, g.lon], {radius: 6, color: "#2f9bff", weight: 2, fillOpacity: .7}).addTo(map).bindTooltip(esc(g.long_name || g.name || g.id));
+      box.extend([g.lat, g.lon]);
+    });
+    me.bringToFront();
+    if (track.length < 2 && box.getNorthEast().distanceTo(box.getSouthWest()) > 500) map.fitBounds(box.pad(.2), {maxZoom: 13});
+  }).catch(function () {});
+})();
+</script>
+{% endif %}
 {% endblock %}

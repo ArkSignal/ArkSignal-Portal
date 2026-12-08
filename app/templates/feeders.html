@@ -3,19 +3,23 @@
 {% block title %}Feeders{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
-<h1><span>Feeders</span></h1>
-<div class="sub">The receivers that make up the network. Locations are shown as the owner chooses, and many are approximate.{% if feeder_stats %} <a href="/view/network-feeders">Statistics for all feeders</a>{% endif %} &middot; <a href="/coverage">Coverage map</a> &middot; <a href="/mlat/">MLAT network</a></div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>Feeders</span></h1>
+<div class="sub">The receivers that make up the network. Locations are shown as the owner chooses, and many are approximate.</div></div>
+<div class="ph-actions">{% if feeder_stats %}<a class="btn neutral" href="/view/network-feeders">Statistics for all feeders</a> {% endif %}<a class="btn neutral" href="/coverage">Coverage map</a> <a class="btn neutral" href="/mlat/">MLAT network</a> <a class="btn" href="/feed/">Feed the Network</a></div></div>
 
-<div class="tiles">
-  <div class="panel tile"><div class="tv">{{ totals.online }}</div><div class="tl">Feeders online</div></div>
-  <div class="panel tile"><div class="tv">{{ totals.claimed }}</div><div class="tl">Named feeders</div></div>
-  <div class="panel tile"><div class="tv">{{ '%.0f' % totals.msgs }}</div><div class="tl">Messages per second</div></div>
-  <div class="panel tile"><div class="tv">{{ '%.0f' % totals.pos }}</div><div class="tl">Positions per second</div></div>
+<div class="panel strip" style="margin-bottom:12px">
+  <div><div class="tv">{{ totals.online }}</div><div class="tl">Feeders online</div></div>
+  <div><div class="tv">{{ totals.claimed }}</div><div class="tl">Named feeders</div></div>
+  <div><div class="tv">{{ '%.0f' % totals.msgs }}</div><div class="tl">Messages per second</div></div>
+  <div><div class="tv">{{ '%.0f' % totals.pos }}</div><div class="tl">Positions per second</div></div>
 </div>
 
-<div class="panel" style="margin-top:14px;padding:0;overflow:hidden"><div id="feedermap" style="height:380px"></div></div>
+{% call sec('feeder-map', 'Feeder Map', True) %}
+  <div style="border-radius:10px;overflow:hidden;border:1px solid var(--line)"><div id="feedermap" style="height:300px"></div></div>
+{% endcall %}
 
-<form class="panel filters" method="get" style="margin-top:14px">
+<form class="panel filters fbar" method="get">
   <div><label for="period">Period</label>
     <select id="period" name="period">{% for k, v in periods.items() %}<option value="{{ k }}" {{ 'selected' if k == period }}>{{ v[0] }}</option>{% endfor %}</select></div>
   <div><label for="sort">Rank By</label>
@@ -24,9 +28,9 @@
   <button class="btn small" type="submit">Apply</button>
 </form>
 
-<div class="tfilterbar" style="margin-top:12px"><input type="search" class="tfilter" data-table="#pubfeeders" placeholder="Search feeders by ID, name, owner or call sign" aria-label="Search feeders"><span class="dim tcount"></span></div>
-<div class="panel" style="overflow-x:auto">
-  <table class="sortable" id="pubfeeders">
+<div class="panel tpanel">
+<div class="tfilterbar"><input type="search" class="tfilter" data-table="#pubfeeders" placeholder="Search feeders by ID, name, owner or call sign" aria-label="Search feeders"><span class="dim tcount"></span></div>
+  <div class="tbox tall"><table class="sortable" id="pubfeeders">
     <tr><th data-sort="num">Rank</th><th data-sort="text">Feeder</th><th data-sort="text">Owner</th><th data-sort="text">Status</th><th data-sort="num">Positions/Day</th><th data-sort="num">Messages/Day</th><th data-sort="num">Uptime</th><th data-sort="num">Max Range</th><th>Site</th></tr>
     {% for r in rows %}
     <tr data-search="{{ r.station_id }} {{ r.name }} {{ r.owner_display or r.owner_name }} {{ r.owner_callsign }} {{ 'online' if r.online else 'offline' }}">
@@ -41,7 +45,7 @@
       <td>{% if r.website and r.website_public %}<a href="{{ r.website }}" target="_blank" rel="noopener nofollow">Visit</a>{% endif %}</td>
     </tr>
     {% else %}<tr><td colspan="9" class="dim">No feeders have been named yet. Claim your feeder and choose a station ID to appear here.</td></tr>{% endfor %}
-  </table>
+  </table></div>
 </div>
 
 {% if achv_defs %}
@@ -52,7 +56,7 @@
   </tbody></table>
 {% endcall %}
 {% endif %}
-<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/sondeicons.js"></script>
 <script nonce="{{ csp_nonce() }}">

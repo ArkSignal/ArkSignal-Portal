@@ -565,17 +565,21 @@ def _sources():
         ("src_planealert", "Plane-Alert Database (GitHub)", "interesting aircraft", cfg("plane_alert_url"), "interesting"),
         ("src_metar", "Aviation Weather (aviationweather.gov)", "airport weather reports", cfg("metar_api_url") + "?ids=KLIT&format=json", ""),
         ("src_elevation", "Open-Meteo Elevation", "ground height for Sky View", cfg("elevation_api_url") + "?latitude=34.7&longitude=-92.3", ""),
+        ("src_acis", "NOAA Climate Data (ACIS)", "the almanac on My Weather: average and record temperatures", cfg("acis_url").rstrip("/") + "/StnMeta?sids=KLIT&meta=name" if cfg("almanac_enabled") == "1" else "", ""),
         ("src_photos", "Planespotters Photos", "aircraft photos", cfg("photo_api_url"), ""),
         ("src_adsbdb", "adsbdb Aircraft and Callsign Data", "aircraft, airline and callsign details (the lists, My Flights and the flight pages)", cfg("aircraft_db_url"), ""),
         ("src_routes", "adsb.im Route Service", "flight routes", cfg("route_api_url"), ""),
         ("src_meshproto", "Meshtastic Protocol Definitions (GitHub)", "the names of mesh hardware", "https://raw.githubusercontent.com/meshtastic/protobufs/master/meshtastic/mesh.proto", ""),
         ("src_osmtiles", "OpenStreetMap Map Tiles", "the base map", _tile(cfg("map_tile_url")), ""),
         ("src_leaflet", "Map Library (cdnjs)", "the map code every map page loads", cfg("leaflet_base_url") + "/leaflet.js", ""),
-        ("src_terrain", "Terrain Tiles (AWS)", "Sky View terrain", _tile(cfg("skyview_dem_url")), ""),
-        ("src_imagery", "USGS Imagery", "Sky View satellite imagery", _tile(cfg("skyview_imagery_url")).replace("{z}/{y}/{x}", "0/0/0"), ""),
+        ("src_terrain", "Terrain Tiles (AWS)", "Sky View and 3D Map terrain", _tile(cfg("skyview_dem_url")), ""),
+        ("src_imagery", "USGS Imagery", "Sky View and 3D Map aerial imagery", _tile(cfg("skyview_imagery_url")).replace("{z}/{y}/{x}", "0/0/0"), ""),
     ]
     if cfg("satpass_enabled") == "1" and cfg("satstatus_enabled") == "1":
         s.append(("src_amsat", "AMSAT Satellite Status", "operators' reports on whether satellite radios (the space station's too) are working", cfg("satstatus_url").rstrip("/") + "/health.php", ""))
+    from . import airquality
+    if airquality.configured():   # asked only when there is a key
+        s.append(("src_airnow", "EPA AirNow Air Quality", "the air quality on My Weather", cfg("airnow_file_url"), ""))
     from . import schedules
     if schedules.configured():   # asked only when an administrator has switched it on with a key
         s.append(("src_schedules", "AeroDataBox Airline Schedules", "scheduled times of a flight number (My Flights, Look It Up)", schedules.base_url(), ""))

@@ -12,14 +12,16 @@ html[data-theme=light] .hbar input[type=datetime-local]{color-scheme:light}
 .hbar .sep{width:1px;align-self:stretch;background:var(--line)}
 td.mk{width:34px}
 </style>
-<h1>Flight <span>History</span></h1>
-<div class="sub">Flights this portal has heard before{% if since %}, since <time class="ts" datetime="{{ since.isoformat() }}" data-fmt="d">{{ since.date() }}</time>{% endif %}. Pick a period, and optionally a callsign, registration, aircraft type or hex code. For aircraft in the air right now use <a href="/flight/">Flights</a>.</div>
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1>Flight <span>History</span></h1>
+<div class="sub">Flights this portal has heard before{% if since %}, since <time class="ts" datetime="{{ since.isoformat() }}" data-fmt="d">{{ since.date() }}</time>{% endif %}. Pick a period, and optionally a callsign, registration, aircraft type or hex code. For aircraft in the air right now use <a href="/flight/">Flights</a>.</div></div>
+<div class="ph-actions"><a class="btn" href="/flight/">Flights in the Air Now</a> <a class="btn neutral" href="/live">Live Map</a></div></div>
 {% if not enabled %}<div class="flash error">Flight history is switched off on this site, so nothing new is being recorded.</div>{% endif %}
 {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
 {% include "partials/_placefilter.html" %}
 {% if place and place.country %}<div class="help" style="margin:-6px 0 10px">Flights that were first or last heard in the chosen area.</div>{% endif %}
-<div class="panel" style="margin-bottom:14px">
-  <div class="hbar">
+<div class="panel" style="margin-bottom:12px;padding:10px 14px">
+  <div class="hbar" style="margin-bottom:6px">
     <form method="get">
       {% include "partials/_placekeep.html" %}
       <div><label for="hq">Callsign, Registration, Type or Hex</label><input type="text" id="hq" name="q" value="{{ q }}" maxlength="20" placeholder="for example AAL, N525US, B738" style="width:210px"></div>
@@ -40,16 +42,18 @@ td.mk{width:34px}
   </div>
   <div class="help" style="margin-top:0">A flight is shown if it was in the air at any time during the period. Times are in {{ tz }}{% if days %}; flights are kept for {{ days }} days{% endif %}.</div>
 </div>
-<div class="panel" style="margin-bottom:14px"><b>Replay</b> <a class="btn small neutral" href="/live?replay={{ replay_from }}&amp;replaySpeed=40" rel="nofollow">Replay This Period on the Map</a> <span class="dim" style="font-size:.8rem">Plays everything the hub recorded from the start of this period, on the live map, with its speed and pause controls (and any flight below with its own Replay button). A replay reaches back as far as the hub keeps its history; balloons have a Replay on the <a href="/sondes/flights">Balloon Flights</a> list.</span></div>
-{% if export.on %}<div class="panel" style="margin-bottom:14px">
+<div class="sidepair">
+<div class="panel"><b>Replay</b> <a class="btn small neutral" href="/live?replay={{ replay_from }}&amp;replaySpeed=40" rel="nofollow">Replay This Period on the Map</a> <span class="dim" style="font-size:.8rem">Plays everything the hub recorded from the start of this period, on the live map, with its speed and pause controls (and any flight below with its own Replay button). A replay reaches back as far as the hub keeps its history; balloons have a Replay on the <a href="/sondes/flights">Balloon Flights</a> list.</span></div>
+{% if export.on %}<div class="panel">
   <b>Download These Flights</b> <span class="dim">({{ pager.total }} match{{ '' if pager.total == 1 else 'es' }}{% if pager.total > export.max %}; a file holds the first {{ export.max }}{% endif %})</span>
   {% if export.signed_in %}
   <div style="margin-top:8px">{% for f, l in (('csv', 'CSV'), ('kml', 'KML'), ('geojson', 'GeoJSON')) %}<a class="btn small neutral" href="/history/export.{{ f }}?{{ pager.args | urlencode }}" rel="nofollow">{{ l }}</a> {% endfor %}
   <span class="dim" style="font-size:.8rem">{{ export.left }} of {{ export.per_day }} downloads left in the last 24 hours. A line in KML or GeoJSON runs straight from the first to the last place a flight was heard; it is not the path flown (open a flight for its real track).</span></div>
   {% else %}<p class="dim" style="margin:6px 0 0"><a href="/my/login?next=/history/">Sign in</a> to download the flights as CSV, KML or GeoJSON.</p>{% endif %}
 </div>{% endif %}
-<div class="panel" style="overflow-x:auto">
-  <table>
+</div>
+<div class="panel tpanel">
+  <div class="tbox tall"><table>
     <tr><th></th>{{ sorthead("Flight", "flight", sort, direction, pager.args) }}{{ sorthead("Registration", "reg", sort, direction, pager.args) }}<th>Airline</th>{{ sorthead("Type", "type", sort, direction, pager.args) }}<th>Route</th>{{ sorthead("First Heard", "first", sort, direction, pager.args) }}{{ sorthead("Last Heard", "last", sort, direction, pager.args) }}{{ sorthead("Highest", "alt", sort, direction, pager.args) }}{{ sorthead("Top Speed", "speed", sort, direction, pager.args) }}<th></th></tr>
     {% for f in rows %}
     <tr data-x data-hex="{{ f.hex }}" data-cs="{{ f.callsign or '' }}" data-lat="{{ f.start_lat if f.start_lat is not none else '' }}" data-lon="{{ f.start_lon if f.start_lon is not none else '' }}">
@@ -68,7 +72,7 @@ td.mk{width:34px}
     {% else %}
     <tr><td colspan="12" class="dim">No flights match that period{{ ' and search' if q }}. {% if not since %}Nothing has been recorded yet.{% endif %}</td></tr>
     {% endfor %}
-  </table>
+  </table></div>
   {% include "partials/_pager.html" %}
 </div>
 <p class="dim" style="font-size:.8rem;margin:6px 4px 0">Airline, aircraft and route details come from <a href="https://www.adsbdb.com/" rel="noopener nofollow" target="_blank">adsbdb</a> and <a href="https://adsb.im/" rel="noopener nofollow" target="_blank">adsb.im</a>; a route is the one the flight number usually flies.</p>

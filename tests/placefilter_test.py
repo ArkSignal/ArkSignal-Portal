@@ -27,6 +27,10 @@ for page in ("/feeders/", "/ais/", "/drones/", "/aprs/", "/aprs/weather", "/weat
     ok = r.status_code == 200 and 'name="country"' in r.text
     r2 = anon.get(B + page + "?country=US&region=US-AR")
     check(f"{page} offers the filter and takes a choice", ok and r2.status_code == 200 and 'value="US-AR" selected' in r2.text, (r.status_code, r2.status_code))
+r = anon.get(B + "/flight/?country=US&region=US-AR")
+check("the live Flights page has the filter and takes a choice", r.status_code == 200 and 'id="pf-country"' in r.text and 'country = "US"' in r.text and 'region = "US-AR"' in r.text, r.status_code)
+j = requests.get(B + "/api/aircraft-places.json").json()
+check("it can tell which place each aircraft is over", isinstance(j.get("at"), dict) and all(v[0] in j["countries"] for v in j["at"].values()), str(j)[:300])
 h = anon.get(B + "/airports/?country=MX").text
 check("airports of one country", "MMMX" in h or "Mexico" in h, h[h.find("<table>"):][:500])
 h = anon.get(B + "/airports/?country=US&region=US-AR&q=Little").text

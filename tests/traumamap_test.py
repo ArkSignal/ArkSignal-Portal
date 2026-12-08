@@ -48,7 +48,7 @@ uams = next((h for h in H if "UNIVERSITY OF ARKANSAS" in h["name"].upper()), Non
 check("UAMS is a Level I trauma center on the map", uams is not None and uams["level"] == "I", uams and uams["name"])
 if uams:
     hp = requests.get(P + uams["href"])
-    check("a hospital page names its trauma region and has the big map at the bottom", hp.status_code == 200 and "Trauma Region" in hp.text and "Metro Region" in hp.text and 'id="hmap" style="height:560px"' in hp.text and "/trauma/?hospital=" in hp.text)
+    check("a hospital page names its trauma region and has the big map", hp.status_code == 200 and "Trauma Region" in hp.text and "Metro Region" in hp.text and 'id="hmap" class="fill"' in hp.text and "/trauma/?hospital=" in hp.text)
 try:
     from selenium import webdriver
     from selenium.webdriver.common.by import By
@@ -64,7 +64,7 @@ try:
     check("there are county outlines shaded by region, and the region names as labels", J("return Array.from(document.querySelectorAll('#lvmap svg path')).filter(function(p){return p.getAttribute('fill-opacity')&&parseFloat(p.getAttribute('fill-opacity'))>0.2}).length") > 60 and "Region" in J("return document.querySelector('#lvmap').innerText"))
     check("the page fits the window (no scrolling) with the footer in view", J("return document.documentElement.scrollHeight <= window.innerHeight + 2"), J("return [document.documentElement.scrollHeight, window.innerHeight]"))
     check("there is no Units box, no Layers section, no Show My Location box, no color scale and no Satellite-only style", J("var u=document.getElementById('ark-units-sel'); var lay=document.querySelector('details.fsec[data-k=layers]'); var loc=document.getElementById('my-loc'); var alt=document.getElementById('lv-altbar'); return !u && getComputedStyle(lay).display==='none' && loc.closest('.lv-row').style.display==='none' && getComputedStyle(alt).display==='none' && !document.querySelector('#l-style option[value=sat]')"))
-    check("the Drive Times section is shown and the Satellite choice is offered", J("var s=document.querySelector('details.fsec[data-k=drive]'); return getComputedStyle(s).display!=='none' && !!document.querySelector('#l-style option[value=hyb]')"))
+    check("the Drive Times section is shown and the Satellite choice is offered", J("var s=document.querySelector('details.fsec[data-k=drive]'); return s.style.display!=='none' && document.getElementById('lv-tab-tools').getClientRects().length>0 && !!document.querySelector('#l-style option[value=hyb]')"))
     J("var s=document.getElementById('l-style'); s.value='hyb'; s.dispatchEvent(new Event('change'))"); time.sleep(2)
     check("choosing Satellite changes the map's tiles", J("return Array.from(document.querySelectorAll('#lvmap img.leaflet-tile')).some(function(i){return /imagery|satellite|usgs|esri/i.test(i.src)})"), J("return Array.from(document.querySelectorAll('#lvmap img.leaflet-tile')).slice(0,2).map(function(i){return i.src})"))
     check("it offers an icon size and label sizes in Display and View, and the drive times start off", J("return !!document.getElementById('tr-dot') && !!document.getElementById('l-lscale') && !document.getElementById('dr-on').checked"))

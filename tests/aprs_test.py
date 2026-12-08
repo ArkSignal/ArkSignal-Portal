@@ -55,6 +55,18 @@ call = js["stations"][0]["call"]
 sp = anon.get(B + "/aprs/" + call)
 check("a station has its own page with its position and when it was last heard", sp.status_code == 200 and call in sp.text and "Last heard" in sp.text and "Packets" in sp.text)
 check("and its data file", anon.get(B + f"/api/aprs/{call}.json").json()["station"]["call"] == call)
+wxl = requests.get(P + "/weather?minutes=90", timeout=20).json()["weather"]
+if wxl:
+    wc = wxl[0]["call"]
+    one = requests.get(P + "/stations/" + wc + "?wx_hours=24", timeout=20).json()
+    check("the service keeps the weather a station reported", isinstance(one.get("weather_history"), list), list(one))
+    wp = anon.get(B + "/aprs/" + wc).text
+    check("an APRS weather station's page is laid out like the site's own: Right Now, Charts, Daily Summary, Records", all(i in wp for i in ('id="sec-now"', 'id="sec-charts"', 'id="sec-daily-summary"', 'id="sec-records"')))
+mv = [s for s in requests.get(P + "/stations?kind=mobile&limit=50", timeout=20).json()["stations"]]
+if mv:
+    mc = mv[0]["call"]
+    check("a visitor sees a moving station's short trail and is asked to sign in for more", "to see where it has been" in anon.get(B + "/aprs/" + mc).text)
+    check("a signed-in member chooses how far back", 'href="?track=24"' in sess("marty", PW).get(B + "/aprs/" + mc).text)
 check("an unknown station page is a 404", anon.get(B + "/aprs/ZZ9ZZZ-15").status_code == 404)
 check("the menu has the APRS entries under Radio", 'href="/aprs/map"' in pg.text and 'href="/aprs/weather"' in pg.text)
 check("anonymous visitors cannot reach the admin page or its actions", anon.get(B + "/admin/aprs", allow_redirects=False).status_code in (302, 401, 403, 404) and anon.post(B + "/admin/aprs/apply", allow_redirects=False).status_code in (302, 400, 401, 403, 404))
@@ -84,7 +96,7 @@ if target:
 audit = adm.get(B + "/admin/audit").text
 check("hiding, showing and applying are in the audit log", all(k in audit for k in ("aprs.apply", "aprs.hide", "aprs.unhide")) or not target)
 sp_ = adm.get(B + "/admin/settings").text
-check("the settings are in Admin > Settings under APRS", all(f'name="{k}"' in sp_ for k in ("aprs_enabled", "aprs_url", "aprs_host", "aprs_login", "aprs_radius_km", "aprs_trail_hours", "aprs_keep_days", "aprs_window_hours", "aprs_show_mobile", "aprs_map_area")))
+check("the settings are in Admin > Settings under APRS", all(f'name="{k}"' in sp_ for k in ("aprs_enabled", "aprs_url", "aprs_host", "aprs_login", "aprs_radius_km", "aprs_trail_hours", "aprs_keep_days", "aprs_history_days", "aprs_window_hours", "aprs_show_mobile", "aprs_map_area")))
 check("Service Status has an APRS row", "APRS" in requests.get(B + "/status").text)
 check("the admin menu has APRS", "/admin/aprs" in adm.get(B + "/admin/").text)
 check("the About page lists APRS", "/aprs/" in requests.get(B + "/about").text)
