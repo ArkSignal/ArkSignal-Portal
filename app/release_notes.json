@@ -1,5 +1,19 @@
 [
  {
+  "version": "1.9.19",
+  "released": "2026-12-08",
+  "title": "New layout for your own station pages",
+  "added": [],
+  "improved": [
+   "My Sonde Station, My ACARS Station and My Mesh Login have the new page layout: the status up top, then the station beside its settings. My Sonde Station also has a map showing where it is and what the public sees",
+   "The administrator's page for a feeder has the same layout, with every action in one box and a button to open the page its owner sees"
+  ],
+  "fixed": [
+   "Dates and long commands no longer run off the edge of narrow boxes on phones and station pages"
+  ],
+  "security": []
+ },
+ {
   "version": "1.9.18",
   "released": "2026-12-08",
   "title": "New page layouts, a 3D aircraft map, and where stations have been",

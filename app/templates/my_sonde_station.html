@@ -1,29 +1,52 @@
 {% extends "base.html" %}
-{% from "partials/_sonde_rows.html" import flight_table %}
+{% from "partials/_sonde_rows.html" import flight_list %}
 {% block title %}{{ r.callsign }} | My Radiosonde Station{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 {% with active = 'sondes' %}{% include "partials/_my_subnav.html" %}{% endwith %}
-<h1>My <span>Radiosonde Station</span> {{ r.callsign }}</h1>
-<div class="sub">{% if r.claim_status == 'claimed' %}Claimed{% else %}Waiting for proof{% endif %}{% if r.last_seen %} &middot; last heard {{ r.last_seen | localtime("%b %-d %H:%M") }}{% endif %}</div>
+<div class="ph"><div><h1>My <span>Radiosonde Station</span> {{ r.callsign }}</h1>
+<div class="sub">{{ r.display_name or 'Radiosonde receiving station' }}</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/my/sondes">My Radiosonde Stations</a>{% if r.public and not r.disabled %} <a class="btn" href="/sondes/stations/{{ r.callsign | callurl }}">Public Page</a>{% endif %}</div></div>
 {% with admin_back = '/admin/sondes' %}{% if managing %}<div class="panel" style="border-color:var(--acc2);margin-bottom:14px"><b>You are managing {{ managing }}'s station as an administrator.</b> Everything here works as it does for the owner and is recorded in the audit log under your name. <a href="{{ admin_back }}">Back to the admin list</a></div>{% endif %}{% endwith %}
-<p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="/my/sondes">&larr; My Radiosonde Stations</a>{% if r.public and not r.disabled %}<a class="btn small" href="/sondes/stations/{{ r.callsign | callurl }}">Public Page</a>{% endif %}</p>
 
+<div class="panel">
+  <div class="nowband">
+    <div class="hero">
+      <div class="t"><b class="word" style="color:{{ 'var(--acc)' if r.claim_status == 'claimed' and not r.disabled else 'var(--dim)' }}">{% if r.disabled %}Switched Off{% elif r.claim_status == 'claimed' %}Claimed{% else %}Waiting{% endif %}</b></div>
+      <div class="words">{% if r.disabled %}by an administrator{% elif r.claim_status == 'claimed' %}{{ 'listed publicly' if r.public else 'not listed publicly' }}{% else %}for proof that it is yours{% endif %}</div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><span class="k">Last Heard</span><span class="v word">{{ r.last_seen | localtime("%b %-d %H:%M") if r.last_seen else 'Not yet' }}</span></div>
+      <div class="tile"><span class="k">Farthest Balloon</span><span class="v">{{ r.reach_km | u_dist(0) if r.reach_km else '-' }}</span></div>
+      <div class="tile"><span class="k">Direct Frames</span><span class="v">{{ r.push_frames }}</span><span class="s">{% if r.push_last %}last {{ r.push_last | localtime("%b %-d %H:%M") }}{% else %}none sent directly{% endif %}</span></div>
+      <div class="tile"><span class="k">Software</span><span class="v word">{{ r.software or '-' }} {{ r.version }}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="dash">
 {% if r.claim_status != 'claimed' %}
-<details class="panel setsec" id="sec-prove" open><summary><span class="role-name">Prove This Station Is Yours</span></summary><div class="secbody">
+<details class="panel setsec c12" id="sec-prove" open><summary><span class="role-name">Prove This Station Is Yours</span></summary><div class="secbody">
   <p style="margin-top:0">Put this code into the station's antenna description, then let it upload once. In auto_rx's <span class="mono">station.cfg</span>, under <span class="mono">[sondehub]</span>, set:</p>
   <pre class="code">upload_station_antenna = {{ r.antenna or 'My antenna' }} {{ r.claim_code }}</pre>
   <p style="margin-bottom:0">Restart auto_rx. When the portal sees the code on an upload from <b class="mono">{{ r.callsign }}</b> the claim completes by itself (usually within minutes of the next flight or station update). An administrator can also approve it. After it completes you can remove the code again.</p>
 </div></details>
 {% endif %}
-
-<details class="panel setsec" id="sec-station" open style="margin-top:14px"><summary><span class="role-name">Station</span></summary><form method="post" action="/my/sondes/{{ r.id }}/save" data-async>
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <table style="max-width:640px">
-    <tr><th style="width:170px">Call sign</th><td class="mono copyable">{{ r.callsign }}</td></tr>
-    <tr><th>Software</th><td>{{ r.software or '-' }} {{ r.version }}</td></tr>
+<div class="panel c5">
+  <table class="facts">
+    <tr><th>Call sign</th><td class="mono copyable">{{ r.callsign }}</td></tr>
     <tr><th>Antenna</th><td>{{ r.antenna or '-' }}</td></tr>
-    <tr><th>Position</th><td class="mono">{% if r.lat is not none %}{{ '%.4f' % r.lat }}, {{ '%.4f' % r.lon }}{% else %}<span class="dim">not known yet</span>{% endif %} <span class="dim">(from your uploads; only you see this exact value)</span></td></tr>
+    {% if r.radio %}<tr><th>Radio</th><td>{{ r.radio }}</td></tr>{% endif %}
+    <tr><th>Position</th><td class="mono">{% if r.lat is not none %}{{ '%.4f' % r.lat }}, {{ '%.4f' % r.lon }}{% else %}<span class="dim">not known yet</span>{% endif %}<div class="dim" style="font-family:Inter,sans-serif;font-size:.8rem">from your uploads; only you see this exact value</div></td></tr>
+    <tr><th>Public sees</th><td>{% if not r.public %}Not listed{% elif loc %}<span class="mono">{{ loc[0] }}, {{ loc[1] }}</span>{% else %}Position hidden{% endif %}</td></tr>
+    <tr><th>First heard</th><td>{{ r.first_seen | localtime("%b %-d, %Y") }}</td></tr>
   </table>
+</div>
+<div class="panel mapcard c7">{% if r.lat is not none %}<div id="smap" class="fill"></div><div class="under">The dot is where your station really is; a dashed circle shows the less precise place the public sees.</div>{% else %}<div class="fill" style="display:flex;align-items:center;justify-content:center;padding:20px"><span class="dim">The map appears once your station has uploaded a position.</span></div>{% endif %}</div>
+
+<details class="panel setsec c8" id="sec-station" open><summary><span class="role-name">Station</span></summary><form method="post" action="/my/sondes/{{ r.id }}/save" data-async>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label for="dn">Station Name</label><input type="text" id="dn" name="display_name" maxlength="60" value="{{ r.display_name }}" placeholder="For example Work tower, Little Rock">
   <label for="nt">About the Station</label><input type="text" id="nt" name="notes" maxlength="500" value="{{ r.notes }}">
   {% if r.claim_status == 'claimed' %}
@@ -33,9 +56,9 @@
   {% endif %}
   <button class="btn" type="submit">Save</button>
 </form></details>
-
+<div class="c4 colstack">
 {% if r.claim_status == 'claimed' %}
-<details class="panel setsec" id="sec-direct" style="margin-top:14px"><summary><span class="role-name">Send Directly to ArkSignal (Optional)</span></summary><div class="secbody">
+<details class="panel setsec" id="sec-direct" open><summary><span class="role-name">Send Directly to ArkSignal (Optional)</span></summary><div class="secbody">
   <p style="margin-top:0">A station that uploads to SondeHub is already counted here: nothing more is needed. This is for a station that wants its frames to arrive at once, or whose telemetry SondeHub does not get. auto_rx can broadcast what it decodes as a small UDP message (its "payload summary"); the <b>ArkSignal radiosonde bridge</b>, a small free program, passes that on to your own private address over https.</p>
   {% if push %}
   <p>Your upload address (it belongs to this station alone; anyone who has it can send frames as your station, so keep it private):</p>
@@ -45,23 +68,35 @@
 payload_summary_enabled = True
 payload_summary_port = 55673</pre>
   <p>2. On the computer that runs auto_rx (or any computer on the same network, with the output pointed at it):</p>
-  <pre class="code">curl -O {{ bridge }}
+  <pre class="code wrapped">curl -O {{ bridge }}
 python3 sonde_bridge.py {{ push }}</pre>
   <p class="dim">{% if r.push_last %}Last frames received {{ r.push_last | localtime("%b %-d %H:%M") }}; {{ r.push_frames }} frames so far.{% else %}No frames received yet.{% endif %} The <a href="/feed/sondes#sec-send-directly">How to Feed Radiosondes</a> page has the Docker form.</p>
   {% endif %}
   <form method="post" action="/my/sondes/{{ r.id }}/push-address" {% if push %}data-confirm="Make a new upload address? The old one stops working at once."{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit">{{ 'Make a New Address' if push else 'Make an Upload Address' }}</button></form>
 </div></details>
 {% endif %}
-
-<details class="panel setsec" id="sec-flights" open style="margin-top:14px"><summary><span class="role-name">Flights My Station Heard</span></summary><div class="secbody">
-  {{ flight_table(flights, 'No flights heard yet.') }}
-  <p style="margin:10px 0 0"><a href="/sondes/flights?station={{ r.callsign | urlencode }}&amp;hours=0">All flights this station heard</a></p>
-</div></details>
-
-<details class="panel setsec" id="sec-release" style="margin-top:14px"><summary><span class="role-name">Release This Station</span></summary><form method="post" action="/my/sondes/{{ r.id }}/release" data-confirm="Release this station? It stays in the lists with the default location privacy, and anyone can claim it.">
+<details class="panel setsec" id="sec-release"><summary><span class="role-name">Release This Station</span></summary><form method="post" action="/my/sondes/{{ r.id }}/release" data-confirm="Release this station? It stays in the lists with the default location privacy, and anyone can claim it.">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <p style="margin-top:0" class="dim">Gives the station up. It keeps appearing on the public pages (it uploads to SondeHub whatever you do here) but is no longer yours.</p>
   <button class="btn danger" type="submit">Release Station</button>
 </form></details>
+</div>
+
+<details class="panel setsec c12" id="sec-flights" open><summary><span class="role-name">Flights My Station Heard</span></summary><div class="secbody">
+  <div class="lbox">{{ flight_list(flights, 'No flights heard yet.') }}</div>
+  <p class="lfoot"><a href="/sondes/flights?station={{ r.callsign | urlencode }}&amp;hours=0">All flights this station heard</a></p>
+</div></details>
+</div>
+{% if r.lat is not none %}<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var at = [{{ r.lat }}, {{ r.lon }}];
+  var map = L.map("smap").setView(at, 11);
+  L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
+  {% if loc and r.public and r.privacy != 'exact' %}L.circle([{{ loc[0] }}, {{ loc[1] }}], {radius: {{ radius_m or approx_radius_m }}, color: "#e8590c", weight: 2, dashArray: "6 5", fillOpacity: .08}).addTo(map);{% endif %}
+  L.circleMarker(at, {radius: 7, color: "#ffb454", weight: 2, fillOpacity: .7}).addTo(map).bindTooltip({{ r.callsign | tojson }});
+})();
+</script>{% endif %}
 {% include "partials/_sondecredit.html" %}
 {% endblock %}

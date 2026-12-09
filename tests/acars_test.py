@@ -90,7 +90,7 @@ check("the page lists it", "PUSHED BY A MEMBER " + tag in requests.get(B + "/aca
 cardc = requests.get(B + f"/api/acars/aircraft/{'%06x' % ICAO}.json").json()
 check("the aircraft card feed answers by ICAO address", len(cardc["messages"]) >= 1)
 check("the station has a public page and is in the list", sid in requests.get(B + "/acars/stations/").text and requests.get(B + f"/acars/stations/{sid}").status_code == 200)
-check("the member's station counts the upload", "1 messages sent" in u.get(B + rr.headers["Location"]).text or "messages sent" in u.get(B + rr.headers["Location"]).text)
+check("the member's station counts the upload", 'Messages Sent</span><span class="v">1<' in u.get(B + rr.headers["Location"]).text)
 # the text setting
 setting("acars_text_visibility", "members"); time.sleep(2)
 a = requests.get(B + "/api/acars/messages.json", params={"q": tag}).json()["messages"]

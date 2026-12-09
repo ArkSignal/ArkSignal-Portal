@@ -11,10 +11,12 @@ import json
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from email.utils import formatdate
 
+from . import outbound
 from . import sondes as sd
 from .db import get_db
 from .settings import cfg, cfg_int
@@ -38,6 +40,8 @@ def mode(key):
 def put_json(path, payload, timeout=15):
     """One PUT to SondeHub, retried only on a 50x answer (up to 3 times here, the API reference allows 5). Returns (ok, message)."""
     url = cfg("sonde_api_url").rstrip("/") + path
+    if not outbound.allowed(urllib.parse.urlsplit(url).hostname or ""):
+        return False, outbound.REFUSED
     body = json.dumps(payload).encode()
     ua = f"ArkSignal/{_version()} ({cfg('lookup_user_agent')})"
     last = ""

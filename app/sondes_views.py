@@ -352,7 +352,7 @@ def my_sonde_station(sid):
     r = _owned(sid)
     flights = sd.flights(station=r["callsign"], limit=15, hours=None)[1]
     base = _push_base()
-    return render_template("my_sonde_station.html", r=r, push=(f"{base}/sondes/push/{sd.push_token_of(r)}" if r["push_hash"] else ""), bridge=f"{base}/static/sonde_bridge.py", privacy=PRIVACY, flights=flights, loc=sd.public_position(r), managing=_managing(r), **_ctx())
+    return render_template("my_sonde_station.html", r=r, push=(f"{base}/sondes/push/{sd.push_token_of(r)}" if r["push_hash"] else ""), bridge=f"{base}/static/sonde_bridge.py", privacy=PRIVACY, flights=flights, loc=sd.public_position(r), radius_m=__import__("app.privacy", fromlist=["x"]).radius_m(r["privacy"] or "general"), managing=_managing(r), **_ctx())
 
 
 def _push_base():

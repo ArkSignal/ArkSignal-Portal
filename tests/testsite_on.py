@@ -45,6 +45,7 @@ def apply_mesh():
 def reset_throwaway():
     """Back to the built-in defaults for every switch testsite_on.sql sets, on the throwaway site only: the suites assume the defaults (a menu without Mesh, ACARS or MLAT). run_all.py calls this first."""
     keys = re.findall(r"\('([a-z_]+)', '1'\)", open(os.path.join(HERE, "testsite_on.sql"), encoding="utf-8").read())
+    keys += ["mesh_forward_enabled", "mesh_export_enabled", "sonde_report_mode", "sonde_chase_mode", "aprspush_enabled"]
     keys += ["matrix_enabled"]   # the Matrix suites turn Matrix on for themselves; it replaces the built-in chat, so a leftover would break every chat suite
     ssh(f"{SUDO} {D} exec adsb-portal-db psql -U portal -d portal -q -c \"DELETE FROM settings WHERE key IN ({', '.join(repr(k) for k in keys)})\"")
 

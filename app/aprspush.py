@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, abort, jsonify, request, render_template
 from flask_login import current_user, login_required
 
+from . import outbound
 from . import weather as wx
 from .action_response import action_response
 from .audit import audit
@@ -123,6 +124,8 @@ def send(row, p, text):
     host, port = _server(p["mode"])
     call = p["callsign"]
     code = "-1" if p["mode"] == "cwop" else (_unseal(p) or str(passcode(call)))
+    if not outbound.allowed(host):
+        return False, outbound.REFUSED
     try:
         with socket.create_connection((host, port), timeout=cfg_int("aprspush_timeout_seconds")) as s:
             s.settimeout(cfg_int("aprspush_timeout_seconds"))

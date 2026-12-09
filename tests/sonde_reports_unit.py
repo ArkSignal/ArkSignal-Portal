@@ -91,6 +91,12 @@ with app.app_context():
     real_open, real_sleep = urllib.request.urlopen, time.sleep
     urllib.request.urlopen = fake_open; sr.time.sleep = lambda s: None
     codes = [200]
+    if sr.outbound.blocked_site():
+        ok, msg = sr.put_json("/recovered", {})
+        check("on a test box nothing is even tried against the real SondeHub", (not ok) and not calls and msg == sr.outbound.REFUSED, (ok, msg))
+    real_allowed = sr.outbound.allowed
+    sr.outbound.allowed = lambda host: True   # the web call is faked above, so nothing leaves; this lets the format checks run
+    codes = [200]
     ok, msg = sr.put_json("/recovered", {"a": 1})
     req = calls[0]
     check("a PUT with JSON, a Date header in RFC 7231 form and an identifying User-Agent", ok and req.get_method() == "PUT" and req.full_url.endswith("/recovered") and re.fullmatch(r"[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d:\d\d GMT", req.get_header("Date")) and req.get_header("User-agent").startswith("ArkSignal/") and req.get_header("Content-type") == "application/json" and json.loads(req.data) == {"a": 1}, (req.headers, req.get_method()))
@@ -104,6 +110,7 @@ with app.app_context():
     ok, msg = sr.put_json("/recovered", {})
     check("it gives up after three tries", (not ok) and len(calls) == 3)
     urllib.request.urlopen, sr.time.sleep = real_open, real_sleep
+    sr.outbound.allowed = real_allowed
 
     d.execute("DELETE FROM sonde_recoveries WHERE serial='UNIT1'"); d.execute("DELETE FROM sondes WHERE serial='UNIT1'"); d.execute("DELETE FROM sonde_chase_share WHERE user_id=987654")
     d.execute("DELETE FROM settings WHERE key IN ('sonde_report_mode','sonde_chase_mode')"); d.commit()

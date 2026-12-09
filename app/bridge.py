@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, abort, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 
+from . import outbound
 from . import csrf
 from .audit import audit
 from .db import get_db
@@ -97,6 +98,8 @@ def _send_aprs(app, link_id, call, remote, text, msgno):
     code = passcode(call)
     ok, why = False, ""
     try:
+        if not outbound.allowed(host):
+            raise ValueError("test site")
         with socket.create_connection((host, port), timeout=wait) as s:
             s.settimeout(wait)
             f = s.makefile("rwb", buffering=0)

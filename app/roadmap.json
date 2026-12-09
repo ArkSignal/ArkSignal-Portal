@@ -2,6 +2,12 @@
   "updated": "2026-12-08",
   "items": [
     {
+      "title": "New layout for your own station pages",
+      "summary": "The pages for managing your sonde station, ACARS station and mesh login, and the administrator feeder page, match the new layout of the rest of the site.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
       "title": "Where stations and nodes have been",
       "summary": "Signed-in members can see the track of a moving APRS station or mesh node over the last day, week or month, and APRS weather stations have charts and records like the site's own.",
       "status": "done",

@@ -82,7 +82,7 @@
 .facts{width:100%;margin:0}.facts th{width:38%;text-align:left;vertical-align:top;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600;padding:7px 10px 7px 0}.facts td{padding:7px 0;overflow-wrap:anywhere}
 .facts tr:last-child th,.facts tr:last-child td{border-bottom:0}
 .mapcard{display:flex;flex-direction:column;padding:0!important;overflow:hidden;min-height:320px}.mapcard>.fill{flex:1 1 auto;min-height:320px}.mapcard>.under{padding:8px 12px;font-size:.8rem;color:var(--dim);border-top:1px solid var(--line)}
-.strip .tv.word{font:700 1.05rem/1.35 Inter,sans-serif;overflow-wrap:anywhere}
+.strip .tv.word{font:700 1.05rem/1.35 Inter,sans-serif;overflow-wrap:anywhere}.strip .tv time{white-space:normal}
 /* the Show on Map buttons are made small elsewhere: in a page's header they match their neighbors */
 .ph-actions .btn.small{padding:10px 18px;font-size:.95rem;margin:0}
 
@@ -94,7 +94,7 @@
 .nowband .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0}
 .nowband .tile{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
 .nowband .tile .k{display:flex;gap:6px;align-items:center;font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
-.nowband .tile .v{font:700 1.45rem/1.25 'JetBrains Mono',monospace;display:flex;gap:6px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}.nowband .tile .v small{font-size:.8rem}.nowband .tile .v.word{font:700 1.05rem/1.35 Inter,sans-serif}
+.nowband .tile .v{font:700 1.45rem/1.25 'JetBrains Mono',monospace;display:flex;gap:6px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}.nowband .tile .v small{font-size:.8rem}.nowband .tile .v time,.nowband .tile .s time{white-space:normal;min-width:0}.nowband .tile .v.word{font:700 1.05rem/1.35 Inter,sans-serif}
 .nowband .tile .s{font-size:.8rem;color:var(--dim)}.nowband .tile>.spark{height:26px;margin-top:auto}
 @media(max-width:520px){.nowband .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.nowband .tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}.nowband .hero .t b{font-size:3rem}}
 .spark{width:100%;display:block}.spark polyline{fill:none;stroke:var(--acc);stroke-width:1.6;vector-effect:non-scaling-stroke}.spark polygon{fill:var(--acc);opacity:.10}
@@ -116,6 +116,7 @@
 
 /* boxes side by side are always one height; a folded one stays folded, and the last box of a stacked column takes up the slack */
 .dash{align-items:stretch}.dash>details.setsec:not([open]){align-self:start}
-.colstack>.panel:last-child,.colstack>details.setsec[open]:last-child{flex:1 1 auto}
+.colstack>.panel:last-child,.colstack>details.setsec[open]:last-child{flex:1 1 auto}.colstack>details.setsec:not([open]):last-child{flex:0 0 auto}
+.secbody pre.code.wrapped,pre.code.wrapped{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:76px}
 .trackbar{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;padding:8px 12px;font-size:.82rem;border-top:1px solid var(--line)}.trackbar .seg a{padding:4px 11px;font-size:.78rem}
 .photocard{display:flex;flex-direction:column;padding:0!important;overflow:hidden}.photocard img{display:block;width:100%;flex:1 1 220px;min-height:220px;height:0;object-fit:cover}.photocard .cap{padding:8px 12px;font-size:.78rem}

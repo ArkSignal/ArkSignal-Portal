@@ -10,10 +10,12 @@ The broker is our own (the mosquitto container in the same stack) unless the por
 import base64
 import datetime
 import hashlib
+import ipaddress
 import json
 import math
 import os
 import re
+import socket
 import struct
 import threading
 import time
@@ -965,6 +967,8 @@ def export_packet(topic, raw, src, skip_both=False):
 def _export_client(c):
     """The paho client of one connector, made when first needed and again when its connection settings change."""
     sig = (c["host"], int(c["port"]), bool(c["tls"]), c["username"], c["password"], c["id"])
+    if not may_send_to(c["host"]):
+        return None
     with _EXP["lock"]:
         hit = _EXP["clients"].get(c["id"])
         if hit and hit[1] == sig:
@@ -1781,8 +1785,21 @@ _FWD = {"client": None, "sig": None}
 _fwd_lock = threading.Lock()
 
 
+def may_send_to(host):
+    """A hard block for test boxes (NO_PUBLIC_SEND=1): nothing is published to a public server, whatever the settings say, so made-up test nodes cannot reach the real Meshtastic network."""
+    if os.environ.get("NO_PUBLIC_SEND") != "1":
+        return True
+    try:
+        found = {i[4][0].split("%")[0] for i in socket.getaddrinfo(host, None)}
+        return bool(found) and all(not ipaddress.ip_address(a).is_global for a in found)
+    except (OSError, ValueError, UnicodeError):
+        return False
+
+
 def _fwd_client():
     sig = (cfg("up_host"), cfg("up_port"), cfg("up_user"), cfg("up_password"), cfg("up_tls"))
+    if not may_send_to(sig[0]):
+        raise RuntimeError("test box: sending to public servers is blocked")
     with _fwd_lock:
         if _FWD["client"] is not None and _FWD["sig"] == sig:
             return _FWD["client"]
