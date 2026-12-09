@@ -27,6 +27,7 @@
       <label><input type="checkbox" id="l-hospitals"> Hospitals</label>
       <label><input type="checkbox" id="l-counties"> Counties</label>
       {% if m.sondes %}<label><input type="checkbox" id="l-sondes"> Weather balloons</label>{% endif %}
+      {% if m.ais %}<label title="Boats and ships heard by members' AIS receivers; one that goes quiet fades and leaves the map"><input type="checkbox" id="l-ais"> Vessels</label>{% endif %}
       {% if m.acars %}<label title="Aircraft out of ADS-B range that reported a position by ACARS, ADS-C or HFDL; dimmed, because the position can be minutes old"><input type="checkbox" id="l-acars"> ACARS positions</label>{% endif %}
       <label><input type="checkbox" id="l-stations" checked> Stations</label>
       <label><input type="checkbox" id="l-rings"> Range rings</label>
@@ -176,6 +177,7 @@
 <script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 {% if m.sondes %}<script nonce="{{ csp_nonce() }}" src="/static/sondeicons.js"></script>{% endif %}
+{% if m.ais %}<script nonce="{{ csp_nonce() }}" src="/static/vesselicons.js"></script>{% endif %}
 <script nonce="{{ csp_nonce() }}" src="/static/wxmap.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/maplayers.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/labelfit.js?v={{ app_version }}"></script>
@@ -1206,7 +1208,7 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
     if (q.get("types")) { kindOn = new Set(q.get("types").split(",").filter(Boolean)); document.querySelectorAll("#f-kinds input").forEach(function (cb) { cb.checked = kindOn.has(cb.dataset.kind); }); }
     if (q.has("hideSidebar") || q.has("hideButtons")) $("lv-left").style.display = "none";
     // "Show on Map" links from a place's page: switch that kind of place on and ring the spot
-    (q.get("layers") || "").split(",").forEach(function (k) { var cb = $({airports: "l-airports", hospitals: "l-hospitals", counties: "l-counties", sondes: "l-sondes", weather: "l-wxstations", "weather-air": "l-wxair"}[k] || "none"); if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change")); } });
+    (q.get("layers") || "").split(",").forEach(function (k) { var cb = $({airports: "l-airports", hospitals: "l-hospitals", counties: "l-counties", sondes: "l-sondes", vessels: "l-ais", weather: "l-wxstations", "weather-air": "l-wxair"}[k] || "none"); if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change")); } });
     if (onlyPlace) { ["l-stations", "l-coverage", "l-rings", "l-wxair"].forEach(function (id) { var c = $(id); if (c && c.checked) { c.checked = false; c.dispatchEvent(new Event("change")); } }); }   // the feeders and the other layers are not "only that place"
     if (q.get("pin") === "1" && !isNaN(lat) && !isNaN(lon)) { L.circleMarker([lat, lon], {radius: 22, color: "#ffd24f", weight: 3, fillOpacity: 0, interactive: false}).addTo(map); }
   }
@@ -1481,7 +1483,7 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
     return h + (typeof AL !== "undefined" && AL && AL.dataLegend ? AL.dataLegend() : "");
   }
   function renderLegend() {
-    var n = 1 + ["l-stations", "l-coverage", "l-airports", "l-wxair", "l-hospitals", "l-counties", "l-sondes", "l-wxstations", "l-rings"].filter(function (id) { return $(id) && $(id).checked; }).length;
+    var n = 1 + ["l-stations", "l-coverage", "l-airports", "l-wxair", "l-hospitals", "l-counties", "l-sondes", "l-ais", "l-wxstations", "l-rings"].filter(function (id) { return $(id) && $(id).checked; }).length;
     $("lv-legn").textContent = String(n);
     if (legBtn.getAttribute("aria-expanded") === "true") legBody.innerHTML = legendHtml();
   }
@@ -1586,6 +1588,27 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
         });
       });
     } catch (e) { /* the layer keeps what it had */ }
+  }
+  // Vessels: boats and ships from the Vessel Traffic receivers, drawn as little silhouettes; a vessel that goes quiet is dimmed and leaves after the minutes set in Settings, like an aircraft
+  var aisLayer = L.layerGroup([], {attribution: 'Vessel positions broadcast over AIS, received by members'}), aisTimer = null;
+  async function loadAis() {
+    if (!$("l-ais") || !$("l-ais").checked) return;
+    try {
+      var d = await (await fetch("/api/ais/vessels.json")).json(), nowMs = Date.now();
+      aisLayer.clearLayers();
+      (d.vessels || []).forEach(function (v) {
+        if (v.lat == null) return;
+        var age = nowMs - new Date(v.last_seen).getTime();
+        if (age > M.aisPersist * 60000) return;
+        var m = L.marker([v.lat, v.lon], {icon: VesselIcons.divIcon(v, M.aisCats[v.category] || "#7b8794", 100, age < M.aisFresh * 60000, false), keyboard: false, zIndexOffset: -800}).addTo(aisLayer);
+        m.bindTooltip("<b>" + esc(v.name || ("MMSI " + v.mmsi)) + "</b> " + esc(v.type_name || "") + (v.speed != null ? " · " + v.speed.toFixed(1) + " kn" : ""), {className: "lv-tip"});
+        m.on("click", function () { location.href = "/ais/map?mmsi=" + v.mmsi; });
+      });
+    } catch (e) { /* the layer keeps what it had */ }
+  }
+  if ($("l-ais")) {
+    $("l-ais").addEventListener("change", function () { pref("ais", this.checked ? "1" : "0"); clearInterval(aisTimer); if (this.checked) { aisLayer.addTo(map); loadAis(); aisTimer = setInterval(function () { if (!document.hidden) loadAis(); }, 30000); } else map.removeLayer(aisLayer); renderLegend(); });
+    if (pref("ais") === "1") { $("l-ais").checked = true; $("l-ais").dispatchEvent(new Event("change")); }
   }
   if ($("l-sondes")) {
     $("l-sondes").addEventListener("change", function () { pref("sondes", this.checked ? "1" : "0"); clearInterval(sondeTimer); if (this.checked) { sondeLayer.addTo(map); loadSondes(); sondeTimer = setInterval(function () { if (!document.hidden) loadSondes(); }, Math.max(5, M.sondeLive || 20) * 1000); } else map.removeLayer(sondeLayer); });

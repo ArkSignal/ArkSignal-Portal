@@ -1,4 +1,4 @@
-"""River Traffic (AIS): the decoder reads real sentences (checked against a published sample and against sentences built here), members add stations and send what they hear, vessels appear on the list,
+"""Vessel Traffic (AIS): the decoder reads real sentences (checked against a published sample and against sentences built here), members add stations and send what they hear, vessels appear on the list,
 the map data, the layer and their own pages, the area and the takedown list are kept to, and every shared page lists the service and its How to Feed page."""
 import importlib.util, json, os, re, subprocess, time, requests
 exec(open("roles_test.py", encoding="utf-8").read().split("ok_all=True")[0])
@@ -86,8 +86,8 @@ setting("ais_area", "29.5,-96.5,38.5,-86.5")   # a limited area, so the checks f
 adm = sess("marty", PW); me = sess("plain1", "plainpassword1"); other = sess("claimer1", "claimpassword1"); anon = requests.Session()
 
 g = anon.get(B + "/ais/")
-check("River Traffic is public and says nothing has been heard yet", g.status_code == 200 and "River Traffic" in g.text and "none has been heard yet" in g.text and "Search and Filters" in g.text)
-check("the main menu has a River Traffic group with the overview, the map, How to Feed and My AIS Stations", all(x in MEM.get(B + "/").text for x in ('href="/ais/"', 'href="/ais/map"', 'href="/feed/ais"', 'href="/my/ais"')))
+check("Vessel Traffic is public and says nothing has been heard yet", g.status_code == 200 and "Vessel Traffic" in g.text and "none has been heard yet" in g.text and "Search and Filters" in g.text)
+check("the main menu has a Vessel Traffic group with the overview, the map, How to Feed and My AIS Stations", all(x in MEM.get(B + "/").text for x in ('href="/ais/"', 'href="/ais/map"', 'href="/feed/ais"', 'href="/my/ais"')))
 check("My AIS Stations needs a sign-in and My Account has the tab", anon.get(B + "/my/ais", allow_redirects=False).status_code in (302, 401, 403) and 'href="/my/ais"' in me.get(B + "/my/").text)
 t = token(me, "/my/ais")
 r = me.post(B + "/my/ais/add", data={"csrf_token": t, "name": "Pine Bluff river station", "place": "Arkansas River", "public": "1", "notes": "rtl_ais"}, headers=AJAX)
@@ -120,7 +120,7 @@ gj = anon.get(B + "/api/ais.geojson").json()
 check("the Marine Traffic layer gives each vessel as a dot colored by kind with a card", len(gj["features"]) == 2 and {f["properties"]["KIND"] for f in gj["features"]} == {"tow", "pleasure"} and all(f["properties"]["link"].startswith("/ais/") for f in gj["features"]))
 check("the layer is in the layer list of every map (Radio group, off until chosen)", psql("select count(*) from map_layers where slug = 'ais' and kind = 'geojson'") == "1" and psql("select default_on from map_layers where slug = 'ais'") == "f")
 mp = anon.get(B + "/ais/map")
-check("the River Traffic Map is the same map page as the others", mp.status_code == 200 and 'id="lvmap"' in mp.text and "Vessels" in mp.text and 'value="/ais/map"' in mp.text)
+check("the Vessel Traffic Map is the same map page as the others", mp.status_code == 200 and 'id="lvmap"' in mp.text and "Vessels" in mp.text and 'value="/ais/map"' in mp.text)
 
 # more ways to send, a second request finishing a two-part message, the takedown list and the area
 s1, s2 = static_a(366222222, "SECOND TOW", "WDX0002", 52, 20, 40, 6, 6, "LITTLE ROCK")
@@ -171,12 +171,12 @@ br = anon.get(B + "/static/ais_bridge.py")
 check("the bridge script is served and is valid Python", br.status_code == 200 and compile(br.text, "ais_bridge.py", "exec") is not None)
 chk = me.get(B + "/feed/check?check=1").text
 check("Am I Feeding? lists the member's AIS stations with the last report", "Your AIS Stations" in chk and "Pine Bluff river station" in chk and "last report" in chk)
-check("the About page, Service Status, the admin Overview and the registry have River Traffic", "River Traffic" in anon.get(B + "/about").text and '"key": "ais"' in adm.get(B + "/admin/status/data.json").text.replace('"key":"', '"key": "') and "AIS vessels heard lately" in adm.get(B + "/admin/").text
+check("the About page, Service Status, the admin Overview and the registry have Vessel Traffic", "Vessel Traffic" in anon.get(B + "/about").text and '"key": "ais"' in adm.get(B + "/admin/status/data.json").text.replace('"key":"', '"key": "') and "AIS vessels heard lately" in adm.get(B + "/admin/").text
       and any(x["key"] == "ais" and x["feed"] and x["feed"][1] == "/feed/ais" for x in adm.get(B + "/admin/services.json").json()["services"]))
 check("the admin page lists stations and the takedown list", all(x in adm.get(B + "/admin/ais").text for x in ("Pine Bluff river station", "Takedown List", "Add a Station for a Member")) and 'href="/admin/ais"' in adm.get(B + "/admin/").text)
 check("without the permission the admin page is refused", other.get(B + "/admin/ais", allow_redirects=False).status_code in (302, 401, 403, 404))
 st = adm.get(B + "/admin/settings").text
-check("its settings are in Admin > Settings", all(x in st for x in ("River Traffic (AIS)", "River Traffic: Stations per Member", "River Traffic: Area Kept", "River Traffic: Hours of Trail Kept", "River Traffic: Hide Pleasure Craft", "River Traffic Map Opens On")))
+check("its settings are in Admin > Settings", all(x in st for x in ("Vessel Traffic (AIS)", "Vessel Traffic: Stations per Member", "Vessel Traffic: Area Kept", "Vessel Traffic: Hours of Trail Kept", "Vessel Traffic: Hide Pleasure Craft", "Vessel Traffic Map Opens On")))
 au = adm.get(B + "/admin/audit").text
 check("every action is in the audit log", all(x in au for x in ("ais.add", "ais.admin_add", "ais.hide", "ais.unhide", "ais.admin_switch", "ais.newaddress", "ais.update")))
 check("the tables are in a restore area", "ais_vessels" in open("../app/restorepart.py", encoding="utf-8").read())

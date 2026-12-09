@@ -3,7 +3,7 @@
 {% block title %}AIS | How to Feed{% endblock %}
 {% block feed_body %}
 <h1>How to <span>Feed</span> AIS</h1>
-<div class="sub">Share the boats, barges and towboats your AIS receiver hears with {{ site_name }}. They appear on <a href="/ais/">River Traffic</a>, on its <a href="/ais/map">map</a> and as a layer on the other maps. If you already run an AIS receiver (AIS-catcher or rtl_ais), it takes one small extra program.</div>
+<div class="sub">Share the boats, barges and towboats your AIS receiver hears with {{ site_name }}. They appear on <a href="/ais/">Vessel Traffic</a>, on its <a href="/ais/map">map</a> and as a layer on the other maps. If you already run an AIS receiver (AIS-catcher or rtl_ais), it takes one small extra program.</div>
 
 {% call sec('the-short-version', 'The Short Version', True) %}
   <p style="margin:0 0 10px">Run the ArkSignal bridge next to your AIS receiver:</p>
@@ -77,12 +77,12 @@ Restart=always
 [Install]
 WantedBy=multi-user.target</pre>
   <h3>5. Test it</h3>
-  <p style="margin-bottom:0">Without a receiver you can still check the address works: <span class="mono">curl --data-binary '!AIVDM,1,1,,B,177KQJ5000G?tO`K&gt;RA1wUbN0TKH,0*5C' {{ base }}/ais/push/YOUR-KEY</span> answers <span class="mono">{"ok": true ...}</span> (a sample position from far outside the area is counted but not kept). With a receiver running, vessels appear on <a href="/ais/">River Traffic</a> within a minute or two. <a href="/feed/check?check=1">Am I Feeding?</a> shows each of your stations and when it last reported.</p>
+  <p style="margin-bottom:0">Without a receiver you can still check the address works: <span class="mono">curl --data-binary '!AIVDM,1,1,,B,177KQJ5000G?tO`K&gt;RA1wUbN0TKH,0*5C' {{ base }}/ais/push/YOUR-KEY</span> answers <span class="mono">{"ok": true ...}</span> (a sample position from far outside the area is counted but not kept). With a receiver running, vessels appear on <a href="/ais/">Vessel Traffic</a> within a minute or two. <a href="/feed/check?check=1">Am I Feeding?</a> shows each of your stations and when it last reported.</p>
 {% endcall %}
 
 {% call sec('after-you-are-feeding', 'After You Are Feeding', True) %}
   <ul class="plain" style="margin-top:0">
-    <li>Vessels you hear show on <a href="/ais/">River Traffic</a> and its <a href="/ais/map">map</a>, and on the Marine Traffic layer of the other maps.</li>
+    <li>Vessels you hear show on <a href="/ais/">Vessel Traffic</a> and its <a href="/ais/map">map</a>, and on the Marine Traffic layer of the other maps.</li>
     <li>Each vessel keeps a trail for {{ keep }} hours and its details until it has not been heard for a while.</li>
     <li>Your station's name appears on a vessel's page as the last station that heard it unless you turn that off on the station's card.</li>
   </ul>

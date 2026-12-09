@@ -275,6 +275,11 @@ def _week(fc, units):
             value, unit = wx.show("rain_day_in", a[key] / 25.4, units)
             out.append(f"{value} {unit} {word}")
         return ", ".join(out)
+    def qty(mm, least):   # one amount in the visitor's units, "" when it is too small to matter
+        if not mm or mm < least:
+            return ""
+        return wx.show("rain_day_in", mm / 25.4, units)[0]
+    unit = wx.show("rain_day_in", 0, units)[1]
     days = {}
     for p in periods:
         days.setdefault(p["date"], []).append(p)
@@ -289,9 +294,11 @@ def _week(fc, units):
             name = main["name"]
         total = (fc.get("totals") or {}).get(date)
         fell = amounts(total, 0.1) if total else ""
+        melt = bool(total) and total.get("snowmm", 0) > 0 and total.get("liq", 0) <= total["snowmm"] / 5
+        rain_q, snow_q = (qty(total.get("liq"), 0.1) if not melt else "") if total else "", qty(total.get("snowmm"), 0.1) if total else ""
         rows.append({"date": date, "name": name if i else ("Today" if day else "Tonight"), "icon": main["icon"], "short": main["short"],
                      "hi": _degrees(day["temp"], units) if day else None, "lo": _degrees(night["temp"], units) if night else None,
-                     "rain": max((p["rain"] or 0 for p in ps), default=0), "texts": [(p["name"], p["detail"]) for p in ps],
+                     "rain": max((p["rain"] or 0 for p in ps), default=0), "q": rain_q, "qs": snow_q, "texts": [(p["name"], p["detail"]) for p in ps],
                      "total": None if total is None else ("Expected: " + fell if fell else "No measurable precipitation expected")})
     temps = [v for r in rows for v in (r["hi"], r["lo"]) if v is not None]
     low, span = min(temps, default=0), max(max(temps, default=1) - min(temps, default=0), 1)
@@ -300,9 +307,10 @@ def _week(fc, units):
         r["left"] = round(min((min(have) - low) / span * 100, 94), 1)
         r["width"] = round(max((max(have) - min(have)) / span * 100, 6), 1)
     hours = [{"sun": h["sun"], "l": h["label"]} if h.get("sun") else
-             {"d": h["date"], "l": h["label"], "t": _degrees(h["temp"], units), "i": h["icon"], "s": h["short"], "w": h["wind"], "r": h["rain"] or 0, "snow": h["snow"], "a": amounts(h, 0.25, True)}
+             {"d": h["date"], "l": h["label"], "t": _degrees(h["temp"], units), "i": h["icon"], "s": h["short"], "w": h["wind"], "r": h["rain"] or 0, "snow": h["snow"], "a": amounts(h, 0.25, True),
+              "q": "" if h.get("snowmm", 0) > 0 and h.get("liq", 0) <= h["snowmm"] / 5 else qty(h.get("liq"), 0.13), "qs": qty(h.get("snowmm"), 0.13)}
              for h in fc.get("hours") or []]
-    return {"days": rows, "hours": hours}
+    return {"days": rows, "hours": hours, "unit": unit}
 
 
 def _degrees(f, units):

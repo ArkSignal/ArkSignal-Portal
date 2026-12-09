@@ -387,7 +387,7 @@ def _ais_layers():
     now = datetime.now(timezone.utc)
     pts = [{"id": str(v["mmsi"]), "name": (v["name"] or "MMSI " + str(v["mmsi"])) + " (" + v["type_name"] + ")", "lat": v["lat"], "lon": v["lon"], "online": True, "approx": False, "href": "/ais/" + str(v["mmsi"])}
            for v in ais._cached_vessels() if v["lat"] is not None and (now - datetime.fromisoformat(v["last_seen"])).total_seconds() < ais.cfg_int("ais_underway_minutes") * 360 and _inside(v)]
-    return [{"key": "ais", "label": "River Traffic", "color": "#4fb3ff", "points": pts}] if pts else []
+    return [{"key": "ais", "label": "Vessel Traffic", "color": "#4fb3ff", "points": pts}] if pts else []
 
 
 def _ais_counts():
@@ -409,7 +409,7 @@ def _ais_pill():
 
 def _ais_now():
     c = _ais_counts()
-    return {"key": "ais", "title": "River Traffic", "summary": f"{c['now']} vessel{'s' if c['now'] != 1 else ''} heard lately · {c['active']} receiver{'s' if c['active'] != 1 else ''} reporting", "href": "/ais/",
+    return {"key": "ais", "title": "Vessel Traffic", "summary": f"{c['now']} vessel{'s' if c['now'] != 1 else ''} heard lately · {c['active']} receiver{'s' if c['active'] != 1 else ''} reporting", "href": "/ais/",
             "rows": [("Vessels heard lately", str(c["now"]), "/ais/map"), ("Heard in the last 24 hours", str(c["day"]), "/ais/"), ("Receivers reporting", f"{c['active']} of {c['stations']}", "/feed/ais")]}
 
 
@@ -422,7 +422,7 @@ def _ais_tiles():
 def _ais_attention():
     from . import ais
     c = ais.counts()
-    return [("info", f"{c['silent']} AIS station{'s have' if c['silent'] != 1 else ' has'} not reported yet.", "/admin/ais", "River Traffic")] if c["silent"] else []
+    return [("info", f"{c['silent']} AIS station{'s have' if c['silent'] != 1 else ' has'} not reported yet.", "/admin/ais", "Vessel Traffic")] if c["silent"] else []
 
 
 def _ais_data():
@@ -530,8 +530,8 @@ SERVICES = [
     {"key": "aprs", "label": "APRS", "enabled": _on("aprs_enabled"), "permission": "manage_map_data", "status_key": "aprs",
      "about": ("/aprs/", "APRS", "the amateur radio packet network read around Arkansas: digipeaters and gateways, weather stations (many in the Citizen Weather Observer Program) and, optionally, moving stations, on a list, a map and station pages."),
      "home_layers": _aprs_layers, "home_pill": _aprs_pill, "home_now": _aprs_now, "admin_tiles": _aprs_tiles, "admin_attention": _aprs_attention},
-    {"key": "ais", "label": "River Traffic", "enabled": _on("ais_enabled"), "permission": "manage_feeders", "status_key": "ais",
-     "about": ("/ais/", "River Traffic", "the towboats, barges and boats on the Arkansas, White and Mississippi rivers and the lakes, heard by members' own AIS receivers, on a list, a map and a page for each vessel."),
+    {"key": "ais", "label": "Vessel Traffic", "enabled": _on("ais_enabled"), "permission": "manage_feeders", "status_key": "ais",
+     "about": ("/ais/", "Vessel Traffic", "the towboats, barges and boats on the Arkansas, White and Mississippi rivers and the lakes, heard by members' own AIS receivers, on a list, a map and a page for each vessel."),
      "feed": ("AIS", "/feed/ais"),
      "home_layers": _ais_layers, "home_pill": _ais_pill, "home_now": _ais_now, "admin_tiles": _ais_tiles, "admin_attention": _ais_attention, "admin_data": _ais_data},
     {"key": "drones", "label": "Drones", "enabled": _on("rid_enabled"), "permission": "manage_feeders", "status_key": "drones",

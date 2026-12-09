@@ -358,6 +358,7 @@ DEFAULTS = {
     "ais_vessel_days": "60",
     "ais_list_hours": "24",
     "ais_underway_minutes": "10",
+    "ais_persist_minutes": "30",
     "ais_hide_pleasure": "0",
     "ais_map_area": "33.0,-94.62,36.5,-89.64",
     "google_enabled": "0",

@@ -24,12 +24,12 @@
 .aqi{border-radius:8px;padding:0 8px;font-weight:700}
 .extras{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-size:.85rem}.extras span b{font-family:'JetBrains Mono',monospace}
 /* The week ahead: a row a day, its low-to-high drawn on the week's own scale */
-.day{display:grid;grid-template-columns:52px 30px 38px 34px minmax(40px,1fr) 34px;gap:6px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;padding:5px 4px;cursor:pointer;text-align:left;border-radius:8px}
-.day.sel{background:rgba(62,230,168,.10);box-shadow:0 0 0 1px var(--acc) inset}.day .p{font-size:.75rem;color:var(--acc2);text-align:right}.day .lo,.day .hi{font:600 .95rem 'JetBrains Mono',monospace;text-align:right}.day .lo{color:var(--dim)}
+.day{display:grid;grid-template-columns:52px 30px 38px 46px 34px minmax(40px,1fr) 34px;gap:6px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;padding:5px 4px;cursor:pointer;text-align:left;border-radius:8px}
+.day.sel{background:rgba(62,230,168,.10);box-shadow:0 0 0 1px var(--acc) inset}.day .p{font-size:.75rem;color:var(--acc2);text-align:right}.day .q{font-size:.72rem;color:var(--acc2);text-align:right;white-space:nowrap;line-height:1.1}.day .q small{display:block;color:var(--dim);font-size:.68rem}.day .lo,.day .hi{font:600 .95rem 'JetBrains Mono',monospace;text-align:right}.day .lo{color:var(--dim)}
 .span{height:8px;border-radius:4px;background:rgba(127,150,180,.18);position:relative}.span i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--acc2),var(--acc))}
 .daytext{margin-top:8px;font-size:.88rem}.daytext p{margin:0 0 6px}
 /* Hour by hour: one drawing for the whole week, scrolled sideways */
-#mg-read{min-height:1.5em;font-size:.9rem;margin-bottom:4px}#mg-scroll{overflow-x:auto;padding-bottom:6px}#mg-scroll svg.mg{display:block;font-family:inherit}.mg text{fill:var(--text);font-size:11px}.mg text.d{fill:var(--dim)}.mg text.r{fill:var(--acc2)}
+#mg-read{min-height:1.5em;font-size:.9rem;margin-bottom:4px}#mg-scroll{overflow-x:auto;padding-bottom:6px}#mg-scroll svg.mg{display:block;font-family:inherit}.mg text{fill:var(--text);font-size:11px}.mg text.d{fill:var(--dim)}.mg text.r{fill:var(--acc2)}.mg text.q{fill:var(--acc2);font-weight:700}.mg text.qs{fill:#dfe9ff;font-weight:700}
 /* Today against history */
 .scale{margin:2px 0 16px}.scale .track{position:relative;height:26px;margin:18px 0 16px}.scale .rec{position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:rgba(127,150,180,.22)}.scale .avg{position:absolute;top:6px;height:14px;border-radius:7px;background:rgba(79,179,255,.30)}.scale .fcst{position:absolute;top:10px;height:6px;border-radius:3px;background:var(--acc)}
 .scale .dot{position:absolute;top:6px;width:14px;height:14px;margin-left:-7px;box-sizing:border-box;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}.scale .lab{position:absolute;font:700 .8rem 'JetBrains Mono',monospace;transform:translateX(-50%);white-space:nowrap}.scale .lab.up{top:-14px}.scale .lab.dn{top:24px}
@@ -186,7 +186,7 @@
 
 {% if week %}
 <details class="panel setsec c5" id="sec-forecast" open><summary><span class="role-name">The Week Ahead</span></summary><div class="secbody">
-  {% for d in week.days %}<button type="button" class="day" data-date="{{ d.date }}" title="{{ d.short }}"><b>{{ d.name }}</b>{% if d.icon %}<svg class="wxi big cond-{{ d.icon }}" style="width:30px;height:30px"><use href="#wxi-{{ d.icon }}"/></svg>{% else %}<span></span>{% endif %}<span class="p" title="Chance of rain">{{ d.rain ~ '%' if d.rain }}</span><span class="lo">{{ d.lo ~ '°' if d.lo is not none }}</span><span class="span"><i style="left:{{ d.left }}%;width:{{ d.width }}%"></i></span><span class="hi">{{ d.hi ~ '°' if d.hi is not none }}</span></button>{% endfor %}
+  {% for d in week.days %}<button type="button" class="day" data-date="{{ d.date }}" title="{{ d.short }}"><b>{{ d.name }}</b>{% if d.icon %}<svg class="wxi big cond-{{ d.icon }}" style="width:30px;height:30px"><use href="#wxi-{{ d.icon }}"/></svg>{% else %}<span></span>{% endif %}<span class="p" title="Chance of rain">{{ d.rain ~ '%' if d.rain }}</span><span class="q" title="Expected amount: rain{% if d.qs %}, and snow{% endif %}">{% if d.q %}{{ d.q }}{% if d.qs %}<small>{{ d.qs }} snow</small>{% endif %}{% elif d.qs %}{{ d.qs }} snow{% elif d.rain and d.rain >= 20 %}<small>trace</small>{% endif %}</span><span class="lo">{{ d.lo ~ '°' if d.lo is not none }}</span><span class="span"><i style="left:{{ d.left }}%;width:{{ d.width }}%"></i></span><span class="hi">{{ d.hi ~ '°' if d.hi is not none }}</span></button>{% endfor %}
   {% for d in week.days %}<div class="daytext" data-date="{{ d.date }}" hidden>{% for name, text in d.texts %}<p><b>{{ name }}.</b> {{ text }}</p>{% endfor %}{% if d.total %}<p class="dim">{{ d.total }}</p>{% endif %}</div>{% endfor %}
   <div class="help">National Weather Service forecast for this spot{% if forecast.office %} (office {{ forecast.office }}){% endif %}. It is the NWS's own, not made from our stations.</div>
 </div></details>
@@ -194,33 +194,34 @@
 {% if week.hours %}<details class="panel setsec c12" id="sec-hours" open><summary><span class="role-name">Hour by Hour</span></summary><div class="secbody">
   <div id="mg-read" aria-live="polite"></div>
   <div id="mg-scroll"></div>
-  <div class="help">The line is temperature, the blue bars the chance of rain or snow, the shaded stretches night. Point at or tap an hour to read it; a day in The Week Ahead jumps to it.</div>
+  <div class="help">The line is temperature, the blue bars the chance of rain or snow, the numbers under the hours are the amount expected ({{ week.unit }}; snow in blue-white), and the shaded stretches are night. Point at or tap an hour to read it; a day in The Week Ahead jumps to it.</div>
 </div></details>{% endif %}
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var H = {{ week.hours | tojson }}, days = document.querySelectorAll(".day[data-date]"), texts = document.querySelectorAll(".daytext"), box = document.getElementById("mg-scroll"), read = document.getElementById("mg-read");
-  var W = 20, at = {}, hours = [], marks = [];
+  var W = 30, at = {}, hours = [], marks = [];
   H.forEach(function (h) { if (h.sun) marks.push({i: hours.length, sun: h.sun, l: h.l}); else { if (!(h.d in at)) at[h.d] = hours.length; hours.push(h); } });
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
   function dayName(d) { var x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}); }
-  function say(i) { var h = hours[i]; if (!h || !read) return; read.innerHTML = "<b>" + esc(dayName(h.d) + ", " + h.l) + "</b> &middot; " + esc(h.t) + "&deg; &middot; " + esc(h.s) + (h.r ? " &middot; " + esc(h.r) + "% " + (h.snow ? "snow" : "rain") : "") + (h.a ? " &middot; " + esc(h.a) : "") + (h.w ? " &middot; <span class='dim'>wind " + esc(h.w) + "</span>" : ""); }
+  function say(i) { var h = hours[i]; if (!h || !read) return; read.innerHTML = "<b>" + esc(dayName(h.d) + ", " + h.l) + "</b> &middot; " + esc(h.t) + "&deg; &middot; " + esc(h.s) + (h.r ? " &middot; " + esc(h.r) + "% " + (h.snow ? "snow" : "rain") : "") + (h.q ? " &middot; " + esc(h.q) + " {{ week.unit }} rain" : "") + (h.qs ? " &middot; " + esc(h.qs) + " {{ week.unit }} snow" : "") + (h.a && !h.q && !h.qs ? " &middot; " + esc(h.a) : "") + (h.w ? " &middot; <span class='dim'>wind " + esc(h.w) + "</span>" : ""); }
   function draw() {
     if (!box || hours.length < 2) return;
     var temps = hours.map(function (h) { return h.t; }).filter(function (t) { return t != null; }), lo = Math.min.apply(null, temps), hi = Math.max.apply(null, temps);
     var width = hours.length * W, y = function (t) { return 118 - (t - lo) / Math.max(1, hi - lo) * 62; }, x = function (i) { return i * W + W / 2; };
-    var s = '<svg class="mg" width="' + width + '" height="188" role="img" aria-label="Hour by hour forecast">';
+    var s = '<svg class="mg" width="' + width + '" height="216" role="img" aria-label="Hour by hour forecast">';
     var night = marks.length ? marks[0].sun === "Sunrise" : false, from = 0;
     marks.concat([{i: hours.length}]).forEach(function (m) { if (night) s += '<rect x="' + from * W + '" y="0" width="' + Math.max(0, (m.i - from) * W) + '" height="170" fill="rgba(110,130,190,.13)"/>'; night = m.sun === "Sunset"; from = m.i; });
     marks.forEach(function (m) { s += '<line x1="' + m.i * W + '" x2="' + m.i * W + '" y1="150" y2="170" stroke="#ffb347" stroke-width="1.5"><title>' + esc(m.sun + " " + m.l) + "</title></line>"; });
-    Object.keys(at).forEach(function (d) { var i = at[d]; s += '<line x1="' + i * W + '" x2="' + i * W + '" y1="0" y2="188" stroke="var(--line)"/><text x="' + (i * W + 5) + '" y="12" font-weight="700">' + esc(hours.length - i > 4 ? dayName(d) : "") + "</text>"; });
+    Object.keys(at).forEach(function (d) { var i = at[d]; s += '<line x1="' + i * W + '" x2="' + i * W + '" y1="0" y2="216" stroke="var(--line)"/><text x="' + (i * W + 5) + '" y="12" font-weight="700">' + esc(hours.length - i > 4 ? dayName(d) : "") + "</text>"; });
     hours.forEach(function (h, i) {
-      if (h.r) s += '<rect x="' + (i * W + 3) + '" y="' + (170 - h.r * 0.4) + '" width="' + (W - 6) + '" height="' + h.r * 0.4 + '" rx="2" fill="var(--acc2)" opacity=".45"/>';
-      if (i % 3 === 1) {
-        if (h.i) s += '<svg class="wxi cond-' + esc(h.i) + '" x="' + (x(i) - 12) + '" y="18" width="24" height="24"><use href="#wxi-' + esc(h.i) + '"/></svg>';
-        if (h.t != null) s += '<text x="' + x(i) + '" y="' + (y(h.t) - 8) + '" text-anchor="middle" font-weight="700">' + h.t + "°</text>";
-        if (h.r) s += '<text class="r" x="' + x(i) + '" y="' + (166 - h.r * 0.4) + '" text-anchor="middle">' + h.r + "%</text>";
-        s += '<text class="d" x="' + x(i) + '" y="184" text-anchor="middle">' + esc(h.l) + "</text>";
-      }
+      if (h.r) s += '<rect x="' + (i * W + 4) + '" y="' + (170 - h.r * 0.4) + '" width="' + (W - 8) + '" height="' + h.r * 0.4 + '" rx="2" fill="var(--acc2)" opacity=".45"/>';
+      s += '<line x1="' + x(i) + '" x2="' + x(i) + '" y1="170" y2="175" stroke="var(--dim)" opacity=".6"/>';   // a mark for every hour
+      if (h.i) s += '<svg class="wxi cond-' + esc(h.i) + '" x="' + (x(i) - 12) + '" y="18" width="24" height="24"><use href="#wxi-' + esc(h.i) + '"/></svg>';
+      if (h.t != null) s += '<text x="' + x(i) + '" y="' + (y(h.t) - 8) + '" text-anchor="middle" font-weight="700">' + h.t + "°</text>";
+      if (h.r) s += '<text class="r" x="' + x(i) + '" y="' + (166 - h.r * 0.4) + '" text-anchor="middle">' + h.r + "%</text>";
+      if (i % 2 === 0) s += '<text class="d" x="' + x(i) + '" y="188" text-anchor="middle">' + esc(h.l) + "</text>";   // the scale names every other hour
+      if (!h.q && !h.qs && h.r) s += '<text class="q" x="' + x(i) + '" y="206" text-anchor="middle" opacity=".6">0</text>';   // a chance with no measurable amount still shows a number
+      if (h.q || h.qs) s +='<text class="q" x="' + x(i) + '" y="206" text-anchor="middle">' + (h.q ? esc(h.q) : "") + "</text>" + (h.qs ? '<text class="qs" x="' + x(i) + '" y="' + (h.q ? 214 : 206) + '" text-anchor="middle">' + esc(h.qs) + "</text>" : "");
     });
     s += '<polyline fill="none" stroke="var(--acc)" stroke-width="2.2" points="' + hours.map(function (h, i) { return h.t == null ? "" : x(i) + "," + y(h.t); }).join(" ") + '"/>';
     s += '<line id="mg-cur" x1="-9" x2="-9" y1="18" y2="170" stroke="var(--text)" opacity=".35"/>';

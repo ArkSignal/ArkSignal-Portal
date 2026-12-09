@@ -477,14 +477,14 @@ def _bridge_check():
 
 def _ais_check():
     if cfg("ais_enabled") != "1":
-        return _c("ais", "River Traffic", "off", "River Traffic is switched off.", "Settings > River Traffic > River Traffic (AIS) is off.")
+        return _c("ais", "Vessel Traffic", "off", "Vessel Traffic is switched off.", "Settings > Vessel Traffic > Vessel Traffic (AIS) is off.")
     from . import ais
     c = ais.counts()
     if c["stations"] == 0:
-        return _c("ais", "River Traffic", "ok", "River Traffic is ready, with no station yet.", "Members add their AIS receivers on My Account > My AIS Stations.")
+        return _c("ais", "Vessel Traffic", "ok", "Vessel Traffic is ready, with no station yet.", "Members add their AIS receivers on My Account > My AIS Stations.")
     if c["active"] == 0:
-        return _c("ais", "River Traffic", "warn", "No AIS station has reported lately.", f"{c['stations']} station(s) are set up; none has sent anything in the last 24 hours.")
-    return _c("ais", "River Traffic", "ok", f"{c['now']} vessel{'s' if c['now'] != 1 else ''} heard lately, {c['active']} station{'s' if c['active'] != 1 else ''} reporting.", f"{c['day']} vessels in the last 24 hours, {c['total']} known.")
+        return _c("ais", "Vessel Traffic", "warn", "No AIS station has reported lately.", f"{c['stations']} station(s) are set up; none has sent anything in the last 24 hours.")
+    return _c("ais", "Vessel Traffic", "ok", f"{c['now']} vessel{'s' if c['now'] != 1 else ''} heard lately, {c['active']} station{'s' if c['active'] != 1 else ''} reporting.", f"{c['day']} vessels in the last 24 hours, {c['total']} known.")
 
 
 def _drones_check():

@@ -11,7 +11,7 @@ TYPES = [
     ("repeaters", "Repeaters", "/repeaters/map"),
     ("aprs", "APRS Stations", "/aprs/map"),
     ("mesh", "Mesh Nodes", "/mesh/map"),
-    ("ais", "River Traffic", "/ais/map"),
+    ("ais", "Vessel Traffic", "/ais/map"),
     ("drones", "Drones", "/drones/map"),
     ("satellites", "Satellites", "/radio/satellites/map"),
 ]

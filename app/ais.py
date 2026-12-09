@@ -351,7 +351,7 @@ def ais_map():
     _need()
     from . import maplayers
     return render_template("ais_map.html", layers=maplayers.for_map(), label_scale=cfg("live_label_scale"), label_bg=cfg("live_label_bg"), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"),
-                           wx_refresh=cfg_int("weather_refresh_minutes"), credit=CREDIT, cats=CATEGORIES, underway=cfg_int("ais_underway_minutes"), hours=cfg_int("ais_list_hours"))
+                           wx_refresh=cfg_int("weather_refresh_minutes"), credit=CREDIT, cats=CATEGORIES, underway=cfg_int("ais_underway_minutes"), persist=cfg_int("ais_persist_minutes"))
 
 
 @bp.route("/ais/<int:mmsi>")

@@ -23,7 +23,7 @@ from .settings import cfg, cfg_int
 
 bp = Blueprint("guard", __name__)
 
-KINDS = {"adsb": "ADS-B", "ais": "River Traffic (AIS)", "drones": "Drone Remote ID", "sondes": "Radiosondes", "acars": "ACARS", "weather": "Weather", "satimages": "Satellite Pictures"}
+KINDS = {"adsb": "ADS-B", "ais": "Vessel Traffic (AIS)", "drones": "Drone Remote ID", "sondes": "Radiosondes", "acars": "ACARS", "weather": "Weather", "satimages": "Satellite Pictures"}
 
 
 def enabled():

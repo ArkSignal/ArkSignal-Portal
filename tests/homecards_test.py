@@ -20,7 +20,7 @@ def cards(s):
     sec = t[t.index('<section class="svc">'):t.index("</section>", t.index('<section class="svc">'))]
     return re.findall(r'<h3><span class="ic"><svg[^>]*>.*?</svg></span>([^<]+)</h3>', sec, re.S), sec
 names, sec = cards(anon)
-for want in ("Aircraft Tracking", "Coverage", "Feeders", "Repeaters", "Mesh Nodes", "ACARS", "APRS", "River Traffic", "Drones", "Satellites", "County Map", "Trauma Map", "Network Status", "Feed the Network"):
+for want in ("Aircraft Tracking", "Coverage", "Feeders", "Repeaters", "Mesh Nodes", "ACARS", "APRS", "Vessel Traffic", "Drones", "Satellites", "County Map", "Trauma Map", "Network Status", "Feed the Network"):
     check(f"the home page has a {want} card", want in names, names)
 check("each new card links to its service and carries a line about it", 'href="/mesh/"' in sec and 'href="/repeaters/"' in sec and "Meshtastic nodes around Arkansas" in sec)
 check("a card shows the service's numbers when it has them", re.search(r'Repeaters</h3>\s*<div><span class="numl">\d+ listed', sec) is not None, sec[:0])

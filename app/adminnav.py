@@ -36,7 +36,7 @@ GROUPS = [
         ("repeaters", "Repeaters", "/admin/repeaters", "moderate_repeaters"),
         ("aprs", "APRS", "/admin/aprs", "manage_map_data"),
         ("aprsis", "APRS-IS Network", "/admin/aprs/network", "manage_map_data"),
-        ("ais", "River Traffic", "/admin/ais", "manage_feeders"),
+        ("ais", "Vessel Traffic", "/admin/ais", "manage_feeders"),
         ("nets", "Nets", "/admin/nets", "moderate_repeaters"),
         ("winlink", "Winlink Gateways", "/admin/winlink", "moderate_repeaters"),
         ("satimages", "Satellite Images", "/admin/sat-images", "manage_satimages"),

@@ -1,6 +1,18 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "items": [
+    {
+      "title": "Vessels and aircraft on each other's maps",
+      "summary": "The Aircraft Map has a Vessels layer and the Vessel Traffic map an Aircraft layer. Vessels have an icon for their kind, and a vessel that goes quiet leaves the map like an aircraft does. River Traffic is now Vessel Traffic.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Hourly weather amounts",
+      "summary": "Hour by Hour shows every hour with the expected rain or snow under it, and The Week Ahead shows the expected amount beside the chance.",
+      "status": "done",
+      "area": "Weather"
+    },
     {
       "title": "New layout for your own station pages",
       "summary": "The pages for managing your sonde station, ACARS station and mesh login, and the administrator feeder page, match the new layout of the rest of the site.",

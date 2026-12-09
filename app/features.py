@@ -13,7 +13,7 @@ FEATURES = [
     ("mesh", "Mesh Nodes", ("mesh_enabled",), "manage_map_data"),
     ("communities", "Mesh Communities", ("mesh_communities_enabled",), "manage_map_data"),
     ("acars", "ACARS", ("acars_enabled",), "manage_feeders"),
-    ("ais", "River Traffic", ("ais_enabled",), "manage_feeders"),
+    ("ais", "Vessel Traffic", ("ais_enabled",), "manage_feeders"),
     ("drones", "Drones", ("rid_enabled",), "manage_feeders"),
     ("satpass", "Satellite Passes", ("satpass_enabled", "satmap_enabled"), "manage_settings"),
     ("satimages", "Satellite Images", ("satimg_enabled",), "manage_satimages"),

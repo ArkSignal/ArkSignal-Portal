@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/_feedsec.html" import sec with context %}
-{% block title %}{{ v.name or ('MMSI ' ~ v.mmsi) }} | River Traffic{% endblock %}
+{% block title %}{{ v.name or ('MMSI ' ~ v.mmsi) }} | Vessel Traffic{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 <div class="ph"><div><h1><span>Vessel</span> {{ v.name or ('MMSI ' ~ v.mmsi) }}</h1>

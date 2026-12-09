@@ -1,5 +1,23 @@
 [
  {
+  "version": "1.9.20",
+  "released": "2026-12-09",
+  "title": "Vessel icons, layers on both maps and hourly rain amounts",
+  "added": [],
+  "improved": [
+   "River Traffic is now called Vessel Traffic",
+   "Vessels have an icon for their kind (towboat with its barge, cargo ship, tanker, passenger vessel, sailboat or pleasure craft, fishing boat, service boat), turned the way the vessel is headed",
+   "The Aircraft Map has a Vessels layer and the Vessel Traffic map has an Aircraft layer",
+   "Hour by Hour weather shows every hour, with a mark for each hour on the scale (named every other hour) and the expected rain or snow under each hour all the time, not only when pointed at",
+   "The Week Ahead shows the expected amount of rain or snow beside the chance"
+  ],
+  "fixed": [
+   "A vessel that goes quiet now fades and leaves the map after a time (30 minutes unless the administrator changes it), the way an aircraft does, instead of staying for a day",
+   "A feeder's own map opens on the station instead of the home area"
+  ],
+  "security": []
+ },
+ {
   "version": "1.9.19",
   "released": "2026-12-08",
   "title": "New layout for your own station pages",

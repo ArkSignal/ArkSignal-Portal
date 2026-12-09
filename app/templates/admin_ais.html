@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% from "partials/_feedsec.html" import sec with context %}
 {% from "partials/_aisrx.html" import fields with context %}
-{% block title %}River Traffic{% endblock %}
+{% block title %}Vessel Traffic{% endblock %}
 {% block content %}
-<h1><span>Admin</span> River Traffic</h1>
-<div class="sub">The AIS stations members have added to <a href="/ais/">River Traffic</a>: add a station for a member, switch one off, make a new upload address, and keep the takedown list of vessels that are not to be shown.</div>
+<h1><span>Admin</span> Vessel Traffic</h1>
+<div class="sub">The AIS stations members have added to <a href="/ais/">Vessel Traffic</a>: add a station for a member, switch one off, make a new upload address, and keep the takedown list of vessels that are not to be shown.</div>
 {% include "partials/_admin_subnav.html" %}
 
 {% call sec('add-for-member', 'Add a Station for a Member', False) %}

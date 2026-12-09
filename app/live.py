@@ -380,7 +380,11 @@ def _render_live(focus, station=None):
     if station:
         loc = fd.public_location(station)
         if loc:
-            cfg_js.update({"lat": loc[0], "lon": loc[1], "zoom": cfg_js["zoom"] + 1})
+            # "Aircraft Live Map Opens On" (area) would win over a plain centre, so a feeder's own map drops it and opens on the station
+            cfg_js.update({"lat": loc[0], "lon": loc[1], "zoom": cfg_js["zoom"] + 1, "area": None})
+    from . import ais as _ais
+    if _ais.enabled():   # the Vessels layer (the same icons and quiet-vessel timing as the vessel map)
+        cfg_js.update({"ais": True, "aisPersist": cfg_int("ais_persist_minutes"), "aisFresh": cfg_int("ais_underway_minutes"), "aisCats": {k: v[1] for k, v in _ais.CATEGORIES.items()}})
     from .setting_specs import ICON_CHOICES, LABEL_CHOICES, LIVE_COLUMNS, UNIT_CHOICES
     from .public import HEAT_DURATIONS, HEAT_ENDS
     cfg_js.update({"replaySpeed": cfg_int("replay_default_speed"), "persistMinutes": cfg_int("live_persist_minutes"), "acars": cfg("acars_enabled") == "1", "replayStart": cfg_int("replay_start_minutes"), "heatDuration": cfg("heat_default_duration"), "heatMaxDays": cfg_int("heat_max_days")})
