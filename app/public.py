@@ -192,8 +192,9 @@ def api_rivers():
     from flask import Response
     import json as _json
     from . import rivers
-    resp = Response(_json.dumps(rivers.geojson(), separators=(",", ":")), mimetype="application/geo+json")
-    resp.headers["Cache-Control"] = "public, max-age=300"
+    data = rivers.geojson()
+    resp = Response(_json.dumps(data, separators=(",", ":")), mimetype="application/geo+json")
+    resp.headers["Cache-Control"] = "no-store" if data.get("loading") else "public, max-age=300"
     return resp
 
 

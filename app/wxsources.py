@@ -131,7 +131,7 @@ def _metars(bbox=None, info=None):
     """Airport weather over the area asked for (a view: south, west, north, east, in tiles of whole degrees; at most 24 by 16 degrees) or, with none, over the area the Weather Map opens on."""
     from .live import metars_for
     if not bbox:
-        area = map_area("weather_map_area") or [33.0, -94.62, 36.5, -89.64]
+        area = map_area("weather_map_area", personal=False) or [33.0, -94.62, 36.5, -89.64]
         s, w, n, e = (math.floor(area[0]), math.floor(area[1]), math.ceil(area[2]), math.ceil(area[3]))
         return metars_for(s, w, n, e) or {}
     s, w, n, e = bbox

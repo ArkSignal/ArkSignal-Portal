@@ -166,7 +166,7 @@ DEFAULTS = {
     "hems_fixed_types": "PC12,BE20,B350,BE9L,BE99,BE10,B190,C208,C441,C550,C560,C525,C56X,C680,C25A,C25B,C25C,LJ31,LJ35,LJ45,LJ55,LJ60,LJ75,PC24,E55P,FA10,H25B,F2TH,SF50,PA46,P46T,TBM9,M600",
     "hems_fixed_operators": "AIR METHODS,GUARDIAN FLIGHT,ANGEL MEDFLIGHT,MEDJETS,EAGLE AIR MED,AERO AIR AMBULANCE,AIR AMBULANCE,AIR MEDICAL,MEDEVAC,LIFEGUARD,JET ICU,GLOBAL CARE,MED-TRANS,LIFE FLIGHT,AIR EVAC,REACH AIR,PHI AIR,SURVIVAL FLIGHT,CAREFLIGHT,ROCKY MOUNTAIN HOLDINGS,AIR CARE,MERCY AIR,MEDICAL TRANSPORT,AMBULANCE",
     "hospitals_dataset_id": "xubh-q36u",
-    "hospital_states": "AR,MO,TN,MS,LA,TX,OK",
+    "hospital_states": "AL,AK,AZ,AR,CA,CO,CT,DE,DC,FL,GA,HI,ID,IL,IN,IA,KS,KY,LA,ME,MD,MA,MI,MN,MS,MO,MT,NE,NV,NH,NJ,NM,NY,NC,ND,OH,OK,OR,PA,RI,SC,SD,TN,TX,UT,VT,VA,WA,WV,WI,WY",
     "hospital_types": "Acute Care Hospitals,Critical Access Hospitals,Childrens,Rural Emergency Hospital,Acute Care - Veterans Administration,Acute Care - Department of Defense",
     "hospital_exclude_words": "BEHAVIORAL,PSYCHIATRIC,MENTAL HEALTH,REHABILITATION,REHAB,RECOVERY,SPECIALTY,SURGICAL,LONG TERM,LTAC,SENIOR",
     "hospital_emergency_only": "1",
@@ -193,7 +193,7 @@ DEFAULTS = {
     "places_home_states": "AR",
     "home_country": "US",
     "counties_source_url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query",
-    "counties_states": "05",
+    "counties_states": "01,02,04,05,06,08,09,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,44,45,46,47,48,49,50,51,53,54,55,56",
     "counties_simplify_degrees": "0.002",
     "counties_default_metric": "feeders",
     "county_hover": "0",
@@ -483,10 +483,11 @@ DEFAULTS = {
     "achv_established_days": "90",
     "achv_new_days": "30",
     "spaceweather_cache_seconds": "300",
-    "rivers_area": "32.5,-95,38.5,-88",
-    "rivers_cache_seconds": "600",
-    "quakes_area": "32.5,-95,38.5,-88",
-    "quakes_min_magnitude": "1",
+    "rivers_area": "17,-180,72,-65",
+    "rivers_cache_seconds": "1800",
+    "quakes_area": "17,-180,72,-65",
+    "quakes_min_magnitude": "2.5",
+    "quakes_max": "1500",
     "quakes_days": "30",
     "quakes_cache_seconds": "300",
     "wxalerts_states": "AR",
@@ -720,8 +721,10 @@ DEFAULTS = {
     "sonde_live_enabled": "1",
     "sonde_amateur_enabled": "1",
     "sonde_api_url": "https://api.v2.sondehub.org",
-    "sonde_regions": "33.0,-94.62,36.5,-89.64;35.99,-95.77,40.61,-89.1;34.98,-90.31,36.68,-81.65;30.17,-91.65,35.0,-88.1;28.93,-94.04,33.02,-88.76;25.84,-106.65,36.5,-93.51;33.62,-103.0,37.0,-94.43",
+    "sonde_regions": "-90,-180,90,180",
     "sonde_keep_every_seconds": "5",
+    "sonde_far_keep_every_seconds": "60",
+    "sonde_home_regions": "33.0,-94.62,36.5,-89.64;35.99,-95.77,40.61,-89.1;34.98,-90.31,36.68,-81.65;30.17,-91.65,35.0,-88.1;28.93,-94.04,33.02,-88.76;25.84,-106.65,36.5,-93.51;33.62,-103.0,37.0,-94.43",
     "sonde_full_days": "30",
     "sonde_thin_seconds": "30",
     "sonde_keep_days": "0",
@@ -863,13 +866,39 @@ DEFAULTS = {
 }
 
 
-def map_area(key):
-    """[south, west, north, east] of the area a map opens on (Settings > Map Areas), or None when the setting is empty or not four numbers."""
+def user_home():
+    """(lat, lon) of a signed-in member's own place: their feeder, else a sonde station they claimed; None for a guest or a member with neither. Looked up once per request."""
+    if not has_request_context():
+        return None
+    if not hasattr(g, "_user_home"):
+        g._user_home = None
+        try:
+            from flask_login import current_user
+            if current_user.is_authenticated:
+                d = get_db()
+                r = d.execute("SELECT lat, lon FROM feeders WHERE owner_id=%s AND lat IS NOT NULL AND lon IS NOT NULL AND NOT banned ORDER BY online DESC, last_seen DESC NULLS LAST LIMIT 1", (current_user.id,)).fetchone()                     or d.execute("SELECT lat, lon FROM sonde_stations WHERE owner_id=%s AND lat IS NOT NULL AND lon IS NOT NULL ORDER BY id LIMIT 1", (current_user.id,)).fetchone()
+                if r:
+                    g._user_home = (float(r["lat"]), float(r["lon"]))
+        except Exception:
+            g._user_home = None
+    return g._user_home
+
+
+def map_area(key, personal=True):
+    """[south, west, north, east] of the area a map opens on (Settings > Map Areas), or None when the setting is empty or not four numbers. For a signed-in member who has a feeder or a claimed
+    station the same-size box is centered on it (personal=False keeps the site's own box, for anything shared). A browser that shared its position recenters it again in mapfit.js."""
     try:
         v = [float(x) for x in (cfg(key) or "").split(",")]
     except ValueError:
         return None
-    return v if len(v) == 4 and v[0] < v[2] and v[1] < v[3] else None
+    if not (len(v) == 4 and v[0] < v[2] and v[1] < v[3]):
+        return None
+    h = user_home() if personal else None
+    if h:
+        hh, ww = v[2] - v[0], v[3] - v[1]
+        s = max(-90.0, min(90.0 - hh, h[0] - hh / 2)); w = max(-180.0, min(180.0 - ww, h[1] - ww / 2))
+        v = [round(s, 4), round(w, 4), round(s + hh, 4), round(w + ww, 4)]
+    return v
 
 
 for _k in FEATURE_KEYS:   # who can see each feature (app/features.py): everyone until an administrator limits it

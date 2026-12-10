@@ -7,6 +7,7 @@ def check(name, cond, extra=""):
 def psql(sql):
     return subprocess.run(["ssh", "-q", "nastemp", f"echo $TEST_SUDO_PASSWORD | sudo -S -p '' /usr/local/bin/docker exec adsb-portal-db psql -U portal -d portal -tA -c \"{sql}\""], capture_output=True, text=True).stdout.strip()
 adm = sess("marty", PW)
+psql("INSERT INTO settings (key, value) VALUES ('hospital_states', 'AR,MO,TN,MS,LA,TX,OK') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value")   # a real import runs here: the neighbors only, not every state
 P = "/admin/data-updates/"
 def idle():
     """Wait until no update is running: the portal's own schedule may have started one, and linked sources wait for each other."""

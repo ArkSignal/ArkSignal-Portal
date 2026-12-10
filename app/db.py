@@ -887,6 +887,12 @@ def init_db():
             if d.execute("DELETE FROM settings WHERE key=%s AND value=%s RETURNING key", (key, old)).fetchone():
                 d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.worldwide', %s, %s)", (key, f"{old} -> default (whole world)"))
         d.execute("INSERT INTO settings (key, value) VALUES ('feeder_areas_world_done', '1')")
+    # Radiosondes (the whole world), hospitals and counties (every state) are loaded wider, once: a saved copy of the old built-in area moves to the new default (every other choice stays).
+    if not d.execute("SELECT 1 FROM settings WHERE key='world_areas_done'").fetchone():
+        for k, olds in (("sonde_regions", ("33.0,-94.62,36.5,-89.64;35.99,-95.77,40.61,-89.1;34.98,-90.31,36.68,-81.65;30.17,-91.65,35.0,-88.1;28.93,-94.04,33.02,-88.76;25.84,-106.65,36.5,-93.51;33.62,-103.0,37.0,-94.43",)), ("hospital_states", ("AR,MO,TN,MS,LA,TX,OK",)), ("counties_states", ("05",)), ("rivers_area", ("32.5,-95,38.5,-88",)), ("quakes_area", ("32.5,-95,38.5,-88",)), ("quakes_min_magnitude", ("1",)), ("rivers_cache_seconds", ("600",))):
+            if d.execute("DELETE FROM settings WHERE key=%s AND value = ANY(%s) RETURNING key", (k, list(olds))).fetchone():
+                d.execute("INSERT INTO audit_log (actor_name, action, target, detail) VALUES ('system', 'settings.worldwide', %s, 'old area -> default (the whole world)')", (k,))
+        d.execute("INSERT INTO settings (key, value) VALUES ('world_areas_done', '1')")
     # Airports are loaded for the whole world, once: the old built-in choice (US) moves to the new default and is downloaded again. A different choice stays.
     if not d.execute("SELECT 1 FROM settings WHERE key='airports_world_done'").fetchone():
         if d.execute("DELETE FROM settings WHERE key='airport_countries' AND value='US' RETURNING key").fetchone():

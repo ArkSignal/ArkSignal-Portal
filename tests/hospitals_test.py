@@ -7,6 +7,7 @@ def check(name, cond, extra=""):
 def psql(sql):
     return subprocess.run(["ssh", "-q", "nastemp", f"echo $TEST_SUDO_PASSWORD | sudo -S -p '' /usr/local/bin/docker exec adsb-portal-db psql -U portal -d portal -tA -c \"{sql}\""], capture_output=True, text=True).stdout.strip()
 adm = sess("marty", PW)
+psql("INSERT INTO settings (key, value) VALUES ('hospital_states', 'AR,MO,TN,MS,LA,TX,OK') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value")   # the test loads the neighbours only, not every state
 def post(path, data, page="/admin/hospitals"):
     j = adm.post(B + path, data=dict(data, csrf_token=tok(adm, page)), headers={"X-Requested-With": "XMLHttpRequest"}).json(); return j["ok"], j["message"]
 check("the public list says nothing is loaded yet when it is empty", requests.get(B + "/hospitals/").status_code == 200)
@@ -25,6 +26,10 @@ page = requests.get(B + f"/hospitals/{fid}")
 check("a hospital page shows address, emergency care and the map", page.status_code == 200 and "Emergency Department" in page.text and 'id="hmap"' in page.text)
 check("an unknown hospital is a 404", requests.get(B + "/hospitals/nope").status_code == 404)
 r = requests.get(B + "/hospitals/", params={"q": "Little Rock", "state": "AR"}).text
+near = requests.get(B + "/hospitals/", params={"nlat": "34.75", "nlon": "-92.29", "within": "25"}).text
+check("a radius from a point lists the nearby hospitals with miles, nearest first", "<th>Miles</th>" in near and "Little Rock" in near and "miles of your position" in near)
+far = requests.get(B + "/hospitals/", params={"nlat": "34.75", "nlon": "-92.29", "within": "10"}).text
+check("a smaller radius lists fewer", far.count("/hospitals/") < near.count("/hospitals/"))
 check("search by city works", "Little Rock" in r)
 api = requests.get(B + "/api/hospitals.json", params={"south": 34.6, "west": -92.5, "north": 34.9, "east": -92.1}).json()["hospitals"]
 check("the map data lists hospitals in view", len(api) >= 3 and all(k in api[0] for k in ("id", "name", "lat", "lon", "trauma", "emergency")), api[:1])

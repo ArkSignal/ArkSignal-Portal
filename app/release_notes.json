@@ -1,5 +1,24 @@
 [
  {
+  "version": "1.9.21",
+  "released": "2026-12-09",
+  "title": "More of the country on the maps, and maps that open on your own area",
+  "added": [
+   "The Hospitals page can list only the hospitals within a distance of a place: type a ZIP, city or address (or use your position), choose 10 to 500 miles, and the nearest come first, with their distance"
+  ],
+  "improved": [
+   "Radiosondes are recorded for the whole world, launch sites included. Flights away from the home area (Arkansas and its neighbors) keep one position a minute instead of every five seconds, so the database stays small",
+   "Hospitals and county outlines now cover every state (the County Map already has its own limit by distance from a point)",
+   "Earthquakes and River Gauges cover the whole United States, with a smaller list of earthquakes (magnitude 2.5 and up) and the gauges are read in the background in small pieces, a few at a time, once per refresh however many people look (the first read of the whole country takes a few minutes)",
+   "Maps open on your own area: around your feeder or claimed station when you have one, or around your position once you have used Show My Location in that browser. Everyone else sees the same area as before",
+   "Vessel Traffic has its own group in the admin menu, with its own Settings page"
+  ],
+  "fixed": [
+   "A link to one vessel opens the vessel map on that vessel instead of on the whole area"
+  ],
+  "security": []
+ },
+ {
   "version": "1.9.20",
   "released": "2026-12-09",
   "title": "Vessel icons, layers on both maps and hourly rain amounts",

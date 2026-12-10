@@ -9,7 +9,15 @@
     L.Map.prototype.fitBounds = function (b, o) {
       if (!this._arkUser && !this._arkRefitting) {   // only the page's own opening fit of a wide area (a whole state), made in its first seconds
         var bb = L.latLngBounds(b); this._arkBorn = this._arkBorn || Date.now();
-        if (Date.now() - this._arkBorn < 4000 && bb.getNorth() - bb.getSouth() > 1) { this._arkFit = [b, o]; this._arkFitAt = Date.now(); } else this._arkFit = null;
+        if (Date.now() - this._arkBorn < 4000 && bb.getNorth() - bb.getSouth() > 1) {
+          // a browser that shared its position (Show my location) opens the map on its own area: the same-size box, centered there
+          var hm = null; try { hm = (localStorage.getItem("lv.home") || "").split(",").map(parseFloat); } catch (e) { hm = null; }
+          if (hm && hm.length === 2 && isFinite(hm[0]) && isFinite(hm[1]) && Math.abs(hm[0]) <= 90 && Math.abs(hm[1]) <= 180) {
+            var hh = bb.getNorth() - bb.getSouth(), ww = bb.getEast() - bb.getWest(), s0 = Math.max(-90, Math.min(90 - hh, hm[0] - hh / 2)), w0 = Math.max(-180, Math.min(180 - ww, hm[1] - ww / 2));
+            b = [[s0, w0], [s0 + hh, w0 + ww]];
+          }
+          this._arkFit = [b, o]; this._arkFitAt = Date.now();
+        } else this._arkFit = null;
       }
       return fb.call(this, b, o);
     };

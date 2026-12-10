@@ -36,7 +36,7 @@ def _build():
     s, w, n, e = _box()
     start = (datetime.now(timezone.utc) - timedelta(days=max(1, cfg_int("quakes_days")))).strftime("%Y-%m-%dT%H:%M:%S")
     q = urllib.parse.urlencode({"format": "geojson", "starttime": start, "minmagnitude": cfg("quakes_min_magnitude") or "1", "minlatitude": s, "maxlatitude": n, "minlongitude": w, "maxlongitude": e,
-                                "orderby": "time", "limit": 500})
+                                "orderby": "time", "limit": max(100, min(5000, cfg_int("quakes_max")))})
     req = urllib.request.Request("https://earthquake.usgs.gov/fdsnws/event/1/query?" + q, headers={"User-Agent": cfg("lookup_user_agent"), "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=15) as r:

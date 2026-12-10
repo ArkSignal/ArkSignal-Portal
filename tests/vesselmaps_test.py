@@ -20,6 +20,7 @@ check("no page still calls it River Traffic", all("River Traffic" not in adm.get
 src = read("app", "live.py")
 check("a feeder's own map drops the home area so it opens on the station", re.search(r'"zoom": cfg_js\["zoom"\] \+ 1, "area": None', src) is not None)
 rows = re.findall(r'href="/feeders/([^"/?#]+)"', requests.get(B + "/feeders/").text)
+check("a link to one vessel skips the opening fit of the whole area", "a link to one vessel opens on it" in read("app", "templates", "ais_map.html"))
 for sid in rows[:5]:
     t = requests.get(B + "/" + sid)
     if t.status_code == 200 and '"area": null' in t.text.replace('"area":null', '"area": null'):

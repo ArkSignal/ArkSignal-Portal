@@ -3,10 +3,11 @@
 Source: api.water.noaa.gov/nwps/v1/gauges (NOAA/NWS, a US Government work in the public domain; a User-Agent that identifies the site, see DATA_SOURCES_TERMS.md). The answer is kept a few minutes in memory only."""
 import json
 import re
+import threading
+import time
 import urllib.parse
 import urllib.request
 
-from .cache import cached
 from .settings import cfg, cfg_int
 
 # NWPS flood category -> the step the layer colors by
@@ -30,15 +31,46 @@ def _num(v, unit):
     return f"{v:g} {unit}" if isinstance(v, (int, float)) else ""
 
 
-def _build():
-    s, w, n, e = _box()
+def _tiles(s, w, n, e, step=6.0):
+    """The box cut into tiles of at most `step` degrees: the service answers a wide box with a time-out, a small one in seconds."""
+    out = []
+    y = s
+    while y < n:
+        x = w
+        while x < e:
+            out.append((y, x, min(y + step, n), min(x + step, e)))
+            x += step
+        y += step
+    return out
+
+
+def _fetch(job):
+    (s, w, n, e), ua = job
     q = urllib.parse.urlencode({"bbox.xmin": w, "bbox.ymin": s, "bbox.xmax": e, "bbox.ymax": n, "srid": "EPSG_4326"})
-    req = urllib.request.Request("https://api.water.noaa.gov/nwps/v1/gauges?" + q, headers={"User-Agent": cfg("lookup_user_agent"), "Accept": "application/json"})
+    req = urllib.request.Request("https://api.water.noaa.gov/nwps/v1/gauges?" + q, headers={"User-Agent": ua, "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=25) as r:
-            data = json.loads(r.read().decode("utf-8", "replace"))
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode("utf-8", "replace")).get("gauges") or []
     except Exception:
         return None
+
+
+def _build(box, ua):
+    """Runs in a background thread, so everything it needs from the settings is passed in."""
+    from concurrent.futures import ThreadPoolExecutor
+    tiles = [(t, ua) for t in _tiles(*box)]
+    with ThreadPoolExecutor(max_workers=3) as ex:   # a few at a time: kind to the public service
+        got = list(ex.map(_fetch, tiles))
+    if all(g is None for g in got):
+        return None
+    seen, gauges = set(), []
+    for g in got:
+        for gz in g or []:
+            k = gz.get("lid") or id(gz)
+            if k not in seen:
+                seen.add(k)
+                gauges.append(gz)
+    data = {"gauges": gauges}
     feats = []
     for gz in data.get("gauges") or []:
         ob = ((gz.get("status") or {}).get("observed")) or {}
@@ -54,8 +86,26 @@ def _build():
     return {"type": "FeatureCollection", "features": feats}
 
 
+_state = {"data": None, "at": 0.0, "busy": False}
+
+
+def _refresh(box, ua):
+    try:
+        d = _build(box, ua)
+        if d is not None:
+            _state["data"] = d
+        _state["at"] = time.time()
+    finally:
+        _state["busy"] = False
+
+
 def geojson():
-    """The gauges as a GeoJSON FeatureCollection (empty when the layer is off or the service cannot be reached)."""
+    """The gauges as a GeoJSON FeatureCollection (empty when the layer is off or the service cannot be reached).
+    A whole-country build takes minutes, so it runs in the background: the answer is the last finished one, and "loading" until the first is done."""
     if cfg("rivers_enabled") != "1":
         return {"type": "FeatureCollection", "features": []}
-    return cached("rivers", lambda: _build() or {"type": "FeatureCollection", "features": [], "stale": True}, max(60, cfg_int("rivers_cache_seconds")))
+    ttl = max(60, cfg_int("rivers_cache_seconds"))
+    if not _state["busy"] and (_state["data"] is None or time.time() - _state["at"] > ttl):
+        _state["busy"] = True
+        threading.Thread(target=_refresh, args=(_box(), cfg("lookup_user_agent")), daemon=True).start()
+    return _state["data"] or {"type": "FeatureCollection", "features": [], "loading": True}

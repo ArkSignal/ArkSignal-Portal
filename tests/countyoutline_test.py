@@ -33,7 +33,7 @@ try:
         d.get(B2 + page); time.sleep(4)
         check(f"{page}: the choice is remembered", d.execute_script("return document.getElementById('l-county').checked && window.arkCountyOutline.loaded()"))
         d.execute_script("var b=document.getElementById('l-county'); b.checked=false; b.dispatchEvent(new Event('change'))"); time.sleep(.5)
-        check(f"{page}: unticking removes them", d.execute_script("return document.querySelectorAll('#lvmap svg path').length") <= paths0 + 1)
+        check(f"{page}: unticking removes them", d.execute_script("return document.querySelectorAll('#lvmap svg path').length") <= max(paths0 + 5, paths1 - n + 5), (paths0, paths1, n, d.execute_script("return document.querySelectorAll('#lvmap svg path').length")))   # the outlines are gone (other drawing, like the radiosonde tracks, may still be arriving)
 finally:
     d.quit()
 print("ALL PASS" if ok_all else "SOME FAILED")

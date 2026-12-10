@@ -27,7 +27,7 @@ with app.app_context():
         d.execute(f"DELETE FROM {t}")
     d.commit()
     set_setting("sonde_recovery_minutes", "0")   # the tests never ask SondeHub for anything
-    for k, v in (("sonde_enabled", "1"), ("sonde_amateur_enabled", "1"), ("sonde_keep_every_seconds", "5"), ("sonde_backfill", "1"), ("sonde_station_privacy", "general"), ("sonde_claim_mode", "match"),
+    for k, v in (("sonde_enabled", "1"), ("sonde_amateur_enabled", "1"), ("sonde_keep_every_seconds", "5"), ("sonde_far_keep_every_seconds", "5"), ("sonde_backfill", "1"), ("sonde_station_privacy", "general"), ("sonde_claim_mode", "match"),
                  ("sonde_stale_minutes", "20"), ("sonde_landed_below_m", "4000"), ("sonde_nws_pattern", "7[24][0-9]{3}"), ("sonde_nws_exclude", "74646"), ("sonde_site_match_km", "25")):
         set_setting(k, v)
     set_setting("public_cache_seconds", "0")
@@ -37,6 +37,8 @@ with app.app_context():
     d.execute("UPDATE users SET callsign = NULL WHERE id = ANY(%s)", ([i for i, _c in saved_calls],)); d.commit()
 
     # ---- the area and the helpers
+    check("the default area is the whole world, and the home area is Arkansas and its neighbors", sd.in_region(-33.9, 151.2, [tuple(float(x) for x in __import__("app.settings", fromlist=["DEFAULTS"]).DEFAULTS["sonde_regions"].split(","))]) and sd.in_region(34.8, -92.3, sd.boxes("sonde_home_regions")) and not sd.in_region(51.5, -0.1, sd.boxes("sonde_home_regions")))
+    set_setting("sonde_regions", "33.0,-94.62,36.5,-89.64;35.99,-95.77,40.61,-89.1;34.98,-90.31,36.68,-81.65;30.17,-91.65,35.0,-88.1;28.93,-94.04,33.02,-88.76;25.84,-106.65,36.5,-93.51;33.62,-103.0,37.0,-94.43")   # the rest of the tests are about narrowing the area
     check("the default area covers Arkansas and its neighbors", sd.in_region(34.8, -92.3) and sd.in_region(32.4, -93.8) and sd.in_region(36.2, -86.6) and sd.in_region(35.2, -97.4) and sd.in_region(30.2, -90.1)
           and not sd.in_region(51.0, 0.0) and not sd.in_region(45.0, -122.0))
     check("dew point (20 C, 50 %: about 9.3 C)", near(sd.dew_point_c(20, 50), 9.26, .1) and sd.dew_point_c(None, 50) is None)

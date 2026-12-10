@@ -14,18 +14,32 @@
     <select id="trauma" name="trauma"><option value="">Any</option><option value="any" {{ 'selected' if trauma == 'any' }}>Any designated level</option>{% for k, l in trauma_levels if k %}<option value="{{ k }}" {{ 'selected' if k == trauma }}>{{ l }}</option>{% endfor %}</select></div>
   <div><label for="service">Service</label>
     <select id="service" name="service"><option value="">Any</option>{% for k, l in services %}<option value="{{ k }}" {{ 'selected' if k == service }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="near">Near</label><input type="text" id="near" name="near" value="{{ near_text }}" placeholder="ZIP, city or address" maxlength="120"></div>
+  <div><label for="within">Within</label>
+    <select id="within" name="within">{% for m in (10, 25, 50, 100, 200, 500) %}<option value="{{ m }}" {{ 'selected' if within == m|string }}>{{ m }} miles</option>{% endfor %}</select></div>
+  <input type="hidden" id="nlat" name="nlat" value="{{ nlat }}"><input type="hidden" id="nlon" name="nlon" value="{{ nlon }}">
+  <button class="btn small neutral" type="button" id="usepos">Use My Position</button>
   <label class="check" style="margin:0 0 6px"><input type="checkbox" name="emergency" value="1" {{ 'checked' if emergency == '1' }}><span>Emergency department</span></label>
   <button class="btn small" type="submit">Search</button>
 </form>
+{% if near %}<p class="dim" style="margin:0 0 8px">Hospitals within {{ near[2]|int }} miles of {{ near_label }}, nearest first. Clear Near to see them all.</p>{% elif near_text %}<p class="dim" style="margin:0 0 8px">That place was not found, so every hospital is listed.</p>{% endif %}
+<script nonce="{{ csp_nonce() }}">
+document.getElementById("usepos").addEventListener("click", function () {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(function (p) { document.getElementById("nlat").value = p.coords.latitude.toFixed(4); document.getElementById("nlon").value = p.coords.longitude.toFixed(4); document.getElementById("near").value = ""; document.getElementById("near").form.submit(); });
+});
+document.getElementById("near").addEventListener("input", function () { document.getElementById("nlat").value = ""; document.getElementById("nlon").value = ""; });
+</script>
 <div class="panel tpanel">
   <div class="tbox tall"><table>
-    <tr>{{ sorthead("Hospital", "name", sort, direction, pager.args) }}{{ sorthead("City", "city", sort, direction, pager.args) }}{{ sorthead("State", "state", sort, direction, pager.args) }}{{ sorthead("Type", "type", sort, direction, pager.args) }}<th>Emergency</th>{{ sorthead("Trauma", "trauma", sort, direction, pager.args) }}<th>Heliport</th></tr>
+    <tr>{{ sorthead("Hospital", "name", sort, direction, pager.args) }}{{ sorthead("City", "city", sort, direction, pager.args) }}{{ sorthead("State", "state", sort, direction, pager.args) }}{{ sorthead("Type", "type", sort, direction, pager.args) }}{% if near %}<th>Miles</th>{% endif %}<th>Emergency</th>{{ sorthead("Trauma", "trauma", sort, direction, pager.args) }}<th>Heliport</th></tr>
     {% for h in rows %}
     <tr><td><a href="/hospitals/{{ h.facility_id }}">{{ h.name }}</a>{% if h.services %}<br>{% for sv in h.services.split(',') %}<span class="tag" style="font-size:.68rem">{{ dict(services).get(sv, sv) }}</span> {% endfor %}{% endif %}</td><td>{{ h.city }}</td><td class="mono">{{ h.state }}</td><td class="dim">{{ h.htype }}</td>
+      {% if near %}<td class="mono" style="text-align:right">{{ '%.1f' % h.miles }}</td>{% endif %}
       <td>{% if h.emergency %}<span class="tag live">yes</span>{% else %}<span class="dim">no</span>{% endif %}</td>
       <td style="white-space:nowrap">{% if h.trauma %}<span class="tag admin" style="white-space:nowrap">Level {{ h.trauma }}</span>{% else %}<span class="dim">-</span>{% endif %}</td>
       <td>{% if h.heliport_ident %}<a class="mono" href="/airports/{{ h.heliport_ident }}">{{ h.heliport_ident }}</a>{% else %}<span class="dim">-</span>{% endif %}</td></tr>
-    {% else %}<tr><td colspan="7" class="dim">{% if loaded %}No hospitals match that search.{% else %}The hospital list has not been loaded yet. An administrator loads it under Admin &gt; Hospitals.{% endif %}</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8" class="dim">{% if loaded %}No hospitals match that search.{% else %}The hospital list has not been loaded yet. An administrator loads it under Admin &gt; Hospitals.{% endif %}</td></tr>{% endfor %}
   </table></div>
   {% include "partials/_pager.html" %}
 </div>

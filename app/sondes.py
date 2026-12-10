@@ -82,10 +82,10 @@ def km(lat1, lon1, lat2, lon2):
     return 12742 * math.asin(math.sqrt(a))
 
 
-def boxes():
-    """[(south, west, north, east)] from Settings > Radiosondes > Area."""
+def boxes(key="sonde_regions"):
+    """[(south, west, north, east)] from Settings > Radiosondes > Area (or the home area, which is recorded in full detail)."""
     out = []
-    for part in cfg("sonde_regions").replace("\n", ";").split(";"):
+    for part in cfg(key).replace("\n", ";").split(";"):
         nums = [_f(x) for x in part.split(",")]
         if len(nums) == 4 and None not in nums:
             out.append(tuple(nums))
@@ -344,6 +344,8 @@ class Collector:
     def configure(self):
         self.keep_every = max(1, cfg_int("sonde_keep_every_seconds"))
         self.bx = boxes()
+        self.home = boxes("sonde_home_regions")
+        self.far_every = max(self.keep_every, cfg_int("sonde_far_keep_every_seconds"))
         self.sites = sites()
         self.amateur = cfg("sonde_amateur_enabled") == "1"
 
@@ -411,7 +413,7 @@ class Collector:
                     h[3] = snr
                 self.note_station(m, up)
             prev = self.last_kept.get(serial, 0)
-            if ts - prev >= self.keep_every or ts < prev:
+            if ts - prev >= (self.keep_every if in_region(lat, lon, self.home) else self.far_every) or ts < prev:   # away from home a flight keeps fewer positions
                 self.last_kept[serial] = ts
                 self.points.append(pt)
 
@@ -705,6 +707,7 @@ def backfill_one(conn, col, serial, packets=None):
     """Fill in the start of a flight from SondeHub's history: points (thinned to our interval), the launch position and its site."""
     data = packets if packets is not None else fetch_flight(serial)
     step = max(1, cfg_int("sonde_keep_every_seconds"))
+    far, home = max(step, cfg_int("sonde_far_keep_every_seconds")), boxes("sonde_home_regions")
     last, rows = 0, []
     first = None
     for p in sorted((x for x in data if isinstance(x, dict)), key=lambda x: x.get("datetime") or ""):
@@ -714,7 +717,7 @@ def backfill_one(conn, col, serial, packets=None):
             continue
         if first is None:
             first = (t, lat, lon, _f(p.get("alt")))
-        if t.timestamp() - last >= step:
+        if t.timestamp() - last >= (step if in_region(lat, lon, home) else far):
             last = t.timestamp()
             rows.append((serial, t, lat, lon, _f(p.get("alt")), _f(p.get("vel_v")), _f(p.get("vel_h")), _f(p.get("heading")), _f(p.get("temp")), _f(p.get("humidity")), _f(p.get("pressure")),
                          p.get("sats"), _f(p.get("batt")), _f(p.get("frequency")), _f(p.get("snr")), _f(p.get("rssi")), str(p.get("uploader_callsign") or "")[:40],

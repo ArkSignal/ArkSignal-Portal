@@ -450,8 +450,12 @@ def status():
             "check_progress": get_setting("hospverify_progress"), "counts": counts(), "last": get_setting("hospitals_last_import"), "summary": get_setting("hospitals_last_counts"), "last_trauma": get_setting("hospitals_last_trauma")}
 
 
-def listing(q="", state="", trauma="", emergency="", limit=60, offset=0, sort="name", direction="asc", service="", check="", issue=""):
+def listing(q="", state="", trauma="", emergency="", limit=60, offset=0, sort="name", direction="asc", service="", check="", issue="", near=None):
     where, args = [], []
+    dist = "NULL::float"
+    if near:   # (lat, lon, miles): only hospitals within that distance of the point, nearest first
+        dist = "3958.8 * 2 * asin(sqrt(least(1, power(sin(radians(lat - %s) / 2), 2) + cos(radians(%s)) * cos(radians(lat)) * power(sin(radians(lon - %s) / 2), 2))))"
+        where.append("lat IS NOT NULL AND " + dist + " <= %s"); args += [near[0], near[0], near[1], near[2]]
     if issue == "any":
         where.append("cardinality(issues) > 0")
     elif issue in dict(ISSUES):
@@ -477,7 +481,9 @@ def listing(q="", state="", trauma="", emergency="", limit=60, offset=0, sort="n
            "trauma": "CASE trauma WHEN 'I' THEN 1 WHEN 'II' THEN 2 WHEN 'III' THEN 3 WHEN 'IV' THEN 4 WHEN 'V' THEN 5 END"}.get(sort, "name")   # levels in order, no level last
     d = get_db()
     total = d.execute(f"SELECT COUNT(*) AS n FROM {_hosp_query()}{w}", args).fetchone()["n"]
-    rows = d.execute(f"SELECT * FROM {_hosp_query()}{w} ORDER BY {col} {'DESC' if direction == 'desc' else 'ASC'} NULLS LAST, name LIMIT %s OFFSET %s", args + [limit, offset]).fetchall()
+    order = f"{col} {'DESC' if direction == 'desc' else 'ASC'}" if not (near and sort == "name" and direction == "asc") else "miles ASC"   # near a point the nearest come first until a column is chosen
+    sel = "*" if not near else f"*, {dist} AS miles"
+    rows = d.execute(f"SELECT {sel} FROM {_hosp_query()}{w} ORDER BY {order} NULLS LAST, name LIMIT %s OFFSET %s", ([near[0], near[0], near[1]] if near else []) + args + [limit, offset]).fetchall()
     return rows, total
 
 
@@ -523,6 +529,27 @@ def map_points(south, west, north, east, limit=600):
     return out
 
 
+def _near_from_request():
+    """(lat, lon, miles) and a label from "Near" (a ZIP, city, airport or address, or the position the browser gave) and "Within" (miles), or (None, "")."""
+    try:
+        miles = max(1.0, min(3000.0, float(request.args.get("within", "50"))))
+    except ValueError:
+        miles = 50.0
+    try:
+        la, lo = float(request.args.get("nlat", "")), float(request.args.get("nlon", ""))
+        if -90 <= la <= 90 and -180 <= lo <= 180:
+            return (la, lo, miles), "your position"
+    except ValueError:
+        pass
+    text = " ".join(request.args.get("near", "").split())[:120]
+    if text:
+        from . import wxplace
+        found = wxplace.resolve(text)
+        if found:
+            return (found[0]["lat"], found[0]["lon"], miles), found[0].get("label") or text
+    return None, ""
+
+
 @bp.route("/hospitals/")
 def hospitals_page():
     q, state, trauma, emergency = request.args.get("q", "").strip()[:40], request.args.get("state", ""), request.args.get("trauma", ""), request.args.get("emergency", "")
@@ -530,10 +557,11 @@ def hospitals_page():
     page = max(1, request.args.get("page", 1, type=int) or 1)
     per = cfg_int("page_size")
     sort = request.args.get("sort", "name"); direction = "desc" if request.args.get("dir") == "desc" else "asc"
-    rows, total = listing(q, state, trauma, emergency, per, (page - 1) * per, sort, direction, service)
+    near, near_label = _near_from_request()
+    rows, total = listing(q, state, trauma, emergency, per, (page - 1) * per, sort, direction, service, near=near)
     states = [r["state"] for r in get_db().execute("SELECT DISTINCT state FROM hospitals ORDER BY state").fetchall()]
     args = {k: v for k, v in request.args.items() if k != "page" and v}
-    return render_template("hospitals.html", rows=rows, q=q, state=state, trauma=trauma, emergency=emergency, states=states, trauma_levels=TRAUMA, service=service, services=SERVICES,
+    return render_template("hospitals.html", near=near, near_text=request.args.get("near", "")[:120], near_label=near_label, within=request.args.get("within", "50"), nlat=request.args.get("nlat", ""), nlon=request.args.get("nlon", ""), rows=rows, q=q, state=state, trauma=trauma, emergency=emergency, states=states, trauma_levels=TRAUMA, service=service, services=SERVICES,
                            sort=sort, direction=direction, loaded=counts()["total"] > 0,
                            pager={"page": page, "pages": max(1, -(-total // per)), "total": total, "args": args})
 

@@ -43,7 +43,7 @@ def seed():
     with app.app_context():
         from app.db import get_db
         d = get_db()
-        for k, v in (("sonde_enabled", "1"), ("sonde_live_enabled", "0"), ("sonde_recovery_minutes", "0"), ("sonde_keep_every_seconds", "5"), ("public_cache_seconds", "0")):
+        for k, v in (("sonde_enabled", "1"), ("sonde_live_enabled", "0"), ("sonde_recovery_minutes", "0"), ("sonde_keep_every_seconds", "5"), ("sonde_far_keep_every_seconds", "5"), ("public_cache_seconds", "0")):
             set_setting(k, v)
         sd.import_sites({"72340": {"station_name": "North Little Rock, North Little Rock Airport (United States)", "position": [-92.2594, 34.835], "alt": 172, "rs_types": ["54"], "times": ["0:00:00", "0:12:00"]},
                          "72248": {"station_name": "Shreveport, Shreveport Regional Airport (United States)", "position": [-93.8414, 32.4511], "alt": 80, "rs_types": [["54", "403.01"]], "times": ["0:00:00", "0:12:00"]},

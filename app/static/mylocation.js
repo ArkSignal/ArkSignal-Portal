@@ -8,6 +8,7 @@
   function note(t) { var n = $("my-loc-note"); if (n) n.textContent = t || ""; }
   function draw(p) {
     var ll = [p.coords.latitude, p.coords.longitude], acc = Math.max(5, p.coords.accuracy || 0); last = ll;
+    pref("home", ll[0].toFixed(3) + "," + ll[1].toFixed(3));   // maps open on this area next time (mapfit.js); it stays in this browser
     if (!layer) layer = L.layerGroup().addTo(map);
     layer.clearLayers();
     L.circle(ll, {radius: acc, color: "#4fb3ff", weight: 1, fillColor: "#4fb3ff", fillOpacity: .12, interactive: false}).addTo(layer);
@@ -26,7 +27,7 @@
       {enableHighAccuracy: true, maximumAge: 15000, timeout: 30000});
   }
   function syncBtn() { if (btn) { btn.classList.toggle("on", !!last); btn.style.color = last ? "#2f7fff" : ""; } }
-  function stop() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; wantCenter = false; waiting = []; if (layer) { map.removeLayer(layer); layer = null; } last = null; note(""); syncBtn(); }
+  function stop() { pref("home", ""); if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; wantCenter = false; waiting = []; if (layer) { map.removeLayer(layer); layer = null; } last = null; note(""); syncBtn(); }
   function init(o) {
     map = o.map; var box = $("my-loc"), go = $("my-loc-go"); if (!box) return;
     box.checked = pref("myloc") === "1";

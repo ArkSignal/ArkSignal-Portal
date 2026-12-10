@@ -14,7 +14,7 @@ from .cache import cached
 from .db import get_db
 from .settings import cfg, get_setting, set_setting
 
-STATES = {"05": "AR", "29": "MO", "47": "TN", "28": "MS", "22": "LA", "48": "TX", "40": "OK"}
+STATES = {"01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO", "09": "CT", "10": "DE", "11": "DC", "12": "FL", "13": "GA", "15": "HI", "16": "ID", "17": "IL", "18": "IN", "19": "IA", "20": "KS", "21": "KY", "22": "LA", "23": "ME", "24": "MD", "25": "MA", "26": "MI", "27": "MN", "28": "MS", "29": "MO", "30": "MT", "31": "NE", "32": "NV", "33": "NH", "34": "NJ", "35": "NM", "36": "NY", "37": "NC", "38": "ND", "39": "OH", "40": "OK", "41": "OR", "42": "PA", "44": "RI", "45": "SC", "46": "SD", "47": "TN", "48": "TX", "49": "UT", "50": "VT", "51": "VA", "53": "WA", "54": "WV", "55": "WI", "56": "WY"}
 HOME = "05"
 _shapes = {"stamp": None, "rows": []}
 
@@ -44,6 +44,8 @@ def download(fips):
 def import_counties(sources=None):
     """Replace the counties of the configured states. `sources` ({fips: geojson dict}) is for tests; normally the service is asked."""
     wanted = [s.strip() for s in cfg("counties_states").split(",") if s.strip() in STATES] or [HOME]
+    if sources is not None:   # supplied outlines (a test) are all that is read: nothing else is downloaded
+        wanted = [f for f in wanted if f in sources] or list(sources)
     rows = []
     for fips in wanted:
         gj = (sources or {}).get(fips) or download(fips)

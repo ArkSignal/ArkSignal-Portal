@@ -2,6 +2,12 @@
   "updated": "2026-12-09",
   "items": [
     {
+      "title": "More of the country on the maps",
+      "summary": "Radiosondes worldwide (sparser away from home), hospitals and counties in every state, earthquakes and river gauges across the United States, a distance filter for hospitals, and maps that open on your own area.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
       "title": "Vessels and aircraft on each other's maps",
       "summary": "The Aircraft Map has a Vessels layer and the Vessel Traffic map an Aircraft layer. Vessels have an icon for their kind, and a vessel that goes quiet leaves the map like an aircraft does. River Traffic is now Vessel Traffic.",
       "status": "done",
