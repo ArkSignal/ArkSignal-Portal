@@ -1495,6 +1495,12 @@
    "summary": "Any working amateur radio, weather (GOES, NOAA and others) or station satellite can be searched by name or number on the Satellite Passes page and added for a look. The page opens on the member's own place like the maps do.",
    "status": "done",
    "area": "Radio"
+  },
+  {
+   "title": "Hospitals load for every state, and a wider area for mesh and APRS",
+   "summary": "The hospital update asks the Census locator for positions in batches and tries again after a server error, so loading every state no longer fails with a 502. Mesh reads four more states and a bigger box around Arkansas, and APRS reads 600 kilometers.",
+   "status": "done",
+   "area": "Map and Data"
   }
   ]
 }

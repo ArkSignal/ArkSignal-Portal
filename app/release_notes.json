@@ -1,5 +1,16 @@
 [
  {
+  "version": "1.9.23",
+  "released": "2026-12-10",
+  "title": "The hospital update survives the Census service, and wider mesh and APRS reading",
+  "improved": [
+   "Mesh now also reads Kansas, Illinois, Kentucky and Alabama from the public Meshtastic server and keeps nodes in a larger box around Arkansas (29 to 41.5 north, 99.5 to 84 west), and APRS reads 600 kilometers around the map center instead of 300"
+  ],
+  "fixed": [
+   "The Hospitals update failed with an HTTP 502 error when it loaded the hospitals of every state: positions were asked of the Census locator in one huge request. They are now asked in batches (a new setting, Hospitals: Addresses Sent to the Locator at a Time), each batch and the CMS download are tried again after a server error, and a batch that still fails is skipped so the hospitals in it are placed by ZIP area instead of the whole update failing"
+  ]
+ },
+ {
   "version": "1.9.22",
   "released": "2026-12-10",
   "title": "Every satellite, and passes for your own place",

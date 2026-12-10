@@ -8,6 +8,7 @@ import csv
 import io
 import json
 import math
+import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime, timezone
@@ -48,10 +49,27 @@ def parse_services(text):
 CATALOG = "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/"
 
 
+def _retry(call, tries=3):
+    """Run `call`, trying again after a pause when the outside service answers with a server error (502, 503, 504) or drops the connection."""
+    import time
+    for n in range(tries):
+        try:
+            return call()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or n == tries - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if n == tries - 1:
+                raise
+        time.sleep(5 * (n + 1) ** 2)
+
+
 def _get(url, timeout=120):
     req = urllib.request.Request(url, headers={"User-Agent": cfg("lookup_user_agent")})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read(80_000_000)
+    def go():
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read(80_000_000)
+    return _retry(go)
 
 
 def download_rows():
@@ -61,7 +79,19 @@ def download_rows():
 
 
 def geocode(addresses):
-    """{id: (lat, lon)} for the addresses the Census geocoder can match. `addresses` is [(id, street, city, state, zip)]."""
+    """{id: (lat, lon)} for the addresses the Census geocoder can match. `addresses` is [(id, street, city, state, zip)]. They are sent in batches (a whole country in one
+    request makes the service time out with a 502); a batch that still fails after its retries is skipped, and its hospitals fall back to their ZIP area."""
+    size = max(50, cfg_int("hospital_geocode_batch"))
+    out = {}
+    for i in range(0, len(addresses), size):
+        try:
+            out.update(_geocode_batch(addresses[i:i + size]))
+        except Exception:
+            continue
+    return out
+
+
+def _geocode_batch(addresses):
     if not addresses:
         return {}
     buf = io.StringIO()
@@ -72,8 +102,10 @@ def geocode(addresses):
              f"--{boundary}--\r\n"]
     req = urllib.request.Request(cfg("geocoder_url"), data="".join(parts).encode("utf-8"),
                                  headers={"Content-Type": f"multipart/form-data; boundary={boundary}", "User-Agent": cfg("lookup_user_agent")})
-    with urllib.request.urlopen(req, timeout=300) as r:
-        text = r.read(20_000_000).decode("utf-8", "replace")
+    def go():
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return r.read(20_000_000).decode("utf-8", "replace")
+    text = _retry(go)
     out = {}
     for row in csv.reader(io.StringIO(text)):
         if len(row) >= 6 and row[2] == "Match" and "," in row[5]:
