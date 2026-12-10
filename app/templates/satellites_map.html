@@ -27,7 +27,7 @@
 (function () {
   var S = ArkShell, $ = S.$, esc = S.esc;
   var q = new URLSearchParams(location.search), CHOSEN = {{ chosen | tojson }}, NAMES = {{ names | tojson }}, PASSES = {{ pass_list | tojson }}, PLACE = {{ place | tojson }};
-  var map = L.map("lvmap", {zoomControl: false, zoomSnap: 0.25}).setView([parseFloat(q.get("lat")) || {{ map_lat | float }}, parseFloat(q.get("lon")) || {{ map_lon | float }}], parseFloat(q.get("zoom")) || 2);
+  var map = L.map("lvmap", {zoomControl: false, zoomSnap: 0.25, minZoom: 0, worldFloor: false}).setView([parseFloat(q.get("lat")) || {{ map_lat | float }}, parseFloat(q.get("lon")) || {{ map_lon | float }}], parseFloat(q.get("zoom")) || 2);
   L.control.zoom({position: "bottomright"}).addTo(map);
   var npass = parseInt(S.pref("sm.np"), 10); if (isNaN(npass)) npass = 10;
   var state = {q: "", path: true, foot: true, passes: true}, selPass = -1, passG = L.layerGroup().addTo(map), dot = parseInt(S.pref("sm.dot"), 10) || 100, cardId = null, sats = [], lines = [], feet = [];

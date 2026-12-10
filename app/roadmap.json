@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "items": [
     {
       "title": "More of the country on the maps",
@@ -1489,6 +1489,12 @@
       "summary": "AI training crawlers are asked to stay off the site, no crawler is to open history searches, and one that does anyway is refused or slowed down. Search engines still list the public pages.",
       "status": "done",
       "area": "Platform"
-    }
+    },
+  {
+   "title": "Every satellite findable, and the passes page opens on your own place",
+   "summary": "Any working amateur radio, weather (GOES, NOAA and others) or station satellite can be searched by name or number on the Satellite Passes page and added for a look. The page opens on the member's own place like the maps do.",
+   "status": "done",
+   "area": "Radio"
+  }
   ]
 }

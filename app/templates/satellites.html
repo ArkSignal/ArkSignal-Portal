@@ -9,12 +9,15 @@
 
 <form method="get" action="/radio/satellites" id="sp-form" class="panel fbar">
   <input type="hidden" name="sel" value="1">
+  {% for n in extra_ids %}<input type="hidden" name="extra" value="{{ n }}">{% endfor %}
   <div class="wide"><label for="sp-q">Place, ZIP code or Airport</label><input type="text" id="sp-q" name="q" value="{{ request.args.get('q', '') }}" maxlength="120" style="width:240px" placeholder="Conway, KLIT, 72032"></div>
   <div><label for="sp-lat">Latitude</label><input type="text" id="sp-lat" name="lat" value="{{ request.args.get('lat', '') }}" style="width:100px"></div>
   <div><label for="sp-lon">Longitude</label><input type="text" id="sp-lon" name="lon" value="{{ request.args.get('lon', '') }}" style="width:100px"></div>
   <div><label for="sp-h">Look Ahead</label><select id="sp-h" name="hours">{% for h in (12, 24, 48, 72, 120, 168) if h <= max_hours %}<option value="{{ h }}" {{ 'selected' if h == hours }}>{{ h }} hours</option>{% endfor %}</select></div>
   <div><label for="sp-m">Lowest Peak</label><select id="sp-m" name="min">{% for m in (0, 5, 10, 20, 30, 45) %}<option value="{{ m }}" {{ 'selected' if m == min_el }}>{{ m }}&deg; high</option>{% endfor %}</select></div>
   <button class="btn" type="submit">Show Passes</button><button class="btn neutral" type="button" id="sp-here">Use My Location</button>
+  {% if catalog_total %}<div class="wide" style="flex:1 1 100%"><label for="sp-catfind">Any Other Satellite ({{ '{:,}'.format(catalog_total) }} in the full catalog)</label><input type="search" id="sp-catfind" name="find" value="{{ find_text }}" maxlength="60" style="width:240px" placeholder="Name or NORAD number, like Starlink or 43013"> <button class="btn neutral" type="submit">Search Catalog</button>
+    {% if find_text %}<div style="margin-top:6px">{% if found %}{% for f in found %}<button class="btn small neutral" type="submit" name="addextra" value="{{ f.norad }}" style="margin:2px" title="Add {{ f.name }} (NORAD {{ f.norad }}) to the satellites on this page">+ {{ f.name }}</button>{% endfor %}{% else %}<span class="dim">No satellite in the catalog matches that (the ones tracked all the time are already on this page).</span>{% endif %}</div>{% endif %}</div>{% endif %}
   <div class="help wide" style="flex:1 1 100%">Passes for <b id="sp-label">{{ label }}</b> ({{ '%.3f' % lat }}, {{ '%.3f' % lon }}){% if others %}. Did you mean: {% for o in others %}<a href="?q={{ o.label | urlencode }}">{{ o.label }}</a>{{ ', ' if not loop.last }}{% endfor %}{% endif %}. Times follow the time zone chosen in the Display menu.</div>
 </form>
 <style>
@@ -142,6 +145,12 @@
 <p class="dim" style="font-size:.82rem">Orbit data: CelesTrak (derived from US Space Force tracking), loaded {{ (els | map(attribute='fetched') | max).strftime('%Y-%m-%d') }}; the newest element set is {{ ((now - (els | map(attribute='epoch') | max)).days) }} day{{ '' if ((now - (els | map(attribute='epoch') | max)).days) == 1 else 's' }} old. Positions are most exact within a few days of an element set and drift a little afterwards, so check a few minutes before a pass that matters.</p>
 {% endif %}
 <script nonce="{{ csp_nonce() }}">
+(function () {   // no place given: use the position this browser shared on a map (the same home the maps open on)
+  try {
+    var u = new URL(location.href), hm = (localStorage.getItem("lv.home") || "").split(",").map(parseFloat);
+    if (!u.searchParams.get("lat") && !u.searchParams.get("q") && hm.length === 2 && isFinite(hm[0]) && isFinite(hm[1])) { u.searchParams.set("lat", hm[0]); u.searchParams.set("lon", hm[1]); location.replace(u.toString()); }
+  } catch (e) {}
+})();
 (function () {
   var pills = [].slice.call(document.querySelectorAll(".sp-pill")), cnt = document.getElementById("sp-count");
   var mapBtn = document.getElementById("sp-map");

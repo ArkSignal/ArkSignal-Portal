@@ -3,6 +3,8 @@
 Orbits come from CelesTrak's public element sets (two-line elements, derived from US Space Force tracking; see DATA_SOURCES_TERMS.md), kept in the database and refreshed by Data Updates. A satellite's position is
 worked out with the `sgp4` library (the standard propagator those elements are made for) and turned into the direction and height above the horizon for the observer with plain WGS-84 geometry. Nothing is
 drawn from the network when a page opens: only the stored elements are read."""
+import csv
+import io
 import json
 import math
 import re
@@ -12,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, abort, render_template, request
 
 from .db import get_db
-from .settings import cfg, cfg_int
+from .settings import cfg, cfg_int, user_home
 
 bp = Blueprint("satpass", __name__)
 
@@ -513,7 +515,77 @@ def refresh():
             kept += 1
     d.execute("DELETE FROM sat_tle WHERE NOT (norad = ANY(%s))", (sorted(want) or [0],))
     d.commit()
+    try:
+        refresh_catalog(base)
+    except Exception:
+        pass    # the catalog is an extra: the tracked satellites above are already kept
     return kept
+
+
+def refresh_catalog(base=None):
+    """Read the catalog groups (Settings > Satellites) into sat_catalog: every satellite there is findable on the page. One request per group. Returns the number of satellites kept."""
+    base = base or cfg("satpass_source_url").rstrip("/")
+    d = get_db()
+    seen = {}
+    max_age = max(0, cfg_int("satpass_catalog_max_age_days"))
+    satcat = base.rsplit("/NORAD/", 1)[0] + "/satcat/records.php"
+    for g in [x.strip() for x in cfg("satpass_catalog_groups").split(",") if x.strip()]:
+        dead = set()
+        try:    # CelesTrak's catalog says which satellites are finished: "-" is non-operational, "D" decayed, "?" unknown
+            rq = urllib.request.Request(f"{satcat}?GROUP={g}&FORMAT=csv", headers={"User-Agent": cfg("lookup_user_agent")})
+            with urllib.request.urlopen(rq, timeout=60) as r:
+                for row in csv.DictReader(io.StringIO(r.read(5_000_000).decode("utf-8", "replace"))):
+                    if (row.get("OPS_STATUS_CODE") or "") in ("-", "D", "?") and (row.get("NORAD_CAT_ID") or "").isdigit():
+                        dead.add(int(row["NORAD_CAT_ID"]))
+        except Exception:
+            dead = set()     # without the catalog the age limit below still drops the silent ones
+        req = urllib.request.Request(f"{base}?GROUP={g}&FORMAT=tle", headers={"User-Agent": cfg("lookup_user_agent")})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            lines = [ln.rstrip() for ln in r.read(30_000_000).decode("utf-8", "replace").splitlines() if ln.strip()]
+        for i in range(0, len(lines) - 2, 3):
+            name, l1, l2 = lines[i].strip(), lines[i + 1], lines[i + 2]
+            if not (l1.startswith("1 ") and l2.startswith("2 ")):
+                continue
+            try:
+                norad = int(l1[2:7])
+                yy, day = int(l1[18:20]), float(l1[20:32])
+            except ValueError:
+                continue
+            epoch = datetime(2000 + yy if yy < 57 else 1900 + yy, 1, 1, tzinfo=timezone.utc) + timedelta(days=day - 1)
+            if norad in dead or (max_age and (datetime.now(timezone.utc) - epoch).days > max_age):
+                continue
+            seen[norad] = (norad, name[:60], l1, l2, epoch, g)
+    if not seen:
+        return 0
+    with d.cursor() as cur:
+        cur.executemany("INSERT INTO sat_catalog (norad, name, line1, line2, epoch, fetched, group_name) VALUES (%s,%s,%s,%s,%s,now(),%s) ON CONFLICT (norad) DO UPDATE SET name=EXCLUDED.name, "
+                        "line1=EXCLUDED.line1, line2=EXCLUDED.line2, epoch=EXCLUDED.epoch, fetched=now(), group_name=EXCLUDED.group_name", [v[:5] + (v[5],) for v in seen.values()])
+    d.execute("DELETE FROM sat_catalog WHERE fetched < now() - interval '1 hour'")   # whatever this read did not list any more (finished or decayed) goes
+    d.commit()
+    return len(seen)
+
+
+def catalog_find(text, limit=30):
+    """Catalog satellites whose name or NORAD number contains the text (never the tracked ones: they are on the page already)."""
+    t = " ".join((text or "").split())[:60]
+    if len(t) < 2:
+        return []
+    d = get_db()
+    return d.execute("SELECT norad, name, group_name FROM sat_catalog WHERE (name ILIKE %s OR norad::text = %s) AND NOT (norad = ANY(%s)) ORDER BY name LIMIT %s", ("%" + t.replace("%", "").replace("_", "") + "%", t, tracked() or [0], limit)).fetchall()
+
+
+def catalog_rows(ids):
+    ids = [i for i in ids if i not in tracked()]
+    if not ids:
+        return []
+    return get_db().execute("SELECT * FROM sat_catalog WHERE norad = ANY(%s) ORDER BY name", (ids,)).fetchall()
+
+
+def catalog_count():
+    try:
+        return get_db().execute("SELECT count(*) AS n FROM sat_catalog").fetchone()["n"]
+    except Exception:
+        return 0
 
 
 def elements():
@@ -555,22 +627,27 @@ def _next_pass(e, obs, now):
 AHEAD = [(45, "45 minutes"), (95, "1 orbit"), (190, "2 orbits"), (380, "4 orbits")]   # the path lengths a visitor of the Satellite Map can choose
 
 
-def map_geojson(ahead=None):
+def map_geojson(ahead=None, extra=()):
     """The Satellites map layer: each tracked satellite's place right now with a card of what it is and how to work it, the path it takes over the next minutes and (when on) the part of the earth it can see."""
     from .cache import cached
     minutes = cfg_int("satmap_track_minutes")
     if minutes > 0 and ahead in dict(AHEAD):   # only the offered lengths, so an address cannot ask for endless work; a site with paths switched off stays without
         minutes = ahead
-    return cached(("satmap", minutes), lambda: _build_map(minutes), max(5, cfg_int("satmap_cache_seconds")))
+    data = cached(("satmap", minutes), lambda: _build_map(minutes), max(5, cfg_int("satmap_cache_seconds")))
+    ids = tuple(sorted(set(int(x) for x in extra if str(x).isdigit()))[:25])
+    if ids:    # satellites added from the full catalog: worked out on their own (a few at most) and kept as long as the others
+        more = cached(("satmap_x", minutes, ids), lambda: _build_map(minutes, catalog_rows(list(ids))), max(5, cfg_int("satmap_cache_seconds")))
+        data = {"type": "FeatureCollection", "features": data["features"] + more["features"]}
+    return data
 
 
-def _build_map(minutes):
+def _build_map(minutes, els=None):
     feats = []
     now = datetime.now(timezone.utc).replace(microsecond=0)
     obs = observer(float(cfg("map_lat")), float(cfg("map_lon")))
     foot = cfg("satmap_footprints") == "1"
     status = radio_status()
-    for e in elements():
+    for e in (elements() if els is None else els):
         try:
             sat = satrec(e["line1"], e["line2"])
         except Exception:
@@ -634,8 +711,8 @@ def api_map():
     import json as _json
     if cfg("satpass_enabled") != "1" or cfg("satmap_enabled") != "1":
         return Response('{"type":"FeatureCollection","features":[]}', mimetype="application/geo+json")
-    data = map_geojson(request.args.get("ahead", type=int))
     want = {x for x in (request.args.get("sat") or "").replace(" ", "").split(",") if x.isdigit()} | set(request.args.getlist("sat"))   # ?sat=25544,7530 shows only those satellites
+    data = map_geojson(request.args.get("ahead", type=int), extra=want)
     if want:
         data = {"type": "FeatureCollection", "features": [f for f in data["features"] if str(f["properties"].get("norad")) in want]}
     resp = Response(_json.dumps(data, separators=(",", ":")), mimetype="application/geo+json")
@@ -659,6 +736,9 @@ def _place():
         choices = wxplace.resolve(q)
         if choices:
             return choices[0]["lat"], choices[0]["lon"], choices[0]["label"], choices[1:4]
+    h = user_home()   # a member's own feeder or claimed station; a browser's saved position is added by the page script
+    if h:
+        return h[0], h[1], "your home (your feeder or station)", []
     return float(cfg("map_lat")), float(cfg("map_lon")), "the middle of this site's map", []
 
 
@@ -668,8 +748,8 @@ def sat_map():
     if cfg("satpass_enabled") != "1":
         abort(404)
     from . import maplayers
-    els = elements()
-    want = {x for v in request.args.getlist("sat") for x in v.split(",") if x.strip().isdigit()}
+    want = {x.strip() for v in request.args.getlist("sat") for x in v.split(",") if x.strip().isdigit()}
+    els = list(elements()) + catalog_rows([int(x) for x in sorted(want)][:25])   # a satellite added from the full catalog is drawn too
     known = {str(e["norad"]) for e in els}
     chosen = sorted(want & known) if want else sorted(known)
     # the place and choices of the passes page: the passes of the chosen satellites over that place in the look-ahead, as drawn paths with their times
@@ -722,16 +802,24 @@ def page():
         min_el = max(0, min(80, int(request.args.get("min", cfg_int("satpass_min_elev")))))
     except ValueError:
         hours, min_el = cfg_int("satpass_hours"), cfg_int("satpass_min_elev")
-    els = elements()
+    els = list(elements())
+    extra_ids = []
+    for v in request.args.getlist("extra") + request.args.getlist("addextra"):
+        if v.strip().isdigit() and int(v) not in extra_ids and len(extra_ids) < 25:
+            extra_ids.append(int(v))
+    extras = catalog_rows(extra_ids)   # satellites from the full catalog that were added for a look
+    found = catalog_find(request.args.get("find", ""))
     chosen = request.args.getlist("sat")
     picked = set(chosen) if (chosen or request.args.get("sel")) else {str(e["norad"]) for e in els}   # sel=1 comes from the form: nothing ticked means no satellites, not all of them
+    picked |= {str(e["norad"]) for e in extras if str(e["norad"]) in set(chosen) or str(e["norad"]) in request.args.getlist("addextra") or not request.args.get("sel")}
+    els += extras
     narrowed = len(picked) < len(els)   # some satellites are left out: list how to work the ones that are in
     groups = {}
     for e in els:
         k = (RADIO.get(e["norad"]) or {}).get("kind", "")
-        g = "Space Station" if k.startswith("Space station") else "Weather Satellites" if k.startswith("Weather") else "Amateur Radio Satellites" if k else "Other Satellites"
+        g = "Added From The Full Catalog" if e["norad"] in {x["norad"] for x in extras} else "Space Station" if k.startswith("Space station") else "Weather Satellites" if k.startswith("Weather") else "Amateur Radio Satellites" if k else "Other Satellites"
         groups.setdefault(g, []).append(e)
-    order = [g for g in ("Space Station", "Weather Satellites", "Amateur Radio Satellites", "Other Satellites") if g in groups]
+    order = [g for g in ("Space Station", "Weather Satellites", "Amateur Radio Satellites", "Other Satellites", "Added From The Full Catalog") if g in groups]
     now = datetime.now(timezone.utc).replace(microsecond=0)
     obs = observer(lat, lon)
     rows, up_now, fixed = [], [], []
@@ -760,7 +848,8 @@ def page():
     meta = {str(e["norad"]): {"tags": tags(e["norad"]), "act": activity(e["norad"], st_all)} for e in els}
     tag_list = [t for t in TAGS if any(t[0] in m["tags"] for m in meta.values())]
     return render_template("satellites.html", meta=meta, tag_list=tag_list, rows=rows, up_now=up_now, fixed=fixed, els=els, picked=picked, lat=lat, lon=lon, label=label, others=others, hours=hours, min_el=min_el, now=now, info=INFO, radio=RADIO, compass=compass,
-                           max_hours=cfg_int("satpass_max_hours"), groups=[(g, groups[g]) for g in order], narrowed=narrowed, status=st_all, status_on=cfg("satstatus_enabled") == "1", status_hours=max(6, cfg_int("satstatus_hours")))
+                           max_hours=cfg_int("satpass_max_hours"), groups=[(g, groups[g]) for g in order], narrowed=narrowed, status=st_all, status_on=cfg("satstatus_enabled") == "1", status_hours=max(6, cfg_int("satstatus_hours")),
+                           extra_ids=[e["norad"] for e in extras], found=found, find_text=" ".join(request.args.get("find", "").split())[:60], catalog_total=catalog_count())
 
 
 # ------------------------------------------------------------------ the same data as JSON, for the API (api_radio.py): the passes page, the satellite list and the map's positions

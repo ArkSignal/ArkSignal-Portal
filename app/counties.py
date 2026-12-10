@@ -57,6 +57,15 @@ def import_counties(sources=None):
             base = p.get("BASENAME") or str(p.get("NAME", "")).replace(" County", "")
             rows.append((geoid, p.get("NAME") or base, base, str(p.get("STATE") or fips), slug_of(base, str(p.get("STATE") or fips)), _num(p.get("CENTLAT")), _num(p.get("CENTLON")),
                          (_num(p.get("AREALAND")) or 0) / 2589988.11, json.dumps(g, separators=(",", ":"))))
+    seen = set()   # two places can share a base name in one state (Baltimore city and Baltimore County): the second keeps its full name, then its number
+    for i, r in enumerate(rows):
+        sl = r[4]
+        if sl in seen:
+            sl = slug_of(r[1], r[3])
+            if sl in seen:
+                sl = f"{sl}-{r[0]}"
+            rows[i] = r[:4] + (sl,) + r[5:]
+        seen.add(sl)
     if not rows:
         raise ValueError("The service returned no counties.")
     d = get_db()

@@ -264,6 +264,8 @@ DEFAULTS = {
     "satstatus_hours": "72",
     "satstatus_cache_minutes": "15",
     "satpass_groups": "stations,weather,amateur",
+    "satpass_catalog_groups": "amateur,weather,goes,noaa,stations",
+    "satpass_catalog_max_age_days": "60",
     "satpass_tracked": "25544,25338,28654,33591,57166,59051,27607,43017,43137,44909,24278,7530,61781,40908,43803,39444,59112,26931,60133,51850,101101,101102,101098,68446,43678,67291,100470,69912,69920,69935,60237,67683,66778,68796,62394,62391,57172,57189",
     "satpass_hours": "12",
     "rid_enabled": "1",

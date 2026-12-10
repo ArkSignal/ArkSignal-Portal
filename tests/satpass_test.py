@@ -75,10 +75,10 @@ check("Data Updates has the Satellite Orbits job", "Satellite Orbits" in du)
 tok = re.search(r'name="csrf_token" value="([^"]+)"', du).group(1)
 r = adm.post(B + "/admin/data-updates/satpass/run", data={"csrf_token": tok}, headers={"X-Requested-With": "XMLHttpRequest"})
 res = ""
-for _ in range(30):
+for _ in range(40):
     time.sleep(4)
     h = adm.get(B + "/admin/data-updates/").text
-    m = re.search(r"Satellite Orbits.*?(\d+ satellites.{1,8}orbit data|failed[^<]{0,120})", h, re.S)
+    m = re.search(r"Satellite Orbits.*?(\d+ satellites.{1,8}orbit data)", h, re.S)   # the job also reads the full catalog now, so it takes a little longer
     if m:
         res = m.group(1); break
 check("the job reads the orbit data from CelesTrak (at least 4 of the tracked satellites)", "satellites" in res and int(res.split()[0]) >= 4, res)

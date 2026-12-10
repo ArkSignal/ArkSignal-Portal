@@ -197,7 +197,12 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
   var ALLSTATIONS = {{ stations | tojson }}, LAYERS = {{ layers | tojson }}, M = {{ m | tojson }}, STATIONS = {{ points | tojson }};
   var $ = function (id) { return document.getElementById(id); };
   var map = L.map("lvmap", {zoomControl: false, preferCanvas: true, zoomSnap: 0.25}).setView([M.lat, M.lon], M.zoom);
-  function homeView() { if (M.area) map.fitBounds([[M.area[0], M.area[1]], [M.area[2], M.area[3]]], {padding: [10, 10], animate: false}); else map.setView([M.lat, M.lon], M.zoom); }   // Settings > Map Areas > Aircraft Live Map Opens On
+  function savedHome() { try { var h = (localStorage.getItem("lv.home") || "").split(",").map(parseFloat); return h.length === 2 && isFinite(h[0]) && isFinite(h[1]) ? h : null; } catch (e) { return null; } }   // the position this browser shared on a map: maps open on it
+  function homeView() {
+    var h = savedHome(), a = M.area;
+    if (a && h) { var hh = (a[2] - a[0]) / 2, hw = (a[3] - a[1]) / 2, s = Math.max(-90, Math.min(90 - 2 * hh, h[0] - hh)), w = Math.max(-180, Math.min(180 - 2 * hw, h[1] - hw)); a = [s, w, s + 2 * hh, w + 2 * hw]; }
+    if (a) map.fitBounds([[a[0], a[1]], [a[2], a[3]]], {padding: [10, 10], animate: false}); else map.setView(h || [M.lat, M.lon], M.zoom);
+  }   // Settings > Map Areas > Aircraft Live Map Opens On
   homeView();
   var back = /^#(-?[\d.]+),(-?[\d.]+),([\d.]+)$/.exec(location.hash || "");   // coming back from the 3D Map: the same spot
   if (back) map.setView([+back[1], +back[2]], +back[3]);

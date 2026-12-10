@@ -72,6 +72,28 @@
 
   var LE = ArkLabels.create(map), labItems = [], SLAB = S.pref("sm.slabels") || "names";   // the shared label engine: receiving stations first, then launch sites, never overlapping
   function drawLabels() { LE.begin(); labItems.forEach(function (i) { LE.add(i); }); LE.flush(); }
+  function drawPlaces() {
+    sg.clearLayers(); stg.clearLayers(); labItems = labItems.filter(function (i) { return i.priority < 0; });   // the flights' labels stay, the places' are rebuilt
+    var view = map.getBounds().pad(0.4), far = map.getZoom() < 5;   // the whole world is on the map: only what is on screen is drawn, and from far out only the launch sites of the Weather Service and the stations someone claimed
+    if ($("sm-sites").checked) sites.forEach(function (st) {
+      if (state.only && state.only !== "site:" + st.id) return;
+      if (state.only !== "site:" + st.id && (!view.contains([st.lat, st.lon]) || (far && !st.nws))) return;
+      var m = L.marker([st.lat, st.lon], {icon: L.divIcon({className: "", html: SondeIcons.marker("site", st.nws ? "#4fb3ff" : "#8a9bb3", "", {size: sz(st.nws ? 28 : 22)}), iconSize: [0, 0]}), zIndexOffset: -300}).addTo(sg);
+      m.bindTooltip(esc(st.name) + (st.nws ? " (National Weather Service)" : ""), {className: "lv-tip", direction: "top", offset: [0, -14]}); m.on("click", function () { placeCard("site", st); });
+      if (SLAB !== "none") labItems.push({lat: st.lat, lon: st.lon, text: st.name, html: esc(st.name), color: st.nws ? "#4fb3ff" : "#8a9bb3", priority: 1, onClick: function () { placeCard("site", st); }});
+    });
+    if ($("sm-stations").checked) stations.forEach(function (st) {
+      if (state.only && state.only !== "station:" + st.id) return;
+      if (state.only !== "station:" + st.id && (!view.contains([st.lat, st.lon]) || (far && !st.claimed))) return;
+      var m = L.marker([st.lat, st.lon], {icon: L.divIcon({className: "", html: SondeIcons.marker("station", st.claimed ? "#ffb454" : "#c9a15a", "", {size: sz(28)}), iconSize: [0, 0]}), zIndexOffset: -250}).addTo(stg);
+      m.bindTooltip("Receiving station " + esc(st.id) + (st.approx ? " (approximate position)" : ""), {className: "lv-tip", direction: "top", offset: [0, -14]}); m.on("click", function () { placeCard("station", st); });
+      if (SLAB !== "none") labItems.push({lat: st.lat, lon: st.lon, text: st.id, html: esc(st.id), color: st.claimed ? "#ffb454" : "#c9a15a", priority: 0, onClick: function () { placeCard("station", st); }});
+      if (st.approx) L.circle([st.lat, st.lon], {radius: st.radius_m || APPROX_M, color: "#ffb454", weight: 1, dashArray: "4", fillOpacity: .05, interactive: false}).addTo(stg);
+    });
+    drawLabels();
+  }
+  var placesTimer = null;
+  map.on("moveend", function () { clearTimeout(placesTimer); placesTimer = setTimeout(drawPlaces, 250); });
   map.on("zoomend moveend", drawLabels);
   var flights = [], stations = [], sites = [], marks = {}, lines = {}, fg = L.layerGroup().addTo(map), ln = L.layerGroup().addTo(map), sg = L.layerGroup().addTo(map), stg = L.layerGroup().addTo(map);
   var APPROX_M = {{ approx_radius_m }};
@@ -204,21 +226,7 @@
       }
       if (f.land && f.status === "landed") extra(f.rec_state || "landed", f.land, "Landed: " + esc(f.id) + recText(f), 26, f.href);
     });
-    sg.clearLayers(); stg.clearLayers();
-    if ($("sm-sites").checked) sites.forEach(function (st) {
-      if (state.only && state.only !== "site:" + st.id) return;
-      var m = L.marker([st.lat, st.lon], {icon: L.divIcon({className: "", html: SondeIcons.marker("site", st.nws ? "#4fb3ff" : "#8a9bb3", "", {size: sz(st.nws ? 28 : 22)}), iconSize: [0, 0]}), zIndexOffset: -300}).addTo(sg);
-      m.bindTooltip(esc(st.name) + (st.nws ? " (National Weather Service)" : ""), {className: "lv-tip", direction: "top", offset: [0, -14]}); m.on("click", function () { placeCard("site", st); });
-      if (SLAB !== "none") labItems.push({lat: st.lat, lon: st.lon, text: st.name, html: esc(st.name), color: st.nws ? "#4fb3ff" : "#8a9bb3", priority: 1, onClick: function () { placeCard("site", st); }});
-    });
-    if ($("sm-stations").checked) stations.forEach(function (st) {
-      if (state.only && state.only !== "station:" + st.id) return;
-      var m = L.marker([st.lat, st.lon], {icon: L.divIcon({className: "", html: SondeIcons.marker("station", st.claimed ? "#ffb454" : "#c9a15a", "", {size: sz(28)}), iconSize: [0, 0]}), zIndexOffset: -250}).addTo(stg);
-      m.bindTooltip("Receiving station " + esc(st.id) + (st.approx ? " (approximate position)" : ""), {className: "lv-tip", direction: "top", offset: [0, -14]}); m.on("click", function () { placeCard("station", st); });
-      if (SLAB !== "none") labItems.push({lat: st.lat, lon: st.lon, text: st.id, html: esc(st.id), color: st.claimed ? "#ffb454" : "#c9a15a", priority: 0, onClick: function () { placeCard("station", st); }});
-      if (st.approx) L.circle([st.lat, st.lon], {radius: st.radius_m || APPROX_M, color: "#ffb454", weight: 1, dashArray: "4", fillOpacity: .05, interactive: false}).addTo(stg);
-    });
-    drawLabels();
+    drawPlaces();
     $("lv-count").textContent = vis.length + " of " + flights.length + " balloons";
     renderList(vis); renderChips(); shell.renderLegend();
   }

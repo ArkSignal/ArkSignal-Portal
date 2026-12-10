@@ -43,7 +43,7 @@ AREAS = [
     ("audit", "Audit Log and Sign-In History", "Who did what, every sign-in, and what the retention runs removed", ["audit_log", "login_events", "retention_runs", "export_log"]),
     ("offsite", "Off-Site Backup History", "The record of off-site copies", ["offsite_runs"]),
 ]
-TRANSIENT = {"ais_parts", "feeder_uat_aircraft", "flight_schedule_cache", "flight_schedule_calls", "push_sent", "push_seen", "password_resets", "reset_attempts", "user_sessions", "callsign_cache", "api_usage", "api_usage_hourly", "feed_usage_hourly", "svc_usage", "usage_state", "api_key_minute", "matrix_seen_events", "goes_images", "goes_frames", "chat_presence", "oidc_codes", "oidc_tokens"}   # short-lived: never restored in parts
+TRANSIENT = {"ais_parts", "feeder_uat_aircraft", "flight_schedule_cache", "flight_schedule_calls", "push_sent", "push_seen", "password_resets", "reset_attempts", "user_sessions", "callsign_cache", "api_usage", "api_usage_hourly", "feed_usage_hourly", "svc_usage", "usage_state", "api_key_minute", "matrix_seen_events", "goes_images", "goes_frames", "chat_presence", "oidc_codes", "oidc_tokens", "sat_catalog"}   # short-lived: never restored in parts
 
 # tables whose single records can be picked, with the columns that name a record
 RECORD_TABLES = {

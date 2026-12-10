@@ -1,5 +1,23 @@
 [
  {
+  "version": "1.9.22",
+  "released": "2026-12-10",
+  "title": "Every satellite, and passes for your own place",
+  "added": [
+   "The Satellite Passes page can find any satellite of interest in the CelesTrak catalog (amateur radio, weather, GOES and NOAA, and the space stations; ones that are finished or decayed are left out): search by name or NORAD number, add one with a click, and its passes are worked out with the others. Added satellites stay on the page from one search to the next"
+  ],
+  "improved": [
+   "The Satellite Passes page opens on your own place: your feeder or claimed station when you are signed in, or the position this browser shared on a map, and the middle of the site's map only when neither is known",
+   "The Satellite Map draws the satellites you added from the catalog too",
+   "The Aircraft Live Map opens on the position this browser shared, like the other maps",
+   "The Balloons map draws only the launch sites and receiving stations that are on screen (and from far out only the Weather Service's sites and claimed stations), so it stays quick now that it covers the world"
+  ],
+  "fixed": [
+   "The whole-country counties update stopped on the first repeated name (Baltimore city and Baltimore County in Maryland both became one address); the second now keeps its full name",
+   "The Satellite Map can zoom out as far as you like, past one world filling the screen",
+   "The Vessel Traffic map showed nothing in 1.9.21: a comment in its page script swallowed the rest of the line and the whole script failed to load. A test now loads every map page's scripts"
+  ]
+ }, {
   "version": "1.9.21",
   "released": "2026-12-09",
   "title": "More of the country on the maps, and maps that open on your own area",

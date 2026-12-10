@@ -86,6 +86,7 @@
   function floor(map) {   // the farthest out: one world exactly fills the width of the map
     var width = map.getContainer().clientWidth;
     if (!width) return;
+    if (map.options.worldFloor === false) return;   // a map that may zoom out past one world (the satellite map)
     var snap = map.options.zoomSnap || 1, z = Math.max(0, Math.ceil(Math.log(width / 256) / Math.LN2 / snap - 1e-9) * snap);
     if (map._wwFloor === undefined) map._wwFloor = map.options.minZoom || 0;
     z = Math.max(z, map._wwFloor);

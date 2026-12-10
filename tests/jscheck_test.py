@@ -14,7 +14,7 @@ except ImportError:
     print("ALL PASS")
     raise SystemExit
 adm = sess("marty", PW); anon = requests.Session()
-pages = ["/", "/live", "/coverage", "/weather/", "/weather/map", "/sondes/", "/sondes/map", "/sondes/flights", "/sondes/stations/", "/feed/sondes", "/counties/", "/feeders/", "/feed/", "/flight/", "/airports/", "/contact", "/my/login", "/my/register", "/my/forgot"]
+pages = ["/ais/map", "/aprs/map", "/drones/map", "/mesh/map", "/repeaters/map", "/trauma/map", "/radio/satellites", "/radio/satellites/map", "/", "/live", "/coverage", "/weather/", "/weather/map", "/sondes/", "/sondes/map", "/sondes/flights", "/sondes/stations/", "/feed/sondes", "/counties/", "/feeders/", "/feed/", "/flight/", "/airports/", "/contact", "/my/login", "/my/register", "/my/forgot"]
 for who, s, extra in (("signed out", anon, []), ("administrator", adm, ["/admin/", "/admin/settings", "/admin/users", "/admin/layers", "/admin/contacts", "/my/alerts", "/my/profile", "/about", "/admin/updates", "/flight/a1b2c3"])):
     for path in pages + extra:
         html = s.get(B + path).text

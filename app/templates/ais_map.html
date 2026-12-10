@@ -132,7 +132,9 @@
     return fetch("/api/ais/vessels.json").then(function (r) { return r.json(); }).then(function (d) { vessels = (d.vessels || []).filter(function (v) { return v.lat != null; }); render(); });
   }
   load().then(function () {
-    if (!(q.get("lat") && q.get("lon")) && !q.get("zoom") && !(q.get("mmsi") && vessels.some(function (x) { return String(x.mmsi) === q.get("mmsi"); }))) {   // a link to one vessel opens on it, not on the whole area var AR = {{ map_area("ais_map_area") | tojson }}; if (AR) map.fitBounds([[AR[0], AR[1]], [AR[2], AR[3]]], {padding: [10, 10]}); }
+    // a link to one vessel opens on it, not on the whole area
+    if (!(q.get("lat") && q.get("lon")) && !q.get("zoom") && !(q.get("mmsi") && vessels.some(function (x) { return String(x.mmsi) === q.get("mmsi"); }))) {
+      var AR = {{ map_area("ais_map_area") | tojson }}; if (AR) map.fitBounds([[AR[0], AR[1]], [AR[2], AR[3]]], {padding: [10, 10]}); }
     if (q.get("mmsi")) { var hit = vessels.filter(function (x) { return String(x.mmsi) === q.get("mmsi"); })[0]; if (hit) select(hit.mmsi, true); }
   }).catch(function () { $("lv-count").textContent = "Could not load the vessels."; });
   setInterval(function () { load().catch(function () {}); }, 30000);
