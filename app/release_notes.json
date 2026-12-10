@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.9.24",
+  "released": "2026-12-10",
+  "title": "The County Map's Limit To limits the counties too",
+  "fixed": [
+   "On the County Map, Limit To (one state, one county, or the area around a place) now limits the counties drawn as well as the points on them; before, every county of the country stayed on the map and only the points were limited. The count above the map follows the limit"
+  ]
+ },
+ {
   "version": "1.9.23",
   "released": "2026-12-10",
   "title": "The hospital update survives the Census service, and wider mesh and APRS reading",

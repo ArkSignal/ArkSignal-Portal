@@ -1501,6 +1501,12 @@
    "summary": "The hospital update asks the Census locator for positions in batches and tries again after a server error, so loading every state no longer fails with a 502. Mesh reads four more states and a bigger box around Arkansas, and APRS reads 600 kilometers.",
    "status": "done",
    "area": "Map and Data"
+  },
+  {
+   "title": "County Map: Limit To limits the counties too",
+   "summary": "Choosing one state, one county or the area around a place on the County Map now limits the counties drawn as well as the points on them.",
+   "status": "done",
+   "area": "Map and Data"
   }
   ]
 }

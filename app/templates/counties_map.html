@@ -70,7 +70,13 @@
     return COLORS[Math.min(COLORS.length - 1, i + (st.cuts.length < COLORS.length ? COLORS.length - st.cuts.length : 0))];
   }
   var onlyCounty = q.get("only") === "1" && q.get("county") ? q.get("county") : "";   // "Show on County Map" from a county's page: that county alone, until the chip is cleared
-  function matches(s) { return (!onlyCounty || s.geoid === onlyCounty) && (!state.q || s.name.toLowerCase().indexOf(state.q.toLowerCase()) >= 0); }
+  function inArea(s) {   // Limit To also decides which counties are drawn at all: one state, one county, or the counties whose middle is within the distance of the place
+    if (typeof LIM === "undefined" || LIM.mode === "all") return true;
+    if (LIM.mode === "state") return s.state === LIM.state;
+    if (LIM.mode === "county") return s.geoid === LIM.county;
+    return LIM.lat != null && s.lat != null && milesBetween(LIM.lat, LIM.lon, s.lat, s.lon) <= LIM.miles;
+  }
+  function matches(s) { return inArea(s) && (!onlyCounty || s.geoid === onlyCounty) && (!state.q || s.name.toLowerCase().indexOf(state.q.toLowerCase()) >= 0); }
   function visible(s) { return !(state.none && val(s.geoid) > 0); }
 
   function style(s, st) {
@@ -85,10 +91,15 @@
   }
   function restyle() {
     var st = steps();
-    shapes.forEach(function (s) { var l = layers[s.geoid]; if (l) { l.setStyle(style(s, st)); if (s.geoid === cardKey) l.bringToFront(); } });
+    shapes.forEach(function (s) {
+      var l = layers[s.geoid]; if (!l) return;
+      if (!inArea(s)) { if (map.hasLayer(l)) map.removeLayer(l); return; }
+      if (!map.hasLayer(l)) l.addTo(map);
+      l.setStyle(style(s, st)); if (s.geoid === cardKey) l.bringToFront();
+    });
     renderLabels(); renderList(); renderBar(st); renderChips(); shell.renderLegend();
     $("lv-altbar").style.display = (state.look === "plain" || state.look === "lines" || cat()) ? "none" : "";   // no color scale when the counties carry no color
-    $("lv-count").textContent = shapes.filter(function (s) { return matches(s) && visible(s); }).length + " of " + shapes.length + " counties";
+    $("lv-count").textContent = shapes.filter(function (s) { return matches(s) && visible(s); }).length + " of " + shapes.filter(inArea).length + " counties";
   }
   var LE = ArkLabels.create(map);   // the shared label engine: counties with the biggest figures keep their label, no two labels overlap
   function renderLabels() {
