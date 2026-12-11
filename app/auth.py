@@ -211,8 +211,8 @@ def logout():
     except Exception:
         pass
     logout_user()
-    flash("Signed out.", "info")
-    return redirect(url_for("auth.login"))
+    flash("You have been signed out.", "signedout")
+    return redirect("/")   # the home page, so no sign-in page is left sitting open
 
 
 @bp.route("/password", methods=["GET", "POST"])

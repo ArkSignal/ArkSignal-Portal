@@ -168,12 +168,14 @@ def _is_passive():
 def _expire(reason):
     logout_user()
     session.clear()
+    if request.method == "GET" and not _is_passive():
+        session["resume"] = request.full_path.rstrip("?")   # so signing in again can return to the page they were on
     if _is_passive() or (request.method != "GET" and request.headers.get("X-Requested-With") == "XMLHttpRequest"):
         resp = jsonify({"ok": False, "message": reason, "signed_out": True})
         resp.status_code = 401
         return resp
     flash(reason, "info")
-    return redirect(url_for("auth.login", next=request.full_path.rstrip("?")) if request.method == "GET" else url_for("auth.login"))
+    return redirect("/")   # the home page, not the sign-in page: a sign-in page left open goes stale (its passkey request expires) before anyone comes back to it
 
 
 def enforce():

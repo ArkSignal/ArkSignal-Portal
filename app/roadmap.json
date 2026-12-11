@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "items": [
     {
       "title": "More of the country on the maps",
@@ -1507,6 +1507,12 @@
    "summary": "Choosing one state, one county or the area around a place on the County Map now limits the counties drawn as well as the points on them.",
    "status": "done",
    "area": "Map and Data"
+  },
+  {
+   "title": "Signing out lands on the home page with a Sign In button",
+   "summary": "Logging out or being signed out automatically now lands on the home page with a clear message and a Sign In button that returns you to the page you were on. A sign-in page left open keeps its passkey request fresh.",
+   "status": "done",
+   "area": "Accounts"
   }
   ]
 }

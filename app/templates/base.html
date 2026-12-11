@@ -474,7 +474,8 @@ html.kiosk #ark-normal{display:none!important}</style>
   <div class="navfoot"><a href="/about">About</a><a href="/status">Status</a><a href="/release-notes">Release Notes</a><a href="/roadmap">Roadmap</a>{% if support_on %}<a href="/support">Support</a>{% endif %}<a href="/contact">Contact</a>{% if current_user.is_authenticated and current_user.has_admin_access and app_version != 'unreleased' %}<span class="dim">v{{ app_version }}</span>{% endif %}</div>
 </nav>
 {% with messages = get_flashed_messages(with_categories=true) %}
-  {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% set resume = session.pop('resume', None) if not current_user.is_authenticated else None %}
+  {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}{% if not current_user.is_authenticated and (cat == 'signedout' or resume) %} <a class="btn small" href="/my/login{% if resume %}?next={{ resume|urlencode }}{% endif %}" style="margin-left:8px">{{ 'Sign In and Return to That Page' if resume else 'Sign In Again' }}</a>{% endif %}</div>{% endfor %}
 {% endwith %}
 {% if current_user.is_authenticated %}<div id="alert-banner" class="panel" style="{{ '' if alerts_unseen else 'display:none' }};margin-bottom:14px;padding:10px 16px;border-color:var(--acc)">
   <b id="alert-banner-n">{{ alerts_unseen }}</b> new aircraft alert<span id="alert-banner-s">{{ '' if alerts_unseen == 1 else 's' }}</span> matched your rules. <a href="/my/alerts">View Alerts</a></div>{% endif %}

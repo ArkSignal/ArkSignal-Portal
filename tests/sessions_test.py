@@ -25,7 +25,11 @@ check("there is a Sign Out button for the other device only", len(sid) >= 1)
 r = a.post(B + f"/my/sessions/{sid[0]}/end", data={"csrf_token": tkn(a, "/my/sessions")}, headers={"X-Requested-With": "XMLHttpRequest"})
 check("ending it answers ok", r.status_code == 200 and r.json()["ok"], r.text[:150])
 r = b.get(B + "/my/", allow_redirects=False)
-check("the ended device is signed out on its next request", r.status_code in (302, 401) and "login" in (r.headers.get("Location", "") + r.text), r.status_code)
+check("the ended device is signed out on its next request", r.status_code in (302, 401) and (r.headers.get("Location", "").rstrip("/") in ("", "http://" + B.split("//")[1]) or "signed_out" in r.text), r.status_code)
+pg2 = b.get(B + "/").text
+check("the home page after an automatic sign-out offers a Sign In button that returns to the page", "Sign In and Return to That Page" in pg2 and "next=/my/" in pg2, pg2[:0])
+y = login("marty", PW, UA1); pg3 = y.post(B + "/my/logout", data={"csrf_token": tkn(y, "/my/")}).text
+check("a deliberate logout lands on the home page with a plain Sign In Again button", "You have been signed out." in pg3 and "Sign In Again" in pg3 and "Return to That Page" not in pg3)
 cur = re.search(r'tag live">this device', a.get(B + "/my/sessions").text)
 check("this device stays signed in", a.get(B + "/my/", allow_redirects=False).status_code == 200 and cur)
 c = login("marty", PW, UA2)

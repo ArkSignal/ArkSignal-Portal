@@ -27,14 +27,24 @@
     });
   }
   if (login && supported && window.PublicKeyCredential.isConditionalMediationAvailable) {   // passkeys offered in the user name box's own suggestions (the way Chrome on a phone likes best)
+    var timer = null, askedAt = 0, life = 0;   // the one-time challenge only lives a few minutes: a page left open asks for a new one before it runs out
+    function startConditional() {
+      clearTimeout(timer); if (conditional) conditional.abort();
+      var ctl = conditional = new AbortController();
+      post("/login/passkey/options").then(function (r) {
+        if (!r.ok || ctl.signal.aborted) return;
+        var o = r.options; askedAt = Date.now(); life = o.timeout;
+        timer = setTimeout(function () { if (conditional === ctl) startConditional(); }, Math.max(20000, o.timeout * 0.8));
+        return navigator.credentials.get({mediation: "conditional", signal: ctl.signal, publicKey: {challenge: b64d(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: o.userVerification, allowCredentials: []}});
+      }).then(function (cred) { if (cred) return finish(cred).then(function () { if (conditional === ctl && !/\/my\//.test(location.pathname) && document.getElementById("username")) startConditional(); }); }).catch(function () {});
+    }
+    document.addEventListener("visibilitychange", function () {   // coming back to the tab after a while: timers may have been paused, so ask again if the challenge is old
+      if (document.visibilityState === "visible" && conditional && life && Date.now() - askedAt > life * 0.7) startConditional();
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted && conditional) startConditional(); });
     window.PublicKeyCredential.isConditionalMediationAvailable().then(function (yes) {
       if (!yes || !document.getElementById("username")) return;
-      conditional = new AbortController();
-      post("/login/passkey/options").then(function (r) {
-        if (!r.ok) return;
-        var o = r.options;
-        return navigator.credentials.get({mediation: "conditional", signal: conditional.signal, publicKey: {challenge: b64d(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: o.userVerification, allowCredentials: []}});
-      }).then(function (cred) { if (cred) return finish(cred); }).catch(function () {});
+      startConditional();
     }).catch(function () {});
   }
   if (login) {

@@ -1,5 +1,16 @@
 [
  {
+  "version": "1.9.25",
+  "released": "2026-12-11",
+  "title": "Signing out lands on the home page, and a sign-in page left open keeps working",
+  "improved": [
+   "Signing out, and being signed out for inactivity, a session limit or from another device, now takes you to the home page with a message and a Sign In button instead of leaving you on the sign-in page. When you were signed out automatically, the button takes you straight back to the page you were on once you sign in"
+  ],
+  "fixed": [
+   "A sign-in page left open for a while stopped accepting a passkey: its one-time request had expired. The page now asks for a new one before it runs out and when you return to the tab"
+  ]
+ },
+ {
   "version": "1.9.24",
   "released": "2026-12-10",
   "title": "The County Map's Limit To limits the counties too",
