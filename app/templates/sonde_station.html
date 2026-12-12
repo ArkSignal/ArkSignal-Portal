@@ -24,7 +24,7 @@
   {% if loc %}<div class="panel mapcard c7"><div id="smap" class="fill"></div></div>{% endif %}
 </div>
 <h3>Flights Heard</h3>
-<div class="panel tpanel"><div class="tbox">{{ flight_table(flights, 'No flights recorded for this station yet.') }}</div>
+<div class="panel tpanel"><div class="tbox">{{ flight_table(flights, 'No flights recorded for this station yet.', s.callsign) }}</div>
   <p style="margin:10px 0 0"><a href="/sondes/flights?station={{ s.callsign | urlencode }}">All flights heard by this station</a></p></div>
 <p class="dim" style="font-size:.8rem">Station details and telemetry: SondeHub, Creative Commons BY-SA 2.0.</p>
 {% if loc %}<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>

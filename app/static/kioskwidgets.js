@@ -373,7 +373,7 @@ var KioskWidgets = (function () {
   }
 
   // ---- the Setup panel
-  function options(list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (String(x[0]) === String(v) ? " selected" : "") + ">" + x[1] + "</option>"; }).join(""); }
+  function options(list, v) { return list.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (String(x[0]) === String(v) ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join(""); }
   function sizes(v) { return options(SIZES.some(function (x) { return x[0] === v; }) ? SIZES : SIZES.concat([[v, "Custom " + v + "%"]]), v); }
   function fill(box) {
     box.innerHTML = '<div class="kwrow kwhead"><span>Widget</span><span>Size</span><span>Look</span><span>Detail</span><span>Wide</span><span>Tall</span></div><div class="kwrow kwall"><span>All widgets</span><select id="kwallz" aria-label="Size of all widgets"><option value="">Size...</option>' + options(SIZES) + '</select><select id="kwalllook" aria-label="Look of all widgets"><option value="">Look...</option>' + options(LOOKS) + '</select><select id="kwalldetail" aria-label="Detail of all widgets"><option value="">Detail...</option>' + options(DETAILS) + "</select></div>" +

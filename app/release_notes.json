@@ -1,5 +1,22 @@
 [
  {
+  "version": "1.9.26",
+  "released": "2026-12-11",
+  "title": "More charts on the radiosonde flight page, and a flight as one station heard it",
+  "added": [
+   "The radiosonde flight page now charts GNSS satellites in use, battery voltage, signal strength (RSSI), transmit frequency, and how many messages each receiving station sent in",
+   "A flight can be opened as one receiving station heard it: a map of where the balloon was whenever that station received it, colored by signal strength, with the station, its farthest reach, the lowest and highest balloon it heard, and charts of signal, distance and altitude. Open it from the Map link beside each station on the flight page, or from the station's own page and its flight list. Flights recorded from now on keep every station's own reception; earlier flights show the positions where the station had the strongest signal and say so",
+   "Admin > Settings > Radiosondes: Keep What Each Station Heard Every (Seconds)"
+  ],
+  "improved": [
+   "Updates and security: the portal and its service images now run on Python 3.14 and Alpine 3.24 (Alpine 3.20 had reached the end of its security support), with newer gunicorn, psycopg, cryptography, tzdata and paho-mqtt. The weekly dependency check now also watches the service images' base images"
+  ],
+  "fixed": [
+   "The Signal chart on the flight page no longer repeats the battery voltage, which has its own chart",
+   "Security scan findings: the weather place page only returns to its own pages, and the weather place links and the kiosk setup lists escape what they show"
+  ]
+ },
+ {
   "version": "1.9.25",
   "released": "2026-12-11",
   "title": "Signing out lands on the home page, and a sign-in page left open keeps working",

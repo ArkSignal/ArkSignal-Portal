@@ -85,7 +85,7 @@
   function load() { try { var l = JSON.parse(localStorage.getItem("wx.places") || "[]"); return Array.isArray(l) ? l.filter(function (x) { return x && x.label && isFinite(x.lat) && isFinite(x.lon); }) : []; } catch (e) { return []; } }
   function keep(l) { try { localStorage.setItem("wx.places", JSON.stringify(l)); } catch (e) {} }
   function same(a, b) { return b && Math.abs(a.lat - b.lat) < 0.0006 && Math.abs(a.lon - b.lon) < 0.0006; }
-  function link(s) { return "/weather/place?lat=" + s.lat + "&lon=" + s.lon + "&q=" + encodeURIComponent(s.label) + "&units=" + units; }
+  function link(s) { return "/weather/place?lat=" + encodeURIComponent(s.lat) + "&lon=" + encodeURIComponent(s.lon) + "&q=" + encodeURIComponent(s.label) + "&units=" + encodeURIComponent(units); }
   // opened with nothing asked for: go to the place chosen to open first
   var first = load().filter(function (s) { return s.opens; })[0];
   if (first && !location.search) { location.replace(link(first)); return; }

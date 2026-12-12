@@ -759,6 +759,10 @@ MIGRATIONS = [
     "CREATE TABLE IF NOT EXISTS sonde_points (serial TEXT NOT NULL REFERENCES sondes(serial) ON DELETE CASCADE, ts TIMESTAMPTZ NOT NULL, lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, alt DOUBLE PRECISION, "
     "vel_v REAL, vel_h REAL, heading REAL, temp REAL, hum REAL, press REAL, sats SMALLINT, batt REAL, freq DOUBLE PRECISION, snr REAL, rssi REAL, uploader TEXT NOT NULL DEFAULT '', PRIMARY KEY (serial, ts))",
     "CREATE INDEX IF NOT EXISTS sonde_points_ts ON sonde_points (ts)",
+    # what each receiving station itself heard of a flight (one row per station every few seconds), so a station's own reach and signal can be drawn
+    "CREATE TABLE IF NOT EXISTS sonde_rx (serial TEXT NOT NULL REFERENCES sondes(serial) ON DELETE CASCADE, callsign TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL, lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL, "
+    "alt DOUBLE PRECISION, snr REAL, rssi REAL, freq DOUBLE PRECISION, PRIMARY KEY (serial, callsign, ts))",
+    "CREATE INDEX IF NOT EXISTS sonde_rx_call ON sonde_rx (lower(callsign), ts)",
     "CREATE TABLE IF NOT EXISTS sonde_heard (serial TEXT NOT NULL REFERENCES sondes(serial) ON DELETE CASCADE, callsign TEXT NOT NULL, packets INTEGER NOT NULL DEFAULT 0, first_ts TIMESTAMPTZ, last_ts TIMESTAMPTZ, "
     "best_snr REAL, PRIMARY KEY (serial, callsign))",
     "CREATE INDEX IF NOT EXISTS sonde_heard_call ON sonde_heard (lower(callsign))",

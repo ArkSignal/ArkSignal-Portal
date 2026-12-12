@@ -330,6 +330,7 @@ class Collector:
         self.lock = threading.Lock()
         self.reset()
         self.keep_every = 5
+        self.rx_last = {}        # (serial, station) -> last stored reception time (seconds)
         self.last_kept = {}      # serial -> last stored point time (seconds), to keep a flight at one point per interval
         self.known = {}          # serial -> time we last knew it was in our area (so a flight that leaves the box is still followed)
         self.spos = {}           # uploader -> (lat, lon) of its station, to measure its reach
@@ -339,10 +340,11 @@ class Collector:
         self.asked = set()
 
     def reset(self):
-        self.points, self.flights, self.heard, self.stations, self.preds = [], {}, {}, {}, {}
+        self.points, self.flights, self.heard, self.stations, self.preds, self.rx = [], {}, {}, {}, {}, []
 
     def configure(self):
         self.keep_every = max(1, cfg_int("sonde_keep_every_seconds"))
+        self.rx_every = max(1, cfg_int("sonde_rx_keep_every_seconds"))
         self.bx = boxes()
         self.home = boxes("sonde_home_regions")
         self.far_every = max(self.keep_every, cfg_int("sonde_far_keep_every_seconds"))
@@ -412,6 +414,9 @@ class Collector:
                 if snr is not None and (h[3] is None or snr > h[3]):
                     h[3] = snr
                 self.note_station(m, up)
+                if ts - self.rx_last.get((serial, up), 0) >= self.rx_every or ts < self.rx_last.get((serial, up), 0):   # what this station itself heard, once every few seconds
+                    self.rx_last[(serial, up)] = ts
+                    self.rx.append((serial, up[:40], t, lat, lon, alt, _f(m.get("snr")), _f(m.get("rssi")), _f(m.get("frequency"))))
             prev = self.last_kept.get(serial, 0)
             if ts - prev >= (self.keep_every if in_region(lat, lon, self.home) else self.far_every) or ts < prev:   # away from home a flight keeps fewer positions
                 self.last_kept[serial] = ts
@@ -459,15 +464,16 @@ class Collector:
         cut = time.time() - 86400
         self.known = {k: v for k, v in self.known.items() if v > cut}
         self.last_kept = {k: v for k, v in self.last_kept.items() if k in self.known}
+        self.rx_last = {k: v for k, v in self.rx_last.items() if k[0] in self.known}
         if len(self.asked) > 5000:
             self.asked = set(list(self.asked)[-1000:])
 
     def flush(self, conn):
         self.prune()
         with self.lock:
-            points, flights, heard, stations, preds = self.points, self.flights, self.heard, self.stations, self.preds
+            points, flights, heard, stations, preds, rx = self.points, self.flights, self.heard, self.stations, self.preds, self.rx
             self.reset()
-        if not (points or flights or heard or stations or preds):
+        if not (points or flights or heard or stations or preds or rx):
             return 0
         cur = conn.cursor()
         for serial, fl in flights.items():
@@ -494,6 +500,8 @@ class Collector:
         if points:
             cur.executemany("INSERT INTO sonde_points (serial, ts, lat, lon, alt, vel_v, vel_h, heading, temp, hum, press, sats, batt, freq, snr, rssi, uploader, frame) "
                             "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING", points)
+        if rx:
+            cur.executemany("INSERT INTO sonde_rx (serial, callsign, ts, lat, lon, alt, snr, rssi, freq) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING", rx)
         for (serial, up), h in heard.items():
             cur.execute("INSERT INTO sonde_heard (serial, callsign, packets, first_ts, last_ts, best_snr, last_snr, last_freq) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (serial, callsign) DO UPDATE SET "
                         "packets = sonde_heard.packets + EXCLUDED.packets, first_ts = LEAST(sonde_heard.first_ts, EXCLUDED.first_ts), "
@@ -688,6 +696,7 @@ def thin(conn):
                      "WHERE ts < now() - make_interval(days => %s) AND serial NOT IN (SELECT serial FROM sondes WHERE source = 'archive')) x WHERE p.serial = x.serial AND p.ts = x.ts AND x.rn > 1", (step, full))
     if keep > 0:
         conn.execute("DELETE FROM sonde_points WHERE ts < now() - make_interval(days => %s) AND serial NOT IN (SELECT serial FROM sondes WHERE source = 'archive')", (keep,))
+        conn.execute("DELETE FROM sonde_rx WHERE ts < now() - make_interval(days => %s)", (keep,))
     conn.commit()
 
 
@@ -1147,11 +1156,25 @@ def get(serial):
 
 def track(serial, max_points=1500):
     """The stored points of one flight in time order, thinned evenly to at most max_points for drawing."""
-    rows = get_db().execute("SELECT ts, lat, lon, alt, vel_v, vel_h, heading, temp, hum, press, sats, batt, freq, snr, uploader FROM sonde_points WHERE serial=%s ORDER BY ts", (serial,)).fetchall()
+    rows = get_db().execute("SELECT ts, lat, lon, alt, vel_v, vel_h, heading, temp, hum, press, sats, batt, freq, snr, rssi, uploader FROM sonde_points WHERE serial=%s ORDER BY ts", (serial,)).fetchall()
     if len(rows) > max_points:
         stride = len(rows) / max_points
         rows = [rows[int(i * stride)] for i in range(max_points)] + [rows[-1]]
     return rows
+
+
+def station_track(serial, callsign, max_points=2500):
+    """What one station heard of a flight: [(ts, lat, lon, alt, snr, rssi)] in time order, and whether it is the station's own full record. Flights recorded before the per-station
+    record began fall back to the stored positions where this station was the strongest receiver (partial)."""
+    db = get_db()
+    rows = db.execute("SELECT ts, lat, lon, alt, snr, rssi FROM sonde_rx WHERE serial=%s AND lower(callsign)=lower(%s) ORDER BY ts", (serial, callsign)).fetchall()
+    full = bool(rows)
+    if not rows:
+        rows = db.execute("SELECT ts, lat, lon, alt, snr, rssi FROM sonde_points WHERE serial=%s AND lower(uploader)=lower(%s) ORDER BY ts", (serial, callsign)).fetchall()
+    if len(rows) > max_points:
+        stride = len(rows) / max_points
+        rows = [rows[int(i * stride)] for i in range(max_points)] + [rows[-1]]
+    return rows, full
 
 
 def heard_by(serial):

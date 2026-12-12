@@ -952,6 +952,8 @@ SPECS = [
      "How sparse an old flight's track becomes after the full-detail period.", {"lo": 5, "hi": 600}),
     ("Radiosondes", "sonde_keep_days", "Delete Positions Older Than (Days)", "int",
      "Positions older than this are deleted (the flight, its launch, burst and landing stay in the list). 0 keeps them for good.", {"lo": 0, "hi": 36500}),
+    ("Radiosondes", "sonde_rx_keep_every_seconds", "Keep What Each Station Heard Every (Seconds)", "int",
+     "For the Heard by This Station map of a flight, each receiving station's own reception is stored once per this many seconds. Smaller is more detailed and uses more space. The positions are deleted with the flight's other positions.", {"lo": 1, "hi": 300}),
     ("Radiosondes", "sonde_nws_pattern", "National Weather Service Site Numbers", "text",
      "A launch site is a National Weather Service site when its WMO station number matches this pattern (a regular expression; the default matches 72xxx and 74xxx). Flights from those sites are marked NWS.", {"max": 80}),
     ("Radiosondes", "sonde_nws_exclude", "Not National Weather Service (Site Numbers)", "text",

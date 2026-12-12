@@ -169,14 +169,52 @@ def flight_page(serial):
     return render_template("sonde.html", following=following, rep=rep, f=row, summ=st, heard=heard_list(row, latest), latest=latest, recs=recovery_dict(row), phase=sd.phase(row), phase_label=sd.phase_label(row), **_ctx())
 
 
+@bp.route("/sondes/<serial>/station/<path:callsign>")
+def flight_station(serial, callsign):
+    """One flight as one receiving station heard it: where the balloon was whenever this station received it, and how strong the signal was."""
+    _need()
+    if "/" in callsign:
+        return redirect(f"/sondes/{serial}/station/" + callsign.replace("/", "~"), code=301)
+    call = callsign.replace("~", "/")
+    row = sd.get(serial)
+    if row is None:
+        abort(404)
+    h = next((x for x in sd.heard_by(serial) if x["callsign"].lower() == call.lower()), None)
+    s = sd.station(call)
+    if h is None or (s is not None and (s["disabled"] or not s["public"])):
+        abort(404)
+    call = h["callsign"]
+    sees = h["lat"] is not None and (h["privacy"] == "exact" or (current_user.is_authenticated and (h["owner_id"] == current_user.id or _is_admin())))
+    pos = sd.public_position(s) if s is not None else None
+    rows, full = sd.station_track(serial, call)
+    heard = {"t": [], "lat": [], "lon": [], "alt": [], "snr": [], "rssi": [], "km": []}
+    for p in rows:
+        heard["t"].append(int(p["ts"].timestamp())); heard["lat"].append(round(p["lat"], 5)); heard["lon"].append(round(p["lon"], 5))
+        heard["alt"].append(None if p["alt"] is None else round(p["alt"], 1)); heard["snr"].append(p["snr"]); heard["rssi"].append(p["rssi"])
+        heard["km"].append(round(sd.km(h["lat"], h["lon"], p["lat"], p["lon"]), 1) if sees else None)
+    snrs = [v for v in heard["snr"] if v is not None]
+    stats = {"points": len(rows), "messages": h["packets"], "first": h["first_ts"].isoformat() if h["first_ts"] else None, "last": h["last_ts"].isoformat() if h["last_ts"] else None,
+             "best_snr": max(snrs) if snrs else h["best_snr"], "avg_snr": round(sum(snrs) / len(snrs), 1) if snrs else None}
+    alts = [(a, i) for i, a in enumerate(heard["alt"]) if a is not None]
+    if alts:
+        stats["lowest_alt"], stats["highest_alt"] = min(alts)[0], max(alts)[0]
+    kms = [(k, i) for i, k in enumerate(heard["km"]) if k is not None]
+    if kms:
+        k, i = max(kms)
+        stats["far_km"], stats["far_alt"], stats["far_i"] = k, heard["alt"][i], i
+    whole = _track_dict(row)
+    return render_template("sonde_rx.html", f=row, call=call, s=s, pos=pos, approx=bool(s is not None and (s["privacy"] or "general") != "exact"), full=full, heard=heard, stats=stats, sees=sees,
+                           whole={"lat": whole["lat"], "lon": whole["lon"]}, gap=max(60, 3 * cfg_int("sonde_rx_keep_every_seconds"), 2 * cfg_int("sonde_keep_every_seconds")), **_ctx())
+
+
 def _track_dict(row):
     pts = sd.track(row["serial"])
-    cols = ["t", "lat", "lon", "alt", "vv", "vh", "hdg", "temp", "hum", "press", "sats", "batt", "snr"]
+    cols = ["t", "lat", "lon", "alt", "vv", "vh", "hdg", "temp", "hum", "press", "sats", "batt", "snr", "freq", "rssi"]
     data = {c: [] for c in cols}
     for p in pts:
         data["t"].append(int(p["ts"].timestamp())); data["lat"].append(round(p["lat"], 5)); data["lon"].append(round(p["lon"], 5))
         data["alt"].append(None if p["alt"] is None else round(p["alt"], 1)); data["vv"].append(p["vel_v"]); data["vh"].append(p["vel_h"]); data["hdg"].append(p["heading"])
-        data["temp"].append(p["temp"]); data["hum"].append(p["hum"]); data["press"].append(p["press"]); data["sats"].append(p["sats"]); data["batt"].append(p["batt"]); data["snr"].append(p["snr"])
+        data["temp"].append(p["temp"]); data["hum"].append(p["hum"]); data["press"].append(p["press"]); data["sats"].append(p["sats"]); data["batt"].append(p["batt"]); data["snr"].append(p["snr"]); data["freq"].append(p["freq"]); data["rssi"].append(p["rssi"])
     return data
 
 

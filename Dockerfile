@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 RUN groupadd -r -g 10001 portal && useradd -r -u 10001 -g portal -d /app portal
 WORKDIR /app

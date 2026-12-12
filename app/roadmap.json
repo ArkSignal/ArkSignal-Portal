@@ -1513,6 +1513,7 @@
    "summary": "Logging out or being signed out automatically now lands on the home page with a clear message and a Sign In button that returns you to the page you were on. A sign-in page left open keeps its passkey request fresh.",
    "status": "done",
    "area": "Accounts"
-  }
-  ]
+  },
+  {"title": "Radiosonde flight charts, one-station view, and platform updates", "summary": "The flight page charts satellites, battery, RSSI, frequency and messages per station; a flight can be opened as one station heard it; Python 3.14, Alpine 3.24 and library updates with scan findings fixed.", "status": "done", "area": "Radiosondes"}
+]
 }

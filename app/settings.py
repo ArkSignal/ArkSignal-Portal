@@ -731,6 +731,7 @@ DEFAULTS = {
     "sonde_full_days": "30",
     "sonde_thin_seconds": "30",
     "sonde_keep_days": "0",
+    "sonde_rx_keep_every_seconds": "10",
     "sonde_nws_pattern": "7[24][0-9]{3}",
     "sonde_nws_exclude": "74646",
     "sonde_site_match_km": "25",

@@ -38,6 +38,15 @@ check("the flights launched at North Little Rock are in AR and the one from Shre
 ov = requests.get(B + "/sondes/").text
 check("the overview lists Arkansas only by default: the Shreveport flight is not on it, the Little Rock ones are", "TESTCCC3" not in ov and "TESTBBB2" in ov and "<b>Arkansas</b>" in ov, "Arkansas" in ov)
 check("and the Balloon Map data and the flight list still carry every state", "TESTCCC3" in requests.get(B + "/sondes/flights", params={"hours": 72}).text and any(x["id"] == "TESTCCC3" for x in requests.get(B + "/api/sondes/map.json", params={"hours": 72}).json()["flights"]))
+# ---- the flight as one station heard it
+check("each station's own reception of a flight is recorded", int(psql("select count(*) from sonde_rx where serial='TESTBBB2' and callsign='AE5AU'") or 0) > 0 and int(psql("select count(*) from sonde_rx where serial='TESTBBB2' and callsign='KD5VCF-LR'") or 0) > 0)
+rx = requests.get(B + "/sondes/TESTBBB2/station/AE5AU")
+check("the Heard by page opens for a station that heard the flight", rx.status_code == 200 and "Heard by AE5AU" in rx.text and "recorded before the full record" not in rx.text, rx.status_code)
+check("it is 404 for a station that did not hear the flight, and for a flight that is not there", requests.get(B + "/sondes/TESTCCC3/station/AE5AU").status_code == 404 and requests.get(B + "/sondes/NOPE0000/station/AE5AU").status_code == 404)
+check("the flight page links each receiving station to its own map", "/sondes/TESTBBB2/station/AE5AU" in requests.get(B + "/sondes/TESTBBB2").text)
+check("the station page and its flight list link each flight to the station's own map", "/sondes/TESTBBB2/station/AE5AU" in requests.get(B + "/sondes/stations/AE5AU").text and "/sondes/TESTBBB2/station/AE5AU" in requests.get(B + "/sondes/flights", params={"station": "AE5AU", "hours": 72}).text)
+psql("delete from sonde_rx where serial='TESTBBB2'")
+check("a flight recorded before the per-station record falls back to the positions where the station was strongest, and says so", "recorded before the full record" in requests.get(B + "/sondes/TESTBBB2/station/KD5VCF-LR").text)
 was = psql("select status from sondes where serial='TESTCCC3'").strip()
 psql("update sondes set landing_lat=34.2, landing_lon=-92.0, status='landed', end_state=NULL where serial='TESTCCC3'")
 ssh(D + "exec -w /app -e PYTHONPATH=/app adsb-portal python /tmp/sondes_states.py")

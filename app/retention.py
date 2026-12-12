@@ -26,6 +26,7 @@ LOCK_ID = 727031
 # label, table, time column, what happens (text built from settings), the Settings section that holds the choices
 STORES = [
     ("Weather Readings", "wx_obs", "ts", lambda: _thin_text("wx_thin_days", "wx_thin_seconds") + _del_text("wx_stats_keep_days"), "Weather Stations"),
+    ("Radiosonde Station Receptions", "sonde_rx", "ts", lambda: _del_text("sonde_keep_days"), "Radiosondes"),
     ("Radiosonde Positions", "sonde_points", "ts", lambda: _thin_text("sonde_full_days", "sonde_thin_seconds", own=True) + _del_text("sonde_keep_days"), "Radiosondes"),
     ("Feeder Statistics (Detail)", "feeder_samples", "ts", lambda: f"rolled up to one row per hour after {cfg_int('sample_retention_days')} days (the hourly rows stay), then the detail goes", "History"),
     ("Flight Log", "flight_log", "last_seen", lambda: _del_text("history_retention_days"), "History"),

@@ -368,8 +368,10 @@ def _remember(place, resp):
 
 
 def _back():
-    back = request.form.get("back", "")
-    return redirect(back if back.startswith("/weather/place") else url_for("wx.place_page"))
+    from urllib.parse import urlsplit
+    u = urlsplit(request.form.get("back", "").replace("\\", ""))
+    ok = not u.scheme and not u.netloc and u.path.startswith("/weather/place")   # only this site's own weather place pages: nothing with a host in it
+    return redirect(u.path + ("?" + u.query if u.query else "") if ok else url_for("wx.place_page"))
 
 
 @bp.route("/weather/place/almanac")
