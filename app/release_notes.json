@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.9.27",
+  "released": "2026-12-13",
+  "title": "Matrix chat, Element and Alpine updates",
+  "improved": [
+   "Updates and security: the Matrix chat server moves to Synapse 1.167.0, the chat web app to Element 1.12.36, and the backup and mesh VPN images to Alpine 3.25"
+  ]
+ },
+ {
   "version": "1.9.26",
   "released": "2026-12-11",
   "title": "More charts on the radiosonde flight page, and a flight as one station heard it",

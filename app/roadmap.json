@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-13",
   "items": [
     {
       "title": "More of the country on the maps",
@@ -1514,6 +1514,7 @@
    "status": "done",
    "area": "Accounts"
   },
-  {"title": "Radiosonde flight charts, one-station view, and platform updates", "summary": "The flight page charts satellites, battery, RSSI, frequency and messages per station; a flight can be opened as one station heard it; Python 3.14, Alpine 3.24 and library updates with scan findings fixed.", "status": "done", "area": "Radiosondes"}
+  {"title": "Radiosonde flight charts, one-station view, and platform updates", "summary": "The flight page charts satellites, battery, RSSI, frequency and messages per station; a flight can be opened as one station heard it; Python 3.14, Alpine 3.24 and library updates with scan findings fixed.", "status": "done", "area": "Radiosondes"},
+  {"title": "Whole stack kept current: hub, containers and third-party software", "summary": "The hub system, Docker, Nginx Proxy Manager, Portainer and the databases were updated, Matrix chat moved to Synapse 1.167.0 and Element 1.12.36, and Dependabot now watches every service image so updates arrive as pull requests.", "status": "done", "area": "Platform"}
 ]
 }
