@@ -41,3 +41,6 @@ deploy/mesh/*
 !deploy/matrix
 deploy/matrix/*
 !deploy/matrix/compose.yaml
+!deploy/intake
+deploy/intake/*
+!deploy/intake/compose.yaml
