@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.9.28",
+  "released": "2026-12-15",
+  "title": "Radiosonde flight page works again",
+  "fixed": [
+   "Opening a radiosonde flight showed no map, empty charts and no telemetry; a typing slip in the page script (added in 1.9.26) stopped the whole page from running, and it is fixed"
+  ]
+ },
+ {
   "version": "1.9.27",
   "released": "2026-12-13",
   "title": "Matrix chat, Element and Alpine updates",

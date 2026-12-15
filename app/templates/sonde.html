@@ -276,7 +276,7 @@
     });
     $("heard-tbl").querySelector("tbody").innerHTML = rows.map(function (h) {
       var L2 = h.look;
-      return '<tr><td><a class="mono" href="/sondes/stations/' + encodeURIComponent(h.callsign) + '">' + esc(h.callsign) + "</a>" + (h.claimed ? ' <span class="tag live">claimed</span>' : "") + ' <a href="/sondes/' + encodeURIComponent(SERIAL) + "/station/" + encodeURIComponent(h.callsign.replace("/", "~")) + '" style="font-size:.8rem" title="The flight as ' + esc(h.callsign) + ' heard it">Map</a></td><td>" + (h.snr == null ? "-" : h.snr.toFixed(1) + " dB") + "</td><td>" + (h.best_snr == null ? "-" : h.best_snr.toFixed(1) + " dB") +
+      return '<tr><td><a class="mono" href="/sondes/stations/' + encodeURIComponent(h.callsign) + '">' + esc(h.callsign) + "</a>" + (h.claimed ? ' <span class="tag live">claimed</span>' : "") + ' <a href="/sondes/' + encodeURIComponent(SERIAL) + "/station/" + encodeURIComponent(h.callsign.replace("/", "~")) + '" style="font-size:.8rem" title="The flight as ' + esc(h.callsign) + ' heard it">Map</a></td><td>' + (h.snr == null ? "-" : h.snr.toFixed(1) + " dB") + "</td><td>" + (h.best_snr == null ? "-" : h.best_snr.toFixed(1) + " dB") +
         "</td><td>" + (h.freq ? h.freq.toFixed(3) + " MHz" : "-") + "</td><td>" + h.packets + "</td><td>" + (L2 ? L2.az + "°" : "-") + "</td><td>" + (L2 ? L2.el + "°" : "-") + "</td><td>" + (L2 ? ArkUnits.text.dist(L2.range_km) : "-") + "</td><td>" + (h.age == null ? "-" : h.age < 90 ? h.age + " s ago" : Math.round(h.age / 60) + " min ago") + "</td></tr>";
     }).join("") || '<tr><td colspan="9" class="dim">No receiving station is recorded for this flight.</td></tr>';
   }
