@@ -145,6 +145,68 @@ def too_many_bad_tokens(ip, note=False):
     return len(hits) >= max(1, cfg_int("wx_bad_token_per_minute"))
 
 
+# ------------------------------------------------------------------ the network feed: a station's feed ID (what acars_router, acarsdec, dumpvdl2 and dumphfdl put in every message as their station ID)
+
+FEED_PREFIX = "ARK-"
+FEED_RE = re.compile(r"ARK-[0-9a-f]{20}")
+_FEED_PATHS = (("station_id",), ("station",), ("vdl2", "station"), ("hfdl", "station"), ("acars", "station"), ("app", "station"))
+
+
+def new_feed_id():
+    return FEED_PREFIX + secrets.token_hex(10)
+
+
+def feed_hash(fid):
+    return hashlib.sha256(("acarsfeed\0" + fid).encode()).hexdigest()
+
+
+def ensure_feed_id(row):
+    """The station's feed ID, made the first time it is asked for (stations made before the network feed existed have none yet)."""
+    if row["feed_sealed"]:
+        return vault.unseal(row["feed_sealed"])
+    fid = new_feed_id()
+    d = get_db()
+    d.execute("UPDATE acars_stations SET feed_hash=%s, feed_sealed=%s WHERE id=%s AND feed_sealed=''", (feed_hash(fid), vault.seal(fid), row["id"]))
+    d.commit()
+    return vault.unseal(d.execute("SELECT feed_sealed FROM acars_stations WHERE id=%s", (row["id"],)).fetchone()["feed_sealed"])
+
+
+def new_feed(station_row_id):
+    fid = new_feed_id()
+    d = get_db()
+    d.execute("UPDATE acars_stations SET feed_hash=%s, feed_sealed=%s WHERE id=%s", (feed_hash(fid), vault.seal(fid), station_row_id))
+    d.commit()
+    return fid
+
+
+def by_feed_id(fid):
+    if not FEED_RE.fullmatch(fid or ""):
+        return None
+    return get_db().execute(SELECT + "WHERE s.feed_hash=%s", (feed_hash(fid),)).fetchone()
+
+
+def feed_id_of(item):
+    """The station ID an item carries, wherever its tool puts it (acarsdec and acars_router: station_id; dumpvdl2 and dumphfdl: station inside the vdl2 or hfdl block)."""
+    for path in _FEED_PATHS:
+        v = item
+        for k in path:
+            v = v.get(k) if isinstance(v, dict) else None
+        if isinstance(v, str) and v:
+            return v.strip()
+    return ""
+
+
+def scrub_feed_id(item, public_id):
+    """Replace the feed ID by the station's public ID before the message is kept, so the secret is never stored or shown with the message."""
+    for path in _FEED_PATHS:
+        v = item
+        for k in path[:-1]:
+            v = v.get(k) if isinstance(v, dict) else None
+        if isinstance(v, dict) and isinstance(v.get(path[-1]), str):
+            v[path[-1]] = public_id
+    return item
+
+
 def mine(uid):
     return get_db().execute(SELECT + "WHERE s.owner_id=%s ORDER BY s.created", (uid,)).fetchall()
 

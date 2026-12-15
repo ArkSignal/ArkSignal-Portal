@@ -49,6 +49,27 @@ python3 acars_bridge.py {{ addr }}</pre>
   <p class="dim">Then point acars_router at it: <span class="mono">AR_SEND_UDP_ACARS=127.0.0.1:5555</span> and <span class="mono">AR_SEND_UDP_VDLM2=127.0.0.1:5555</span> (<span class="mono">AR_SEND_UDP_HFDL=127.0.0.1:5555</span> for HF). The <a href="/feed/acars">How to Feed ACARS</a> page has the rest, including a Docker form.</p>
   <form method="post" action="/my/acars/{{ r.id }}/new-address" data-confirm="Make a new upload address? The old one stops working at once."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit">Make a New Address</button></form>
 </div></details>
+<details class="panel setsec c5" id="sec-network-feed"><summary><span class="role-name">Network Feed (UDP and TCP)</span></summary><div class="secbody">
+  {% if not net.on %}
+  <p style="margin-top:0">The direct network feed is switched off on this site. Use the upload address above with the bridge.</p>
+  {% else %}
+  <p style="margin-top:0">If you run <b>acars_router</b>, <b>acarsdec</b>, <b>dumpvdl2</b> or <b>dumphfdl</b>, you can send straight to this site, the same way you would feed airframes.io, with no bridge program. Put your <b>feed ID</b> in as the station ID and add this site as one more destination.</p>
+  <p>Your feed ID: <span class="mono copyable">{{ fid }}</span></p>
+  <p class="dim">Network feeds are <b>not encrypted</b>: anyone on the path can read the feed ID, and with it could send false messages as your station. Keep it out of screenshots and public posts. If it leaks, make a new one. The https upload address above is encrypted and is the safer choice if your tools can use the bridge.</p>
+  <table>
+    <tr><th>Tool</th><th>Setting</th></tr>
+    {% if net.acars %}<tr><td>acarsdec</td><td class="mono" style="word-break:break-all">-i {{ fid }} -j {{ net.host }}:{{ net.p_acars }}</td></tr>{% endif %}
+    {% if net.vdl2 %}<tr><td>dumpvdl2</td><td class="mono" style="word-break:break-all">--station-id {{ fid }} --output decoded:json:udp:address={{ net.host }},port={{ net.p_vdl2_udp }}</td></tr>{% endif %}
+    {% if net.hfdl %}<tr><td>dumphfdl</td><td class="mono" style="word-break:break-all">--station-id {{ fid }} --output decoded:json:tcp:address={{ net.host }},port={{ net.p_hfdl }}</td></tr>{% endif %}
+    <tr><td>acars_router</td><td class="mono" style="word-break:break-all">AR_OVERRIDE_STATION_NAME={{ fid }}{% if net.acars %}<br>AR_SEND_UDP_ACARS={{ net.host }}:{{ net.p_acars }}{% endif %}{% if net.vdl2 %}<br>AR_SEND_TCP_VDLM2={{ net.host }}:{{ net.p_vdl2_tcp }}{% endif %}{% if net.hfdl %}<br>AR_SEND_TCP_HFDL={{ net.host }}:{{ net.p_hfdl }}{% endif %}</td></tr>
+  </table>
+  <p class="dim">Status: {% if not r.feed_enabled %}<b>switched off by you</b>{% elif r.feed_last %}last network message {{ r.feed_last | localtime("%b %-d %H:%M") }} ({{ r.feed_via }}){% else %}nothing has arrived over the network yet{% endif %}. The <a href="/feed/acars#network-feed">How to Feed ACARS</a> page has the details and what to check if messages do not appear.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <form method="post" action="/my/acars/{{ r.id }}/feed-switch"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="on" value="{{ '0' if r.feed_enabled else '1' }}"><button class="btn small neutral" type="submit">{{ 'Switch Network Feed Off' if r.feed_enabled else 'Switch Network Feed On' }}</button></form>
+    <form method="post" action="/my/acars/{{ r.id }}/new-feed-id" data-confirm="Make a new feed ID? The old one stops working at once and you must change it in your decoder or router."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit">Make a New Feed ID</button></form>
+  </div>
+  {% endif %}
+</div></details>
 <details class="panel setsec c12" id="sec-delete"><summary><span class="role-name">Delete This Station</span></summary><div class="secbody">
   <p style="margin-top:0">Removes the station and its upload address. Messages it already sent stay in the history for the days set by the site.</p>
   <form method="post" action="/my/acars/{{ r.id }}/delete" data-confirm="Delete this station?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small danger" type="submit">Delete Station</button></form>

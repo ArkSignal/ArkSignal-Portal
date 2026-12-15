@@ -122,6 +122,16 @@ check("the layer is in the layer list of every map (Radio group, off until chose
 mp = anon.get(B + "/ais/map")
 check("the Vessel Traffic Map is the same map page as the others", mp.status_code == 200 and 'id="lvmap"' in mp.text and "Vessels" in mp.text and 'value="/ais/map"' in mp.text)
 
+# AIS-catcher's own -H feed: JSON with "msgs" as objects holding an "nmea" list, also gzipped
+import gzip
+hp = {"protocol": "jsonaiscatcher", "stationid": "T", "receiver": {"description": "AIS-catcher v0.60"}, "msgs": [{"class": "AIS", "channel": "A", "nmea": [pos_a(366777001, 34.8, -92.2, 3.0, 90.0, 90)], "type": 1, "mmsi": 366777001, "lat": 34.8, "lon": -92.2}, {"class": "AIS", "type": 1, "mmsi": 366777002, "lat": 34.9, "lon": -92.1, "speed": 2.0, "course": 10.0}]}
+r = requests.post(URL, json=hp)
+check("AIS-catcher's -H JSON (msgs as objects with nmea) is accepted", r.status_code == 200 and r.json()["messages"] >= 2 and psql("select count(*) from ais_vessels where mmsi in (366777001, 366777002)") == "2", r.text)
+hp["msgs"][0]["nmea"] = [pos_a(366777003, 34.85, -92.25, 3.0, 90.0, 90)]
+r = requests.post(URL, data=gzip.compress(json.dumps(hp).encode()), headers={"Content-Type": "application/json", "Content-Encoding": "gzip"})
+check("the same feed gzipped (gzip on) is accepted", r.status_code == 200 and psql("select count(*) from ais_vessels where mmsi = 366777003") == "1", r.text)
+check("a broken gzip body is a clean 400", requests.post(URL, data=b"\x1f\x8bnotgzip", headers={"Content-Encoding": "gzip"}).status_code == 400)
+
 # more ways to send, a second request finishing a two-part message, the takedown list and the area
 s1, s2 = static_a(366222222, "SECOND TOW", "WDX0002", 52, 20, 40, 6, 6, "LITTLE ROCK")
 requests.post(URL, data=s1)

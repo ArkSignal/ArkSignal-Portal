@@ -135,7 +135,8 @@ def feed_acars():
     _need()
     from .public import _feed_context
     base = f"https://{cfg('feed_host') or cfg('main_address') or request.host}"
-    return render_template("feed_acars.html", fsub="acars", base=base, bridge=f"{base}/static/acars_bridge.py", visibility=cfg("acars_text_visibility"), keep=cfg("acars_keep_days"), stale=cfg("acars_stale_minutes"), **_feed_context())
+    from . import intake
+    return render_template("feed_acars.html", fsub="acars", net=intake.public_info(request.host), base=base, bridge=f"{base}/static/acars_bridge.py", visibility=cfg("acars_text_visibility"), keep=cfg("acars_keep_days"), stale=cfg("acars_stale_minutes"), **_feed_context())
 
 
 # ------------------------------------------------------------------ the owner's pages
@@ -197,7 +198,9 @@ def my_acars_add():
 def my_acars_station(wid):
     _need()
     r = _owned(wid)
-    return render_template("my_acars_station.html", r=r, addr=_address(r), online=acars.is_online(r), privacy=acars.privacy.PRIVACY, managing=_managing(r), bridge=f"https://{cfg('feed_host') or cfg('main_address') or request.host}/static/acars_bridge.py")
+    from . import intake
+    return render_template("my_acars_station.html", r=r, addr=_address(r), online=acars.is_online(r), privacy=acars.privacy.PRIVACY, managing=_managing(r), bridge=f"https://{cfg('feed_host') or cfg('main_address') or request.host}/static/acars_bridge.py",
+                           fid=acars.ensure_feed_id(r), net=intake.public_info(request.host))
 
 
 @bp.route("/my/acars/<int:wid>/save", methods=["POST"])
@@ -234,6 +237,31 @@ def my_acars_new_address(wid):
     return action_response(True, "A new upload address was made. The old one no longer works: update your bridge.", redirect_endpoint="acars.my_acars_station", redirect_kwargs={"wid": wid})
 
 
+@bp.route("/my/acars/<int:wid>/feed-switch", methods=["POST"])
+@login_required
+def my_acars_feed_switch(wid):
+    """The member's own switch for the UDP/TCP feed: off, messages that arrive with this station's feed ID are refused (the https upload address is separate)."""
+    _need()
+    r = _owned(wid)
+    on = request.form.get("on") == "1"
+    d = get_db()
+    d.execute("UPDATE acars_stations SET feed_enabled=%s WHERE id=%s", (on, wid))
+    d.commit()
+    audit("acars.feed_on" if on else "acars.feed_off", target=str(wid), detail=r["station_id"])
+    return action_response(True, "Network feed switched on." if on else "Network feed switched off. Messages with this station's feed ID are refused until you switch it on.", redirect_endpoint="acars.my_acars_station", redirect_kwargs={"wid": wid})
+
+
+@bp.route("/my/acars/<int:wid>/new-feed-id", methods=["POST"])
+@login_required
+def my_acars_new_feed_id(wid):
+    """A new feed ID: the old one stops working at once (use it when the old one leaked or after changing hands)."""
+    _need()
+    r = _owned(wid)
+    acars.new_feed(wid)
+    audit("acars.new_feed_id", target=str(wid), detail=r["station_id"])
+    return action_response(True, "A new feed ID was made. The old one no longer works: update the station ID in acars_router, acarsdec, dumpvdl2 or dumphfdl.", redirect_endpoint="acars.my_acars_station", redirect_kwargs={"wid": wid})
+
+
 @bp.route("/my/acars/<int:wid>/delete", methods=["POST"])
 @login_required
 def my_acars_delete(wid):
@@ -254,7 +282,8 @@ def my_acars_delete(wid):
 def admin_acars():
     rows = acars.all_stations()
     stt = acars.stats()
-    return render_template("admin_acars.html", active="acars", rows=rows, online=acars.is_online, privacy=acars.privacy.PRIVACY, enabled=acars.enabled(), st=stt["data"], note="" if stt["ok"] else stt["note"],
+    from . import intake
+    return render_template("admin_acars.html", active="acars", net=intake.public_info(request.host), net_active=sum(1 for r in rows if r["feed_last"]), block_minutes=cfg_int("intake_block_minutes"), rows=rows, online=acars.is_online, privacy=acars.privacy.PRIVACY, enabled=acars.enabled(), st=stt["data"], note="" if stt["ok"] else stt["note"],
                            hidden=acars.hidden_rows())
 
 
@@ -284,15 +313,20 @@ def admin_acars_add():
 def admin_acars_action(wid, action):
     d = get_db()
     row = d.execute("SELECT id, station_id FROM acars_stations WHERE id=%s", (wid,)).fetchone()
-    if row is None or action not in ("disable", "enable", "delete"):
+    if row is None or action not in ("disable", "enable", "delete", "feed-off", "feed-on", "new-feed-id"):
         abort(404)
     if action == "delete":
         d.execute("DELETE FROM acars_stations WHERE id=%s", (wid,))
+    elif action in ("feed-off", "feed-on"):
+        d.execute("UPDATE acars_stations SET feed_enabled=%s WHERE id=%s", (action == "feed-on", wid))
+    elif action == "new-feed-id":
+        d.commit()
+        acars.new_feed(wid)
     else:
         d.execute("UPDATE acars_stations SET disabled=%s WHERE id=%s", (action == "disable", wid))
     d.commit()
-    audit("acars." + action, target=str(wid), detail=row["station_id"])
-    return action_response(True, {"disable": "Station switched off.", "enable": "Station switched on.", "delete": "Station deleted."}[action], redirect_endpoint="acars.admin_acars")
+    audit("acars." + action.replace("-", "_"), target=str(wid), detail=row["station_id"])
+    return action_response(True, {"disable": "Station switched off.", "enable": "Station switched on.", "delete": "Station deleted.", "feed-off": "Network feed switched off for this station.", "feed-on": "Network feed switched on for this station.", "new-feed-id": "A new feed ID was made; the old one stopped working."}[action], redirect_endpoint="acars.admin_acars")
 
 
 @bp.route("/admin/acars/hide", methods=["POST"])

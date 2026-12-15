@@ -555,6 +555,12 @@ MIGRATIONS = [
     "CREATE UNIQUE INDEX IF NOT EXISTS acars_stations_sid ON acars_stations (lower(station_id))",
     "CREATE INDEX IF NOT EXISTS acars_stations_token ON acars_stations (token_hash)",
     "CREATE INDEX IF NOT EXISTS acars_stations_owner ON acars_stations (owner_id)",
+    "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_hash TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_sealed TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_enabled BOOLEAN NOT NULL DEFAULT true",
+    "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_last TIMESTAMPTZ",
+    "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_via TEXT NOT NULL DEFAULT ''",
+    "CREATE INDEX IF NOT EXISTS acars_stations_feed ON acars_stations (feed_hash) WHERE feed_hash <> ''",
     "DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='mesh_hidden' AND column_name='node_id') THEN DROP TABLE mesh_hidden; END IF; END $$",   # the first, unreleased form of the takedown list (Meshtastic only) keyed by number
     "CREATE TABLE IF NOT EXISTS mesh_accounts (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, label TEXT NOT NULL DEFAULT '', "
     "nodes TEXT NOT NULL DEFAULT '', public BOOLEAN NOT NULL DEFAULT false, disabled BOOLEAN NOT NULL DEFAULT false, username TEXT NOT NULL DEFAULT '', password_sealed TEXT NOT NULL DEFAULT '', "

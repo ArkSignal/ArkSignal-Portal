@@ -6,6 +6,8 @@ script `static/ais_bridge.py`); the site decodes them itself (`aisdecode.py`), k
 
 The data is what vessels broadcast openly; nothing else is added. Administrators can hide a vessel on request (the takedown list) and everything a member adds, switches off or deletes is in the audit log."""
 import hashlib
+import gzip
+import io
 import json
 import re
 import secrets
@@ -115,6 +117,17 @@ def _messages(body, ctype, asm, now):
         for key in ("msgs", "nmea", "sentences", "lines"):
             if isinstance(data.get(key), list):
                 lines += [x for x in data[key] if isinstance(x, str)]
+        if isinstance(data.get("msgs"), list):   # AIS-catcher's own -H feed: objects with an "nmea" list and the decoded fields
+            for o in data["msgs"]:
+                if not isinstance(o, dict):
+                    continue
+                nm = [x for x in (o.get("nmea") or []) if isinstance(x, str)] if isinstance(o.get("nmea"), list) else []
+                if nm:
+                    lines += nm
+                else:
+                    m = _ship_json(o)
+                    if m:
+                        msgs.append(m)
         if isinstance(data.get("ships"), list):
             msgs += [m for m in (_ship_json(x) for x in data["ships"] if isinstance(x, dict)) if m]
     for ln in lines[:cfg_int("ais_max_batch")]:
@@ -199,7 +212,16 @@ def push(token):
         return jsonify(error="unknown_address"), 404
     if request.content_length and request.content_length > 2 * 1024 * 1024:
         return jsonify(error="too_large"), 413
-    held = guard.gate("ais", st["id"], request.get_data().count(b"\n") + 1)
+    body = request.get_data()
+    if (request.headers.get("Content-Encoding") or "").lower() == "gzip" or body[:2] == b"\x1f\x8b":   # AIS-catcher's "gzip on"
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(body)) as gz:
+                body = gz.read(8 * 1024 * 1024 + 1)
+        except (OSError, EOFError):
+            return jsonify(error="bad_gzip"), 400
+        if len(body) > 8 * 1024 * 1024:
+            return jsonify(error="too_large"), 413
+    held = guard.gate("ais", st["id"], body.count(b"\n") + 1)
     if held:
         return held
     now = time.time()
@@ -208,7 +230,7 @@ def push(token):
         slot = asm.parts.setdefault((r["chan"], r["seq"]), {"at": r["at"], "n": r["total"], "p": {}, "fill": 0})
         slot["p"][r["num"]] = r["payload"]
         slot["fill"] = max(slot["fill"], r["fill"])
-    msgs, lines = _messages(request.get_data(), request.content_type or "", asm, now)
+    msgs, lines = _messages(body, request.content_type or "", asm, now)
     d.execute("DELETE FROM ais_parts WHERE station_id=%s", (st["id"],))
     for (chan, seq), slot in asm.parts.items():
         if now - slot["at"] > asm.keep:

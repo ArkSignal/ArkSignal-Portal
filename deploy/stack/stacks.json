@@ -66,6 +66,13 @@
    "note": "ACARS service"
   },
   {
+   "name": "intake",
+   "dir": "intake",
+   "file": "/stacks/intake/compose.yaml",
+   "env": "none",
+   "note": "network feed listener (ACARS, VDL2 and HFDL over UDP and TCP)"
+  },
+  {
    "name": "mesh",
    "dir": "mesh",
    "file": "/stacks/mesh/compose.yaml",

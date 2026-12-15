@@ -439,7 +439,11 @@ def _acars_check():
         return _c("acars", "ACARS", "ok", "ACARS is ready, with no station yet.", f"Answered in {ms:.0f} ms. Members add their receivers on My ACARS Stations.")
     if not stations["live"]:
         return _c("acars", "ACARS", "warn", "No ACARS station has sent a message lately.", f"{stations['n']} station(s) are set up; none has reported in the last {cfg_int('acars_stale_minutes')} minutes.")
-    return _c("acars", "ACARS", "ok", "ACARS is working.", f"Answered in {ms:.0f} ms: {d.get('hour', 0)} messages this hour from {stations['live']} of {stations['n']} stations.")
+    net = ""
+    if cfg("intake_enabled") == "1":
+        nf = get_db().execute("SELECT COUNT(*) AS n FROM acars_stations WHERE NOT disabled AND feed_last > now() - make_interval(mins => %s)", (cfg_int("acars_stale_minutes"),)).fetchone()["n"]
+        net = f" The network feed (UDP and TCP) is on; {nf} station(s) sent over it recently."
+    return _c("acars", "ACARS", "ok", "ACARS is working.", f"Answered in {ms:.0f} ms: {d.get('hour', 0)} messages this hour from {stations['live']} of {stations['n']} stations." + net)
 
 
 def _satellites_check():

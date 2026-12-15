@@ -23,9 +23,19 @@
   <div class="panel tile"><div class="tv">{{ st.day if st else '-' }}</div><div class="tl">Messages, last 24 hours</div></div>
   <div class="panel tile"><div class="tv">{{ st.messages if st else '-' }}</div><div class="tl">Messages kept</div></div>
 </div>
+{% call sec('network-feed', 'Network Feed (UDP and TCP)', False, True) %}
+  <p style="margin-top:0">Members can send ACARS, VDL2 and HFDL straight from acars_router, acarsdec, dumpvdl2 or dumphfdl over UDP and TCP. This is <b>{{ 'on' if net.on else 'off' }}</b>{% if net.on %}: {% if net.acars %}ACARS UDP {{ net.p_acars }}{% endif %}{% if net.vdl2 %}, VDL2 UDP {{ net.p_vdl2_udp }} and TCP {{ net.p_vdl2_tcp }}{% endif %}{% if net.hfdl %}, HFDL TCP {{ net.p_hfdl }}{% endif %}{% endif %}. Switches, ports and the safety limits are in <a href="/admin/settings/aircraft#sec-network-feed">Settings &gt; Network Feed</a>.</p>
+  <ul class="plain">
+    <li>The listener container is <span class="mono">intake</span>; with the feature off it reads nothing. It refuses to start without the stack's shared secret.</li>
+    <li>These ports must be open on the router to the hub, and nothing else for this service (see the list in STANDARD_INTAKE_DESIGN.md). Opening them is your decision, not the site's.</li>
+    <li>Messages with an unknown or switched-off feed ID are dropped and counted; a TCP source that only sends those is blocked for {{ block_minutes }} minutes. A station's own limits and the abuse checks (Abuse Protection) apply to the network feed too.</li>
+    <li>The feed ID is never stored with a message: it is replaced by the station's public ID first.</li>
+  </ul>
+  <p class="dim" style="margin-bottom:0">Stations that have received something over the network: <b>{{ net_active }}</b> of {{ rows | length }}.</p>
+{% endcall %}
 {% call sec('stations', 'ACARS Stations', True, True) %}
   <table class="sortable" id="acadmin">
-    <tr><th data-sort="text">Station</th><th data-sort="text">Owner</th><th data-sort="text">Status</th><th data-sort="text">Last Message</th><th data-sort="num">Messages</th><th>Shown</th><th></th></tr>
+    <tr><th data-sort="text">Station</th><th data-sort="text">Owner</th><th data-sort="text">Status</th><th data-sort="text">Last Message</th><th data-sort="num">Messages</th><th>Shown</th><th>Network Feed</th><th></th></tr>
     {% for r in rows %}
     <tr>
       <td><a href="/acars/stations/{{ r.station_id }}" class="mono">{{ r.station_id }}</a>{% if r.name %}<br><span class="dim">{{ r.name }}</span>{% endif %}</td>
@@ -34,13 +44,16 @@
       <td class="dim">{{ r.last_report | localtime("%b %-d %H:%M") if r.last_report else 'never' }}</td>
       <td data-v="{{ r.messages }}">{{ r.messages }}</td>
       <td>{{ 'public' if r.public else 'private' }}</td>
+      <td class="dim">{% if not r.feed_enabled %}<span class="tag off">off</span>{% elif r.feed_last %}{{ r.feed_last | localtime("%b %-d %H:%M") }} ({{ r.feed_via }}){% else %}none yet{% endif %}</td>
       <td style="white-space:nowrap">
         <a class="btn small" href="/my/acars/{{ r.id }}" title="Open this station with the owner's own pages">Manage</a>
         <form method="post" action="/admin/acars/{{ r.id }}/{{ 'enable' if r.disabled else 'disable' }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit">{{ 'Switch On' if r.disabled else 'Switch Off' }}</button></form>
+        <form method="post" action="/admin/acars/{{ r.id }}/{{ 'feed-off' if r.feed_enabled else 'feed-on' }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit" title="The UDP and TCP feed of this station only">{{ 'Feed Off' if r.feed_enabled else 'Feed On' }}</button></form>
+        <form method="post" action="/admin/acars/{{ r.id }}/new-feed-id" data-confirm="Make a new feed ID for this station? The old one stops working at once." style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small neutral" type="submit" title="Use when the feed ID leaked">New Feed ID</button></form>
         <form method="post" action="/admin/acars/{{ r.id }}/delete" data-confirm="Delete this station?" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small danger" type="submit">Delete</button></form>
       </td>
     </tr>
-    {% else %}<tr><td colspan="7" class="dim">No station yet.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8" class="dim">No station yet.</td></tr>{% endfor %}
   </table>
 {% endcall %}
 <details class="panel setsec" id="sec-hidden-aircraft" style="margin-top:14px"><summary><span class="role-name">Hidden Aircraft ({{ hidden | length }})</span></summary><div class="secbody">

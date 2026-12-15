@@ -6,9 +6,9 @@
 <div class="sub">Share the boats, barges and towboats your AIS receiver hears with {{ site_name }}. They appear on <a href="/ais/">Vessel Traffic</a>, on its <a href="/ais/map">map</a> and as a layer on the other maps. If you already run an AIS receiver (AIS-catcher or rtl_ais), it takes one small extra program.</div>
 
 {% call sec('the-short-version', 'The Short Version', True) %}
-  <p style="margin:0 0 10px">Run the ArkSignal bridge next to your AIS receiver:</p>
-  <pre class="code">python3 ais_bridge.py {{ base }}/ais/push/YOUR-KEY</pre>
-  <p style="margin:10px 0 0">The bridge is one small file you download from <span class="mono">{{ bridge }}</span>. Your key is the end of the private upload address on your station's card: <a href="/my/ais">My Account &gt; My AIS Stations</a>. Then point your receiver at the bridge: <span class="mono">AIS-catcher -u 127.0.0.1 10110</span>.</p>
+  <p style="margin:0 0 10px">If you run AIS-catcher, add one option to its command line. No bridge is needed:</p>
+  <pre class="code">AIS-catcher -H {{ base }}/ais/push/YOUR-KEY interval 10 gzip on</pre>
+  <p style="margin:10px 0 0">Your key is the end of the private upload address on your station's card: <a href="/my/ais">My Account &gt; My AIS Stations</a>. With Docker, add the same <span class="mono">-H ...</span> text to the container's command. Other receivers (for example rtl_ais) can use the small bridge: <span class="mono">python3 ais_bridge.py {{ base }}/ais/push/YOUR-KEY</span>, downloaded from <span class="mono">{{ bridge }}</span>.</p>
   <p class="dim" style="margin:10px 0 0">First <a href="/my/register">create an account</a> and add the station: that gives you the upload address. Everything a receiver hears is public radio data that vessels broadcast on purpose.</p>
 {% endcall %}
 
@@ -54,7 +54,11 @@
 {% call sec('software-setup', 'Software Setup', True) %}
   <h3 style="margin-top:0">1. Add a station and get its upload address</h3>
   <p>Open <a href="/my/ais">My Account &gt; My AIS Stations</a>, choose <b>Add a Station</b> and name it. Its card shows the private <b>Upload Address</b>.</p>
-  <h3>2. Run your AIS receiver and send its sentences to the bridge</h3>
+  <h3>2. With AIS-catcher: send straight to the site</h3>
+  <p>AIS-catcher can post to the upload address itself, so there is nothing else to install. Add this to your usual command (<span class="mono">interval</span> is seconds between uploads, <span class="mono">gzip on</span> shrinks them):</p>
+  <pre class="code">AIS-catcher -d:0 -H {{ base }}/ais/push/YOUR-KEY interval 10 gzip on</pre>
+  <p>That is all: skip steps 3 and 4. For a receiver that cannot post by itself, use the bridge below.</p>
+  <h3>2b. Other receivers: send the sentences to the bridge</h3>
   <p>With AIS-catcher (send to UDP port 10110 on this computer):</p>
   <pre class="code">AIS-catcher -d:0 -u 127.0.0.1 10110</pre>
   <p>With rtl_ais:</p>

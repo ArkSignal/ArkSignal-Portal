@@ -1,5 +1,22 @@
 [
  {
+  "version": "1.9.29",
+  "released": "2026-12-15",
+  "title": "AIS-Catcher can feed the site directly; ACARS network feed",
+  "added": [
+   "AIS: AIS-Catcher's own HTTP feed now works with one added option (-H <upload address>), gzip included, so no bridge is needed",
+   "ACARS, VDL2 and HFDL: send straight from acars_router, acarsdec, dumpvdl2 or dumphfdl over UDP or TCP, the way they feed airframes.io, with a feed ID from My ACARS Stations (not encrypted; off until an administrator switches it on and opens the ports)",
+   "My ACARS Stations: the feed ID, copy-paste settings for each tool, a switch for the network feed and a button for a new feed ID",
+   "Admin ACARS and Settings > Network Feed: switches, ports and safety limits; per-station Feed Off and New Feed ID"
+  ],
+  "improved": [
+   "The listener refuses to run without the stack's shared secret, reads nothing until the site's settings say so, limits size, speed and connections per address, and blocks a TCP source that only sends unknown IDs"
+  ],
+  "fixed": [
+   "Tests: config_test now clears its own leftover rows"
+  ]
+ },
+ {
   "version": "1.9.28",
   "released": "2026-12-15",
   "title": "Radiosonde flight page works again",

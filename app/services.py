@@ -524,7 +524,7 @@ SERVICES = [
      "feed": ("Mesh Nodes", "/feed/mesh"),
      "home_layers": _mesh_layers, "home_pill": _mesh_pill, "home_now": _mesh_now, "admin_tiles": _mesh_tiles, "admin_attention": _mesh_attention},
     {"key": "acars", "label": "ACARS", "enabled": _on("acars_enabled"), "permission": "manage_feeders", "status_key": "acars",
-     "about": ("/acars/", "ACARS", "the short text messages between airliners and the ground (ACARS, VDL Mode 2, HF datalink) that members' receivers hear, with the latest ones on an aircraft's card and a station page for each receiver."),
+     "about": ("/acars/", "ACARS", "the short text messages between airliners and the ground (ACARS, VDL Mode 2, HF datalink) that members' receivers hear, with the latest ones on an aircraft's card and a station page for each receiver. Members can send straight from their decoders over UDP or TCP, or with a small bridge over https."),
      "feed": ("ACARS", "/feed/acars"),
      "home_now": _acars_now, "admin_tiles": _acars_tiles, "admin_attention": _acars_attention},
     {"key": "aprs", "label": "APRS", "enabled": _on("aprs_enabled"), "permission": "manage_map_data", "status_key": "aprs",

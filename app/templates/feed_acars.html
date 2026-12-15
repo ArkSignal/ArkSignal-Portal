@@ -12,6 +12,35 @@
   <p class="dim" style="margin:10px 0 0">First <a href="/my/register">create an account</a> and add the station on <a href="/my/acars">My ACARS Stations</a>: that gives you the token. Nothing is public until you tick <b>Show this station publicly</b>. Everything the network is doing right now is on the <a href="/status">service status</a> page.</p>
 {% endcall %}
 
+{% if net.on %}
+{% call sec('network-feed', 'Network Feed: No Bridge Needed', True) %}
+  <p style="margin-top:0">If you already send your messages to airframes.io with <b>acars_router</b>, <b>acarsdec</b>, <b>dumpvdl2</b> or <b>dumphfdl</b>, add this site as one more destination. It uses the same plain UDP or TCP JSON, so you only change a host name and port and put your <b>feed ID</b> in as the station ID. Your feed ID is on your station's card on <a href="/my/acars">My ACARS Stations</a>.</p>
+  <table>
+    <tr><th>Feed</th><th>Tool</th><th>Send to</th></tr>
+    {% if net.acars %}<tr><td>VHF ACARS</td><td>acarsdec, acars_router</td><td class="mono">{{ net.host }} UDP {{ net.p_acars }}</td></tr>{% endif %}
+    {% if net.vdl2 %}<tr><td>VDL Mode 2</td><td>dumpvdl2 (UDP), acars_router (TCP)</td><td class="mono">{{ net.host }} UDP {{ net.p_vdl2_udp }} or TCP {{ net.p_vdl2_tcp }}</td></tr>{% endif %}
+    {% if net.hfdl %}<tr><td>HF datalink</td><td>dumphfdl, acars_router</td><td class="mono">{{ net.host }} TCP {{ net.p_hfdl }}</td></tr>{% endif %}
+  </table>
+  <p>With acars_router, keep your other destinations and add (one line each):</p>
+  <pre class="code">AR_OVERRIDE_STATION_NAME=ARK-your-feed-id{% if net.acars %}
+AR_SEND_UDP_ACARS={{ net.host }}:{{ net.p_acars }}{% endif %}{% if net.vdl2 %}
+AR_SEND_TCP_VDLM2={{ net.host }}:{{ net.p_vdl2_tcp }}{% endif %}{% if net.hfdl %}
+AR_SEND_TCP_HFDL={{ net.host }}:{{ net.p_hfdl }}{% endif %}</pre>
+  <p class="dim"><span class="mono">AR_OVERRIDE_STATION_NAME</span> replaces the station name in <b>every</b> message acars_router sends to <b>every</b> destination, airframes.io included. If you feed other sites under another name, send to us from the decoder directly, or use the https bridge.</p>
+  <p>Straight from a decoder:</p>
+  <pre class="code">{% if net.acars %}acarsdec -i ARK-your-feed-id -j {{ net.host }}:{{ net.p_acars }} ...
+{% endif %}{% if net.vdl2 %}dumpvdl2 --station-id ARK-your-feed-id --output decoded:json:udp:address={{ net.host }},port={{ net.p_vdl2_udp }} ...
+{% endif %}{% if net.hfdl %}dumphfdl --station-id ARK-your-feed-id --output decoded:json:tcp:address={{ net.host }},port={{ net.p_hfdl }} ...{% endif %}</pre>
+  <h3>Before you use it</h3>
+  <ul class="plain">
+    <li><b>It is not encrypted.</b> The feed ID travels in the clear. Anyone who sees it could send false messages as your station until you make a new feed ID. The https bridge does not have this weakness; use it if that matters to you.</li>
+    <li>Nothing but your feed ID identifies you: no password. Keep it private, and make a new one on your station's card if it leaks. You can also switch the network feed off there without touching the bridge.</li>
+    <li>Messages without a valid feed ID are dropped. A TCP sender that keeps sending unknown IDs or broken data is blocked for a while, and senders are limited in message size and speed.</li>
+    <li>The feed ID is not kept with your messages: this site replaces it with your station's public ID first.</li>
+  </ul>
+{% endcall %}
+{% endif %}
+
 {% call sec('how-it-works', 'How It Works', True) %}
   <p style="margin-top:0"><b>ACARS</b> (Aircraft Communications Addressing and Reporting System) is the short text messages between an aircraft and its airline or air traffic control: departure and arrival times, position reports, weather requests, maintenance messages, clearances. They are sent on open, public airwaves and anyone with a small antenna and a USB radio can decode them, which is why hobby receivers all over the world collect them.</p>
   <p>Your decoder turns what your radio hears into JSON text. A small bridge on your computer passes each message over https to an address on this site that only you know. The site keeps the message (once, even if two stations heard it) and shows it on the ACARS page and on the details card of the aircraft, matched by tail number or by its ICAO address. The messages come to the network in several ways:</p>
@@ -155,9 +184,10 @@ dumphfdl --output decoded:json:udp:address=127.0.0.1,port=5555 --system-table /e
   <table>
     <tr><th>What</th><th>Direction</th><th>Destination</th><th>Port</th></tr>
     <tr><td>Messages from the bridge</td><td>outbound TCP (https)</td><td class="mono">{{ base | replace('https://', '') }}</td><td class="mono">443</td></tr>
+    {% if net.on %}<tr><td>Network feed (optional, instead of the bridge)</td><td>outbound UDP and TCP</td><td class="mono">{{ net.host }}</td><td class="mono">{{ net.p_acars }} UDP, {{ net.p_vdl2_udp }} UDP, {{ net.p_vdl2_tcp }} TCP, {{ net.p_hfdl }} TCP</td></tr>{% endif %}
     <tr><td>Decoders to acars_router and the bridge</td><td>inside your computer (UDP)</td><td class="mono">your own Docker network</td><td class="mono">5550, 5555, 5560</td></tr>
   </table>
-  <p class="dim" style="margin-bottom:0">If your network filters outbound traffic, allow https to the host name above. The UDP ports are between your own containers and are not exposed.</p>
+  <p class="dim" style="margin-bottom:0">If your network filters outbound traffic, allow https to the host name above{% if net.on %} (and the network feed ports, if you use them){% endif %}. The UDP ports are between your own containers and are not exposed.</p>
 {% endcall %}
 
 {% call sec('troubleshooting', 'Troubleshooting', False, True) %}
@@ -176,7 +206,7 @@ dumphfdl --output decoded:json:udp:address=127.0.0.1,port=5555 --system-table /e
     <li>Nothing about your station is public until you tick <b>Show this station publicly</b>. You can switch that off, or delete the station, at any time.</li>
     <li>ACARS is sent on open, public airwaves, and the pages show what members' receivers hear: the time, the aircraft, the flight, the kind of message and, {% if visibility == 'everyone' %}for everyone{% elif visibility == 'members' %}for signed-in members{% else %}not{% endif %}, the text. Messages are kept for {{ keep }} days.</li>
     <li>An aircraft's owner who wants its messages left off can ask (<a href="/contact">Contact</a>): its messages are deleted and no new ones are kept.</li>
-    <li>The upload address is a secret. If it leaks, make a new one on your station's page and the old one stops working at once. Your location follows your privacy choice.</li>
+    <li>{% if net.on %}Your feed ID (network feed) is a secret too, and unlike the https address it is sent unencrypted. {% endif %}The upload address is a secret. If it leaks, make a new one on your station's page and the old one stops working at once. Your location follows your privacy choice.</li>
   </ul>
 {% endcall %}
 

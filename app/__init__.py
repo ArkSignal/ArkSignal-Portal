@@ -64,6 +64,8 @@ def create_app():
     app.register_blueprint(histmap_bp)
     from .acars_views import bp as acars_bp
     app.register_blueprint(acars_bp)
+    from .intake import bp as intake_bp
+    app.register_blueprint(intake_bp)
     from .usage_views import bp as usage_bp
     app.register_blueprint(usage_bp)
     from .retention import bp as retention_bp
@@ -323,7 +325,7 @@ def create_app():
         # a receiver posting to its private upload address, or a key-holder calling the API, is not a signed-in person: the feature switches answer with what is saved (see settings.cfg)
         import re as _re
         from flask import request as _rq
-        if _re.match(r"^/(acars/push|ais/push|drones/push|sat/push|sondes/push|wx/push|wx/wu|wx/relay)/|^/api/v1/|^/bridge/mesh/|^/\.well-known/(matrix|openid-configuration)|^/matrix/element-config\.json|^/_matrix/|^/oidc/", _rq.path):   # and the machine addresses of the radio bridge gateway, Matrix and the sign-in provider (token guarded)
+        if _re.match(r"^/(internal/intake|acars/push|ais/push|drones/push|sat/push|sondes/push|wx/push|wx/wu|wx/relay)/|^/api/v1/|^/bridge/mesh/|^/\.well-known/(matrix|openid-configuration)|^/matrix/element-config\.json|^/_matrix/|^/oidc/", _rq.path):   # and the machine addresses of the radio bridge gateway, Matrix and the sign-in provider (token guarded)
             from flask import g as _gg
             _gg._cfg_raw = True
 

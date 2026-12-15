@@ -55,6 +55,7 @@ for label, kw in [("poll interval too low", dict(collector_poll_seconds="2")), (
     check("reject: " + label, not ok, m)
 
 # ---- minimum password length drives registration
+sql("DELETE FROM users WHERE username='cfguser1'")   # left over from an earlier run, it would make the 12-character registration fail as a duplicate
 ok, m, _ = save(min_password_length="12"); check("set minimum password length to 12", ok, m)
 check("register page shows the configured length", "At least 12 characters" in anon.get(B + "/my/register").text)
 s = requests.Session()
@@ -82,6 +83,7 @@ check("sign-in cookie lifetime follows the session setting (1 h, then 48 h)", h1
 save()
 
 # ---- rows per page
+sql("DELETE FROM login_events WHERE username='pagetest'")   # the log keeps every earlier run's attempts, which would add pages
 for i in range(14):
     x = requests.Session()
     tt = re.search(r'name="csrf_token" value="([^"]+)"', x.get(B + "/my/login").text).group(1)

@@ -55,6 +55,7 @@ jobs:
           - {image: adsb-predict, dockerfile: Dockerfile.predict, context: ., file: deploy/predict/Dockerfile.predict}
           - {image: adsb-aprs, dockerfile: Dockerfile.aprs, context: ., file: deploy/aprs/Dockerfile.aprs}
           - {image: adsb-acars, dockerfile: Dockerfile.acars, context: ., file: deploy/acars/Dockerfile.acars}
+          - {image: adsb-intake, dockerfile: Dockerfile.intake, context: ., file: deploy/intake/Dockerfile.intake}
           - {image: adsb-mesh, dockerfile: Dockerfile.mesh, context: ., file: deploy/mesh/Dockerfile.mesh}
           - {image: adsb-mesh-mqtt, dockerfile: Dockerfile.mesh-mqtt, context: ., file: deploy/mesh/Dockerfile.mesh-mqtt}
           - {image: adsb-mesh-wg, dockerfile: Dockerfile.mesh-wg, context: ., file: deploy/mesh/Dockerfile.mesh-wg}
