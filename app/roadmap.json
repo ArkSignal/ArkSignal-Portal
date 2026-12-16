@@ -1,0 +1,1533 @@
+{
+  "updated": "2026-12-16",
+  "items": [
+    {
+      "title": "More of the country on the maps",
+      "summary": "Radiosondes worldwide (sparser away from home), hospitals and counties in every state, earthquakes and river gauges across the United States, a distance filter for hospitals, and maps that open on your own area.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Vessels and aircraft on each other's maps",
+      "summary": "The Aircraft Map has a Vessels layer and the Vessel Traffic map an Aircraft layer. Vessels have an icon for their kind, and a vessel that goes quiet leaves the map like an aircraft does. River Traffic is now Vessel Traffic.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Hourly weather amounts",
+      "summary": "Hour by Hour shows every hour with the expected rain or snow under it, and The Week Ahead shows the expected amount beside the chance.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "New layout for your own station pages",
+      "summary": "The pages for managing your sonde station, ACARS station and mesh login, and the administrator feeder page, match the new layout of the rest of the site.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Where stations and nodes have been",
+      "summary": "Signed-in members can see the track of a moving APRS station or mesh node over the last day, week or month, and APRS weather stations have charts and records like the site's own.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "3D Map",
+      "summary": "A tilting, turning map that shows live aircraft at their height, with real aircraft shapes pointed the way they are flying, the selected aircraft's path in the air, and street or aerial views.",
+      "status": "done",
+      "area": "Maps"
+    },
+    {
+      "title": "Modern page layouts",
+      "summary": "List pages and the single pages for stations, feeders, mesh nodes, hospitals and more are laid out as compact dashboards: the current numbers first, the map and charts beside each other, and much less scrolling.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Place filters and stations that fill themselves in",
+      "summary": "Lists and the feeder, weather and radiosonde dashboards filter by country and state; airports cover the whole world; a station with no entered location gets one estimated from the aircraft it hears, with a station ID and name from the nearest airport.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Off-site copy to a NAS over HTTPS",
+      "summary": "The off-site copy can go to a NAS over WebDAV with HTTPS only (no port 22), proven end to end; the small copy starts right after the nightly backup and sends that same backup so nothing is dumped twice; copies that never reported back close themselves.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Clearer My Flights look-ups",
+      "summary": "Look It Up shows airport names (with the code beside them), the airline schedule look-up works without a date and says in plain words what went wrong, and the Flight Map draws only the real path for flights with a recorded track.",
+      "status": "done",
+      "area": "My Flights"
+    },
+    {
+      "title": "Admin settings names",
+      "summary": "Site Settings is now General Settings and All Settings is All Settings (Everything), each with a line saying what it holds.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Find members in chat by call sign",
+      "summary": "Every member has a chat account before they open chat, and a member who allows being found by call sign carries it after their name, so a chat search finds them by call sign. Radio bridges now work only on a room the member made themselves.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Element X sign-in",
+      "summary": "Make the newer Element X phone app able to sign in with a site account. It needs the Matrix Authentication Service (native OIDC) in front of the chat server; until then the Chat page points phones to the Element Classic app.",
+      "status": "planned",
+      "area": "Community"
+    },
+    {
+      "title": "Code scanning review and fixes",
+      "summary": "Every alert from the GitHub code scanning of the public repository was triaged: real ones fixed (address check, track parser, server-drawn two-factor QR code, restore column checks, exact name matching, input limits), the rest dismissed with a reason.",
+      "status": "done",
+      "area": "Security"
+    },
+    {
+      "title": "Linking islanded mesh areas",
+      "summary": "Two mesh communities with no radio path between them can share one channel: the site carries its packets between their topics (still encrypted), with hop, duplicate and rate limits, agreement by both communities and an administrator's approval.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Airline schedules for My Flights",
+      "summary": "Look up the scheduled times, terminals and aircraft of a flight number from AeroDataBox on the Add a Flight form (today's date if none is typed) to fill your diary. Switched on with the site's key; answers are kept a few days and every member and the site have limits.",
+      "status": "done",
+      "area": "My Flights"
+    },
+    {
+      "title": "Browser notifications for every alert",
+      "summary": "One Notifications page with a switch for every kind: chat, friends, communities, aircraft alerts, mesh nodes, shared flight links, weather warnings, earthquakes, rivers, satellite passes and landed balloons for your places, and items needing attention for administrators.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Sharing My Flights",
+      "summary": "Share one flight or your whole diary with a link, choosing what shows, and switch it off again at any time.",
+      "status": "done",
+      "area": "My Flights"
+    },
+    {
+      "title": "Real flight tracks on the My Flights map",
+      "summary": "The Flight Map will draw each flight's recorded track (when it has one) instead of a straight line.",
+      "status": "done",
+      "area": "My Flights"
+    },
+    {
+      "title": "Matrix chat with Element",
+      "summary": "Chat and direct messages are on a Matrix server of our own with end-to-end encryption, signed in with your ArkSignal account, in the site's own pages and in the Element phone app, with notifications (also when the site is closed), moderation, friends and blocks, and a bridge for amateur radio and Discord. Built and tested; ships with the next release. Calls (they need a relay server) and moving old conversations are not planned yet.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Admin side menu",
+      "summary": "The Admin section has the same left side menu as My Account.",
+      "status": "done",
+      "area": "Admin"
+    },
+    {
+      "title": "Air ambulances on the Trauma Map",
+      "summary": "A single switch on the Trauma Map draws every air ambulance helicopter and airplane the network hears, with a details card.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Kiosk display",
+      "summary": "A wall-screen mode (Display menu, /kiosk): chosen pages full screen whose menus and map controls hide after a set time with no input and return with any input, an Exit button, a Setup panel (pages, seconds for each, presets, one page only), the date and time at a chosen corner and size, and ?kiosk=1 on any page.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Space weather",
+      "summary": "Radio > Space Weather: NOAA storm scales, K index, solar flux, flare class and a rough HF band guide.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Weather overview",
+      "summary": "The Weather overview shows the whole weather setup at a glance: stations, alerts, radar and satellite, earthquakes, rivers, space weather and balloons, with the station map and list below.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "Earthquakes layer",
+      "summary": "Recent earthquakes in and around Arkansas (the New Madrid zone) from the USGS, drawn by magnitude on the maps, with the time, depth and USGS link on click.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Phone maps: folding top panel and clear popups",
+      "summary": "On a phone the map's top panel folds to one row of buttons once the map is moved, and popups open clear of the panels; the radiosonde Heard By table has a Sort by choice. Floating buttons no longer cover an open card. The Radiosonde Map shows claimed stations as claimed. My Account pages use the site's folding sections. Admin pages all use folding sections.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Usage history, pickers and filters",
+      "summary": "Admin > Usage keeps request and feed counts by the hour and for all time, with From, To and All Time pickers and filters for the table; a service restart loses nothing.",
+      "status": "done",
+      "area": "Admin"
+    },
+    {
+      "title": "One merged map",
+      "summary": "Every map is one page built from one shell, and the Map selector switches the kind of map in place, keeping the view; each type shows only its own layers and filters. We keep it this way rather than putting every filter on one map.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Smoother wind streams",
+      "summary": "Wind streams follow a smooth blended wind field and curve with it at every zoom. Wind from a forecast model would improve them further.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "Radio overview, repeater position picker and call sign links",
+      "summary": "A Radio overview page, a repeater list with locations, a map picker to set a repeater's position, and links that work for any call sign.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Service status checked in the background",
+      "summary": "The status page opens at once and shows the result of checks that run on a schedule; only an administrator can force a run.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Frequencies list",
+      "summary": "APRS, calling frequencies, FRS, GMRS, MURS, weather radio, marine and mesh frequencies in one list.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Clearer feeder icons",
+      "summary": "Feeders show as airplane badges that can be seen at state level, on the Feeders page and the Coverage Map.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "County Map outline-only look",
+      "summary": "A look that draws just the thin county lines, the same as the County outlines box on other maps.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Grafana statistics dashboards",
+      "summary": "Weather and radiosonde statistics in Grafana with filters, delivered by the normal update.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "Call signs, contacts and talkgroups",
+      "summary": "One page to look up a call sign, find a DMR contact and browse talkgroups; call sign details show wherever a call sign appears.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "DMR time slots and talkgroups on repeaters",
+      "summary": "Each DMR repeater shows its color code, ID and both time slots with their talkgroups; editors add them from the standard list.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Weather map for any region",
+      "summary": "The weather map loads only what is in view, anywhere we have data, and never lets labels overlap.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Radiosonde station coverage from real flights",
+      "summary": "Each receiving station's coverage outline is built from the flights it really heard, like an ADS-B station's.",
+      "status": "done",
+      "area": "Radiosondes"
+    },
+    {
+      "title": "Labels that never overlap on every map",
+      "summary": "Aircraft, weather, APRS, repeater, radiosonde and county map labels never overlap; one shared label engine measures every label as drawn and keeps the most important.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Repeater code plug formats and a review queue",
+      "summary": "More radio export formats and a queue for imported repeaters waiting for a position.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Weather for any place",
+      "summary": "Type a ZIP code, city, airport or address and get a full weather page made from the stations near it, with the National Weather Service forecast and history charts.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "Drive times from anywhere on a map",
+      "summary": "Click the map to pick a place, or search a city or an address, and the nearest hospitals are listed by road drive time and distance (near-ties by trauma level, then services). Drive-time rings of 15, 30, 60 and 90 minutes can be shown for any hospital or place, on the County Map and the other maps. An estimate from the network's own routing server.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "One list of location precision",
+      "summary": "Twelve steps from exact to hidden, the same on every form and setting, written in your own units. Radiosonde stations show to about 0.7 mile until their owner chooses.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Highways map layer and hospital drive-time rings",
+      "summary": "Interstates, US and state highways as a map layer on every map, and 15, 30 and 60 minute drive-time rings on hospital pages (an estimate from the network's own routing server).",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "APRS stations and weather",
+      "summary": "Digipeaters, gateways, weather stations (CWOP included) and optionally moving stations from the APRS-IS network around Arkansas, with a map, station pages, an APRS weather page and a takedown list.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Repeater directory",
+      "summary": "Amateur radio repeaters in every mode from Hearham's open data and Arkansas hams, with a map, reports, sysop claims and member submissions. More layers, coverage estimates and extra sources are still to come.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Phone-friendly pages",
+      "summary": "Menu, section bars, tables as cards, folded map panels and smoother scrolling on phones.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Balloon landing forecasts and archive history",
+      "summary": "A separate prediction service imports SondeHub's open archive and forecasts where the balloons of upcoming launches will land, then scores itself against the real flights. Members can also load any flight by serial.",
+      "status": "done",
+      "area": "Radiosondes"
+    },
+    {
+      "title": "Arkansas trauma list and hospital capabilities",
+      "summary": "Load the state's designated trauma centres and what each hospital can do from the state's own files, with their source shown.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Interesting aircraft list",
+      "summary": "Keep your own list of interesting aircraft (military, government, rare, news) that feeds the Interesting filter on the map.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Collapse the map panels from the bottom",
+      "summary": "A small arrow at the bottom of the Filters and Weather panels folds them away.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Tidier admin area",
+      "summary": "One consistent width for every admin section, the admin area using the full screen width, and shorter, better grouped settings.",
+      "status": "done",
+      "area": "Admin"
+    },
+    {
+      "title": "Site icon",
+      "summary": "A signal-arc icon for the browser tab, bookmarks and phone home screens.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Complete How to Feed pages",
+      "summary": "ADS-B, MLAT and UAT each have their settings, hardware and setup, in the same layout.",
+      "status": "done",
+      "area": "Feeding"
+    },
+    {
+      "title": "Better hospital positions",
+      "summary": "Hospitals are placed more exactly, with a locate button and the trauma list's own coordinates.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Automatic data updates",
+      "summary": "One schedule page for every outside data set (places, airports, hospitals, trauma levels, air ambulances), with run now, last result and failures on Status.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Fixed-wing air ambulances",
+      "summary": "Medical transport aircraft as a second filter beside the helicopters.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "County map",
+      "summary": "A clickable county map: every Arkansas county is one shape, shaded by how many feeders, weather stations, hospitals, airports or balloon launch sites it has, with a page for each county and county layers on the aircraft and home maps. Released in 1.0.31. Later: drive-time rings around hospitals and interstates.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "APRS",
+      "summary": "Amateur radio position reports on the map: stations, digipeaters, IGates and weather, with an APRS coverage map.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Sign in with Google",
+      "summary": "Members link a Google account on My Account > Google Sign-In and sign in with it (the site checks Google's signed answer itself; accounts are linked by Google's account number, never by email alone; two-factor still applies). An administrator enters the Google client ID and secret to switch it on.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Passkeys",
+      "summary": "Sign in with a passkey (fingerprint, face, screen lock or security key): added on My Account, used from the sign-in page, checked in full on the server; administrators can remove a member's passkeys.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Administrators can edit a user's account",
+      "summary": "Open any account to change its profile, email, display choices, alerts and sign-ins; the password is never shown.",
+      "status": "done",
+      "area": "Admin"
+    },
+    {
+      "title": "Map legend",
+      "summary": "A collapsible legend that explains whatever the map is showing.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Trauma level import",
+      "summary": "Load trauma-centre designations from a list and show them on each hospital.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Air ambulance filter",
+      "summary": "See air ambulance helicopters on the live map and filter to them.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Hospitals and heliports",
+      "summary": "A hospital list and map layer with emergency care, trauma level and the heliport each one uses.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Search the map by place",
+      "summary": "Jump to a city, ZIP code or county from the live map's search box; the start of places, hospitals and heliports with drill-down.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "New home page and Aircraft Tracking",
+      "summary": "An ArkSignal overview with a live strip, map preview, one search box and a card per service; the old home page becomes Aircraft Tracking.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "ArkSignal",
+      "summary": "The project has a new name, wordmark and tagline; the same network, now with room for weather, radio and mesh.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Choose your landing page",
+      "summary": "Pick where you land after signing in, with a site default.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Coverage Map",
+      "summary": "A map of what the network covers, with layers by type: ADS-B, MLAT, weather stations, radiosondes, UAT, repeaters and mesh nodes.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "How to Feed split into pages",
+      "summary": "ADS-B, MLAT, UAT and Am I Feeding each get their own page with a sub-menu.",
+      "status": "done",
+      "area": "Feeding"
+    },
+    {
+      "title": "Search and sort on lists",
+      "summary": "Search the admin and public station lists; sort Flights, Flight History and Airports by any column.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Settings tabs and search",
+      "summary": "Admin settings are grouped into tabs, with a search that finds a setting by name.",
+      "status": "done",
+      "area": "Admin"
+    },
+    {
+      "title": "Navigation always in view",
+      "summary": "The top menu and a slim bottom bar stay on screen while you scroll long pages.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Planefence and Plane-Alert",
+      "summary": "Which aircraft flew over Arkansas, with photos, airlines and routes, plus a list of interesting aircraft (military, government, rare). Notifications to Discord and others are set up by an administrator.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Off-site backups",
+      "summary": "Encrypted copies of everything (database, settings, statistics, traffic history) sent to a server, bucket or NAS elsewhere, a small daily copy and a big weekly copy.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Restore part of a backup",
+      "summary": "Bring back one area (accounts, stations, flight history...) or a single person, station or alert rule instead of everything.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Aircraft type filter",
+      "summary": "Show only helicopters, jets, turboprops, piston props, large and heavy aircraft, gliders, drones or ground vehicles.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Collapsible filter sections",
+      "summary": "Every group of map filters folds up like the aircraft details, remembers how you left it, and shows how many filters are active.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Keyboard shortcuts popup",
+      "summary": "The shortcuts help opens in the middle of the screen, on top of everything.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Sign-up checklist",
+      "summary": "Registration and password forms list the requirements and tick them as you type, including whether the two passwords match.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Live Release Notes and Roadmap",
+      "summary": "These two pages update themselves from the project's repository, so they stay current while work is under way.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Map revamp: one map for every kind of data",
+      "summary": "Every map shares one layout, icons, popups and settings, with saved views, one search box that never filters, satellite and hybrid styles, your location, county outlines and drive times on every map. The single merged map (one page, lazy modules) is still to do.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Places, roads, counties and hospitals",
+      "summary": "Counties, county pages, cities, hospitals, heliports, highways and drive-time rings are done.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Weather stations",
+      "summary": "Members' own weather stations on the weather pages, the weather map and the home page.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Radiosondes",
+      "summary": "Live balloons, flights, launch sites, receiving stations, recovery reports and chase mode.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Repeater directory",
+      "summary": "An Arkansas directory of repeaters in every mode (FM, DMR, D-STAR, Fusion, P25 and more) laid out like the airports, started from open data and local lists and kept right by the community. Anyone signed in can submit one or report a correction.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Meshtastic and MeshCore nodes",
+      "summary": "Where the mesh nodes are, who hears whom, and a guide for joining the Arkansas mesh; every member gets their own broker login on My Mesh Nodes. Still to come: claims, coverage areas and operations help. The overview page shows live numbers, and nodes' Neighbor Info reports draw Direct Links on the map.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "ACARS messages",
+      "summary": "Aircraft datalink messages received by member stations, shown on the aircraft details and on a live messages page.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Satellite-relayed aircraft",
+      "summary": "Positions of aircraft reported over Inmarsat (JAERO ADS-C), Iridium and HFDL by members' receivers, through the ACARS service: they appear on the live map's ACARS positions layer with the age of the report.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Support the project",
+      "summary": "A page for donations toward running costs (Ko-fi and PayPal) and an equipment fund for antennas, receivers and mesh nodes the project installs at host sites. The page appears once the project's donation links are set up.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Native replay and heatmap",
+      "summary": "Replay a past day and see where traffic flies, built into the map instead of the embedded classic tools.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "More of the classic map's features",
+      "summary": "Multi-select, persistence, without-position filter, UTC times, QNH-corrected altitude, auto-select, last flight only, sea-level geometric altitude (EGM96), slim wind labels and the list's show more rows are all built.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Phone polish",
+      "summary": "The first passes from your phone screenshots are released: full-screen Layers and Filters with an easy Close, a short footer, smaller labels and icons, readable panels and many page fixes. More follow as new screenshots arrive.",
+      "status": "progress",
+      "area": "Map"
+    },
+    {
+      "title": "Email",
+      "summary": "Password reset by email and alert emails are built, with a test message, on Admin > SMTP: enter a sending service's settings there to turn it on. Account verification by email is not built.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Admin area allow-list",
+      "summary": "Limit the whole Admin area to chosen addresses and networks (Settings > Security); it cannot be saved from an address that is not on the list, and a server command clears it.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "API keys",
+      "summary": "Members make API keys (My Account) for a documented public API at /api/v1 with per-minute and per-day limits; administrators manage, limit and revoke them.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Built to scale and survive a failure",
+      "summary": "Designed so the hub, the MLAT server and the portal can run on more than one machine and share the load. Considered as things are built, and done last unless something needs it sooner.",
+      "status": "planned",
+      "area": "Hub"
+    },
+    {
+      "title": "Weather alerts on the map",
+      "summary": "National Weather Service warnings, watches and advisories drawn as colored areas on the maps (a Weather Alerts layer), with the details on click; the states and refresh are settings.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "River and lake gauges",
+      "summary": "River and lake gauges in and around Arkansas from NOAA's National Water Prediction Service, colored by flood category, with the stage and flow on click.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "River traffic (AIS)",
+      "summary": "Barges, towboats and boats on the Arkansas, White and Mississippi rivers and the lakes from members' AIS receivers: a list, a map, a page for each vessel, a Marine Traffic layer on every map, a How to Feed page with a bridge program, and an administrator takedown list.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Amateur radio extras",
+      "summary": "Space weather and HF band guide (Radio > Space Weather), net schedules (Radio > Nets) and Winlink gateways (Radio > Winlink Gateways), the last two kept by members with an editors' check.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Drone Remote ID",
+      "summary": "Drones that broadcast Remote ID, heard by members' own receivers (ESP32 scanners or phones): a list, a map, a page for each drone, a Drones layer on every map and a How to Feed page with a bridge program. The operator's location is not kept unless an administrator allows it, and pilots can ask for an ID to be hidden.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Satellite imagery and passes",
+      "summary": "Visible and water vapor satellite imagery and lightning layers (Weather panel), and Radio > Satellite Passes: pass predictions for the space station, weather satellites and amateur radio satellites over any place. The Satellites map layer shows where each satellite is now with its path, what it can see and a card on how to work it (frequencies, mode, equipment, Doppler on the pass page). Members' own weather satellite receivers (Meteor-M, GOES, NOAA) send decoded pictures to a gallery (Radio > Satellite Images), each receiver with a private upload address. Weather > GOES Imagery shows NOAA's newest GOES-East and West pictures for the Arkansas region and the country. Satellite receivers have a How to Feed page and an uploader script. GOES Imagery adds full disk views for GOES-East and GOES-West and animation loops; members' satellite pictures are put together into loops the same way. The GOES viewer zooms, picks the loop length and fills the window; the passes page picks satellites with grouped buttons and shows how to work only the one you look up.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Discord bot",
+      "summary": "Alerts in Discord from a bot of the site (needs Marty to create the Discord application and give the site its token). Kiosk mode is built (its own item).",
+      "status": "planned",
+      "area": "Community"
+    },
+    {
+      "title": "Phone app",
+      "summary": "An installable phone app. Its own item, only if it is ever done.",
+      "status": "idea",
+      "area": "Phone App"
+    },
+    {
+      "title": "Messages",
+      "summary": "Email-style private messages between members: Inbox, Sent, Drafts, Archive and Trash, a subject, several recipients, threads with Reply and Reply to All, read and unread, search; administrators cannot read them, moderators see only a reported message.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Chat",
+      "summary": "Live chat between two or more members: direct chats and small named groups, messages that appear without reloading, typing and seen notices, online dots and unread counts in the menu; moderators see only a reported message.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Friends lists",
+      "summary": "Send, accept and decline friend requests, see which friends are online, start a chat or a message in one click, block a member, and choose who may contact you (everyone, friends only, nobody new).",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Radio bridges for chats",
+      "summary": "Link a chat room to an APRS call sign (messages out from your own call sign, replies in) or to a Meshtastic node. Only the person who made a room can bridge it: the standing rooms and other people's rooms cannot be bridged. APRS needs a verified license (checked against the FCC records, re-checked weekly). The mesh side is built and waits for a test on a real mesh gateway.",
+      "status": "progress",
+      "area": "Community"
+    },
+    {
+      "title": "Station achievements and leaderboards",
+      "summary": "Badges for feeders (range, uptime, activity, age) on the Feeders page and each feeder's page, with a section that says what each takes and who holds it; the ranking table was already there.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "One-click updates for the whole stack",
+      "summary": "New services appear on the hub with the Update button and no commands: the stack updater, MLAT and the hub itself.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "MLAT",
+      "summary": "A network MLAT server, MLAT status for every station, an MLAT network page showing who is synchronised with whom, and recognition by MLAT user name.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "How an aircraft is tracked",
+      "summary": "The aircraft card says whether a position came from ADS-B, MLAT, UAT/ADS-R, TIS-B or none, and how many stations hear it.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Service Status pages",
+      "summary": "A plain-words status page for everyone and an in-depth one for administrators.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "A complete How to Feed guide",
+      "summary": "How ADS-B, MLAT and UAT work, setup for new and existing stations, ports, troubleshooting and privacy.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Classic map features: units, shortcuts, search, filters",
+      "summary": "Units (aeronautical, metric, imperial), keyboard shortcuts, search with lists and wildcards, data source and flags filters, jump to a place, shareable links, altitude chart and KML export.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Release Notes",
+      "summary": "What was added, improved and fixed in every release, back to the first.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Easier navigation on every page",
+      "summary": "A grouped top menu (overview first, map second) and an always-visible bar on every page.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "ArkSignal: a new name",
+      "summary": "The network is ArkSignal: new name, wordmark, About page and emails.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "A new home page with a page for each service",
+      "summary": "The overview home page is live with a map of every kind of station and a card for each service, and each service has its own overview page and menu.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Report and correct repeaters",
+      "summary": "Submit a new repeater, flag a wrong frequency or tone or one that is off the air, and let sysops keep their own current, with a review queue and credit to contributors.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Address lookup for hospitals and our own address search",
+      "summary": "Look up a hospital's address with the Census, our own Photon and OpenStreetMap, see the answers on a small map and keep the one you choose.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Check all hospital positions at once",
+      "summary": "One button checks every hospital's address with two address finders, confirms the ones that agree and lists the rest for review.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Hospital data issues flag and filter",
+      "summary": "Flags hospitals with missing information, doubtful positions or a heliport that is not close to the hospital.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Collapsible Filters and Weather panels on the live map",
+      "summary": "A small arrow on the bottom edge folds the open panel up so the map shows.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Altitude bar always visible on the live map",
+      "summary": "Keep the altitude colour bar at the bottom of the map so it can be read at all times.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Places menu group",
+      "summary": "Move Hospitals and Airports out of the Aircraft menu into their own group for places and facilities.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Settings regrouped",
+      "summary": "The long Maps and Data Sources settings are split into groups that match what they control.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "One width for every admin section",
+      "summary": "Admin pages use the whole window and every section is the same width.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Full service status with outside data sources",
+      "summary": "The status page shows every service and every outside data source we depend on, and how fresh our copy of each is.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "A real admin overview",
+      "summary": "What needs attention, the network, the data and the system at a glance, with recent activity.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Organised admin menu",
+      "summary": "Admin pages are grouped by purpose and kept in a fixed order, enforced by a test.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Feet and miles by default",
+      "summary": "Distance settings default to imperial units with metric available.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Map button in the top bar",
+      "summary": "A simple Map button beside Display so the live map is one click from anywhere.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Full-width pages with one section width",
+      "summary": "The whole site, not only admin, uses the full window width with every section the same width.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Home page station map and Right Now panel",
+      "summary": "The home map shows every kind of station across Arkansas, and the panel beside it shows what is worth a look right now.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Page width choice for ultra-wide monitors",
+      "summary": "Page content is limited to a comfortable width by default, with full width one click away, saved on your profile.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Show on Map links",
+      "summary": "Airport, hospital and weather station pages have a Show on Map button that opens the live map on that place.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Flight paths that separate",
+      "summary": "A flight that lands out of range and flies again later is drawn as its own path, not joined to the earlier one.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Home Assistant integration and Tempest bridge",
+      "summary": "Install ArkSignal Weather from HACS, choose your weather device and it sends the readings; Tempest owners without Home Assistant run a small bridge that listens to their hub locally.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Weather map with layers and filters",
+      "summary": "A full Weather Map with radar and satellite layers, a station list, wind arrows, filters and a details card; the same markers on the live map and the Weather page.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Home page for Arkansas only",
+      "summary": "The home page's right-now numbers, cards and map count only what is in Arkansas, with a margin at the border.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Faster Planefence",
+      "summary": "Streamed and compressed data, cached pages and a fence limited to low-flying aircraft, and Plane-Alert can use the Interesting Aircraft list.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Admin forms to add things for a member",
+      "summary": "Administrators add a weather station, feeder or radiosonde station for a member with every option the member has, finding the member as they type.",
+      "status": "done",
+      "area": "Admin"
+    },
+    {
+      "title": "Granular administrator roles",
+      "summary": "Separate permissions for weather stations, radiosondes and map data (and a repeater moderator for later), so someone can be an administrator of one service only.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "One registry for every service",
+      "summary": "A new service appears on the home map, the home Right Now card, the admin Overview, About, the Feed menu and the roles from one place, with a checklist and a test.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Stations at the same place",
+      "summary": "Feeders, weather stations and balloon stations that share a location fan out on the maps instead of hiding each other.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Balloon recovery reports and chase mode",
+      "summary": "Signed-in members report recoveries to SondeHub, see recovered, planned and unrecoverable sondes on the map, and use a chase mode.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Predictions for future balloon flights",
+      "summary": "Where the next launches from each site are likely to land, learned from years of history: a landing area, burst height and flight time, with a score of how well it did before.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "SondeHub archive import",
+      "summary": "Bring in SondeHub's open archive for Arkansas and the surrounding launch sites, as far back as it goes, so predictions start with years of data.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "A prediction and archive service",
+      "summary": "The heavy work runs in its own container with its own database, so it can move to another host as the network grows.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Read-only production access",
+      "summary": "A locked-down login that lets Claude read logs and container state on the hub, and nothing else.",
+      "status": "done",
+      "area": "Hub",
+      "audience": "admin"
+    },
+    {
+      "title": "Backups kept in step with every feature",
+      "summary": "Every table has a restore area and a test fails when a new one does not.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Hospital drive-time rings",
+      "summary": "Rings on the map showing how far an ambulance can drive from each hospital in 15, 30 and 60 minutes.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Send your weather station to the APRS network",
+      "summary": "Owners can send a weather station's newest reading to CWOP or APRS-IS as an APRS weather report (with consent, their own ID or call sign, a preview and a Send Now button).",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Satellite map",
+      "summary": "A satellite imagery base map on every map.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Your location on every map",
+      "summary": "An option to show where you are on any map.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "APRS and airport weather on the Weather Map",
+      "summary": "The APRS weather stations and airport weather in the same format as the members' stations, without duplicates.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Live weather layers",
+      "summary": "Heat maps, wind streams, UV and cloud across the state from every weather source and the balloons.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Statistics with real filters",
+      "summary": "Weather and balloon statistics you can filter by area, ZIP, city, county, station, flight or receiving station, with each data source switchable.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Repeater details for digital radios",
+      "summary": "Talkgroups, DMR and other IDs, call sign lookups and more import options, built around what a radio's code plug needs.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Radiosonde map and flight details",
+      "summary": "Click a balloon for the same flyout as every other map; filters and search on the heard-by table; forecasts picked from a launch site with dates, like SondeHub.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Replay and heat map of past traffic",
+      "summary": "The portal's own Replay (play back any past time at up to 100x) and Heat Map (where aircraft flew in any period) on the live map, read from the hub's history files.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "ACARS and satellite datalink",
+      "summary": "Members' ACARS, VDL2 and HF datalink receivers feed a messages page, station pages and the aircraft card. Satellite receivers (JAERO, Iridium) can use the same bridge.",
+      "status": "done",
+      "area": "Aircraft"
+    },
+    {
+      "title": "Repeater code plug export",
+      "summary": "Repeaters out to a radio: the DM32's channel and talkgroup lists, CHIRP and an RT Systems style file, plus a queue for repeaters waiting for a position.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Mesh nodes (Meshtastic and MeshCore)",
+      "summary": "Nodes that publish themselves, on a list, a map and node pages, with who hears whom, and links to the local meshes. Each member gets a private login for their node.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Radiosonde Map forecasts can be cleared; Flights can be filtered by receiving station",
+      "summary": "A Clear Forecast button for a launch forecast, and a Heard by list on the Flights page.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Full screen maps",
+      "summary": "A Full Screen button on every map.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Radiosonde stations can send frames directly",
+      "summary": "A claimed station can pass auto_rx's payload summary on to ArkSignal through a small bridge, besides the SondeHub feed.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Mesh broker certificate renews itself",
+      "summary": "The mesh broker takes its certificate from the site's proxy and follows renewals; the public Meshtastic server can also be read, if switched on.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Usage page",
+      "summary": "What the site asks of outside services and what each service stores.",
+      "status": "done",
+      "area": "Hub"
+    },
+    {
+      "title": "Our own forecast data (GFS)",
+      "summary": "The prediction service reads NOAA's GFS model itself (winds by height and the surface forecast, every six hours, for Arkansas and a wide margin): the balloon predictor flies through our own winds and Weather for a Place has an hour-by-hour model forecast. A separate Tawhiri (our own flight model already exists; the Tawhiri option still calls an outside predictor) and a longer-range model are not built.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "Numbered radiosonde forecasts",
+      "summary": "Forecast flights on the Radiosonde Map are numbered in launch order.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "All My Stations",
+      "summary": "One page showing everything you run, by service, with a count for each.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Linked repeaters",
+      "summary": "Groups of linked repeaters on the list and as lines on the Repeater Map.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Site themes and seasonal themes",
+      "summary": "Color schemes you can pick, and seasonal and holiday themes that switch on by date, with their own decorations and map icons (Santa planes at Christmas, pumpkin and skeleton balloons at Halloween).",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Units for each service",
+      "summary": "Radiosondes default to metric like SondeHub; every service has its own unit setting, in the Display menu and in each map's Layers and Filters.",
+      "status": "done",
+      "area": "Site"
+    },
+    {
+      "title": "Trauma Map and trauma regions",
+      "summary": "Arkansas' seven trauma regions and two trauma zones on the County Map and on a new simple Trauma Map (Places menu): trauma centers by level, hospitals near the state line, drive times, pictures and websites.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "County and hospital pages: websites, pictures and a bigger map",
+      "summary": "Each county and hospital page links to its website and shows a picture where the map used to be; the map is larger and sits across the bottom of the page.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "Classic tar1090 map retired",
+      "summary": "The live map has every feature of the embedded tar1090 map, so the Classic Map menu item is gone (old links open the live map).",
+      "status": "done",
+      "area": "Aircraft"
+    },
+    {
+      "title": "Display preferences and saved map views in My Account",
+      "summary": "My Account > Display and Maps holds every choice of the Display menu (theme, units for each service, times, page width, map label and icon sizes, trail options) in folding sections, follows you to every device, and lists your saved map views.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "County Map: limit what is shown by state, county or ZIP",
+      "summary": "The County Map's Show on the Map section has a Limit To filter (state, county or ZIP area) that applies to every choice: hospitals, airports, stations, launch sites and the rest.",
+      "status": "done",
+      "area": "Map"
+    },
+    {
+      "title": "NWS stations on the Weather Map",
+      "summary": "Looked at and not built: the National Weather Service's own data service only gives observations for airport stations, which the Airport weather source already shows; its mesonet and RAWS stations reach us through the APRS (CWOP) source.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "Matrix and the Element app for chat",
+      "summary": "Chat and messages move to Matrix so conversations are end-to-end encrypted, with read receipts, typing notices, reactions and notifications. Element Web, themed and framed to look like the site's own chat, signs members in with their site accounts; the built-in chat is replaced. Next big project; needs a host name for Element and the Matrix server.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Mesh Channels with QR codes",
+      "summary": "Make a private Meshtastic channel with a random key, then share its QR code and address with members, friends or a chat group.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Mesh owner alerts",
+      "summary": "Tell a node's owner when a router goes quiet or its battery is low.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Mesh channels and QR codes",
+      "summary": "A channel configurator for the Meshtastic app: create private channels, share them with members and groups, with a QR code to scan.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Extend the mesh through our broker",
+      "summary": "Two separate mesh areas (for example Little Rock and Sheridan) can share one channel through the site's broker without loops; built as Linked Areas. Waiting for a test with two real nodes.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Mesh alert and weather channel",
+      "summary": "A community can carry National Weather Service warnings for its area and a regular weather summary out over its mesh on a channel it chooses, within daily limits, with a log of everything sent.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Mesh node history and coverage planning",
+      "summary": "Charts of battery, voltage and channel use are on each node page, and Mesh Router Planning suggests where one more router would help the most poorly served nodes (a guess from what was heard, not a terrain prediction). Ships with the next release.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Mesh Communities",
+      "summary": "A page with its own menu, a drawn area, a map, nodes placed by hand, news and events, channels with QR codes, a team and its own broker topic with plain steps for each local mesh (Little Rock, Northwest Arkansas, Hot Springs and others). Ships with the next release.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Mesh node telemetry",
+      "summary": "Mesh nodes that share battery, voltage, channel use or sensor readings (temperature, humidity, pressure, wind, rain, light) get charts on their page in the site's own chart style, and Mesh Weather lists every node with sensors. Ships with the next release.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Scoped roles for communities",
+      "summary": "Roles and permissions that apply inside one community only (Viewer, Node Operator, Editor, Manager, Owner), with invitations. Built for mesh communities; APRS groups and repeater clubs can use the same roles later. Ships with the next release.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Mesh group self-management",
+      "summary": "A mesh group sets up its own gateway logins, uplinks and downlinks, and sees its own statistics, charts and nodes.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Remote administration of mesh nodes",
+      "summary": "A community's Manager queues rename, role, channel name, reboot and read commands for its nodes; a small program on the group's own computer, next to a gateway node, carries them out so the node's admin key never reaches the site. Changes wait for approval and everything is logged. The site also watches the Meshtastic firmware and protobuf releases. Ships with the next release.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Notifications on your phone or computer",
+      "summary": "Chat notifications while the site is open (Element's own) and, from My Account > Community Settings, on a phone or computer when it is closed (the site's own Web Push). Aircraft alerts, mesh node alerts and friend requests can use the same notifications. Built and tested; ships with the next release.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Share files in chats and messages",
+      "summary": "Pictures, files and voice messages in chat (Matrix), with a size limit you set, private to the conversation, covered by the off-site backup, and removed after a set time if the administrator chooses. Ships with the next release.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Data retention and thinning",
+      "summary": "Admin > Data Retention shows every store that grows with its size and what happens as it ages, thins old weather readings and removes old chat files on a schedule, with a dry run, Run Now, a run log and audit entries. Ships with the next release. Later: rollups with minimum and maximum, and more stores.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Mesh owner alerts",
+      "summary": "Owners of mesh nodes hear (email, webhook and a list on My Mesh Nodes) when a router goes quiet or a battery is low, and when it recovers.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Found on Google",
+      "summary": "A sitemap, robots.txt, descriptions and canonical addresses on public pages, noindex on private ones, and Search Console and Bing verification codes in Settings.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "My Account overview and side menu",
+      "summary": "An Overview page where My Account opens, and one left side menu (a drop-down on phones) in groups: Account, Security, My Stations and Community Settings.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Community Settings",
+      "summary": "Chat, Messages and Friends are their own Community section; their settings (who can contact you, being found, blocked members) are one page in My Account.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Private name for the license check",
+      "summary": "Private first and last name on the Profile, kept encrypted and shown to nobody, used to check your amateur license.",
+      "status": "done",
+      "area": "Accounts"
+    },
+    {
+      "title": "Mesh broker keeps its logins",
+      "summary": "The mesh broker now saves the logins it is given, so nodes are no longer refused after the broker restarts.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "Phone menu scrolls anywhere",
+      "summary": "In the open phone menu, long sections such as Aircraft scroll with the whole menu wherever you swipe.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Faster Backups page",
+      "summary": "The Admin backups page no longer opens every backup file each time it loads, so it stays fast as backups grow.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Off-site copy to a NAS over WebDAV with https only",
+      "summary": "Back up to any NAS without opening port 22: WebDAV over https (through your reverse proxy), certificate always checked, plain-language errors in the connection test, and the last successful copy shown. Proven with an automated end-to-end test; the real NAS is for the administrator to try.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Easy off-site backup to a NAS",
+      "summary": "A NAS choice in Off-Site Copy with step-by-step setup (SFTP, a backup-only user, a protected port or VPN) and a connection test.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Radio bridge in the profile and in every chat",
+      "summary": "A Verified Amateur badge and call sign on the profile, a new member page, chats and messages, a Radio panel inside every chat to link it to APRS or the mesh, a how-it-works box on the Chat page, and a clearer Radio page in My Account.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Forward mesh data to the public Meshtastic server",
+      "summary": "A community can choose to have what its gateways send also forwarded to the public Meshtastic server, under its rules. Off until the site and the community turn it on; waiting for a test with one real node.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "End-to-end encryption for chats and messages",
+      "summary": "Encrypted conversations that only the people in them can read, through Matrix and the Element app (decided), with sign-in by the site's own accounts.",
+      "status": "done",
+      "area": "Community"
+    },
+    {
+      "title": "Public source code (AGPL)",
+      "summary": "The portal's code is public under the AGPL on the ArkSignal GitHub organization (ArkSignal-Portal), updated at each release with private infrastructure details left out; the images are built there too.",
+      "status": "done",
+      "area": "Platform"
+    },
+    {
+      "title": "Mesh broker logins stay in step by themselves",
+      "summary": "The site checks every couple of minutes that the mesh broker holds every member's login and sends any that are missing, so an update or a rebuilt broker never leaves a node refused.",
+      "status": "done",
+      "area": "Stations"
+    },
+    {
+      "title": "My Flights diary and flight data exports",
+      "summary": "Downloads, the private diary (detailed times, people, seats), route map with recorded tracks, statistics, CSV, GPX, KML and AirTrail import, export, look-ups, flight pages and sharing by link are built.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Replay of flights and balloons",
+      "summary": "Play back a recorded aircraft flight (or a whole period) on the live map from Flight History, and recorded balloon flights on the Radiosonde Map from the Balloon Flights list, with speed, pause and a slider. Ships with the next release.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Security update check (October 2026)",
+      "summary": "PHP in Planefence is on the patched 8.4.27; the chat server, Element web app and address search (Photon 1.3.0) move to newer releases in the next release. The hub, Nginx Proxy Manager, Portainer and Proxmox update steps are listed in SECURITY_UPDATES_2026-10.md.",
+      "status": "done",
+      "area": "Security"
+    },
+    {
+      "title": "Join page address box: clearer when empty",
+      "summary": "The Join Page Server Address setting looks unset when empty, but the pages then use the Feed host name. Reword the help text and show the fallback address as placeholder text.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Define the Public channel in admin and add it to communities",
+      "summary": "Define the public (default-key) channel once in admin, then add it to mesh communities with one click instead of typing it in each one.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Presets for the public mesh channels",
+      "summary": "A list of the public Meshtastic and MeshCore channels in wide use, including the 500 kHz presets (LongTurbo, MediumTurbo, ShortTurbo), to list on all or chosen mesh communities from Admin > Mesh Communities, or one at a time from a community's Channels page.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Mesh weather on the weather map",
+      "summary": "Mesh nodes with weather sensors are a source on the weather map (Show > Weather Sources > Mesh Nodes), drawn like the other stations and included in the heat map and wind streams.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Friendly names in Heard By",
+      "summary": "Gateways in a node's Heard By table show the node's name, like the rest of the site.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "User name goes to My Account",
+      "summary": "Clicking the user name in the top bar opens My Account.",
+      "status": "done",
+      "area": "Navigation"
+    },
+    {
+      "title": "Notifications in the account group",
+      "summary": "My Account lists Notifications with the account pages, not under Community.",
+      "status": "done",
+      "area": "Navigation"
+    },
+    {
+      "title": "Address and ZIP search in My Places",
+      "summary": "Find a place by address or ZIP when location sharing is not available.",
+      "status": "done",
+      "area": "Account"
+    },
+    {
+      "title": "APRS stations wrongly shown as ambulances",
+      "summary": "A station's kind now follows its symbol table as well as its symbol letter, so ARES, RACES and WinLink stations are no longer drawn as ambulances, fire trucks, police or repeaters.",
+      "status": "done",
+      "area": "APRS"
+    },
+    {
+      "title": "Station and node labels audit",
+      "summary": "Every code-to-label table was checked against the published lists (APRS symbols, Meshtastic roles and hardware, MeshCore types, Remote ID, AIS); misreads were fixed and the sources are written down in LABEL_SOURCES.md.",
+      "status": "done",
+      "area": "Data"
+    },
+    {
+      "title": "Show which stations send UAT (978 MHz)",
+      "summary": "Stations that send UAT through their normal feed are shown with a UAT tag on the station lists and pages, in My Station, Am I Feeding, the admin list, the public data and Service Status.",
+      "status": "done",
+      "area": "Feeders"
+    },
+    {
+      "title": "Private mesh feed and maps",
+      "summary": "Gateways reach a private broker through a WireGuard tunnel. Each community has a private map of every node its private gateways hear, for its team; the site's administrators have one of all communities. Only what the public Meshtastic server would have accepted goes on to the public maps. A team can open a login or tunnel peer again later to see its password or configuration. A site-owned private feed, admin forwarding filters to the public map, site-role access to hidden communities, and read-only mirror logins so a test site can read the production feed.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Send mesh traffic to other MQTT brokers",
+      "summary": "Administrators can define connectors to outside MQTT brokers (another site, a test site, anything) and choose what each one gets: the public or private feed, communities, channels, message types, how exact positions may be, or just what the public Meshtastic server would carry.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Gateway status and Test My Connection",
+      "summary": "Every broker login shows whether its gateway is connected, when it last sent a packet, how many in the last hour and what became of them; a Test My Connection button watches it for a minute and says why nothing arrives; Admin has a Mesh Gateways list; owners are told when a gateway goes silent.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Public side always public, and a view of the public Meshtastic server",
+      "summary": "Anything heard on the public side of the broker is on the public map and forwarded to the public Meshtastic server when the site switch is on; communities only choose what their private feeds pass on. An admin page shows what is sent and why packets are held back, and what is read from the server for Arkansas and the states around it.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Private data on node pages, and how a node was last heard",
+      "summary": "People who may see a community's private data (administrators see all) get a Private Data section on a node's page; every node says whether it was last heard directly over MQTT or through a gateway, and through which broker.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "A Mesh group in Admin, and APRS-IS and MeshCore as outside sources",
+      "summary": "Mesh nodes, communities, gateways, the public Meshtastic server, MeshCore, MQTT export, mirror logins and Mesh Settings are together in Admin; APRS-IS and MeshCore get status pages like the public Meshtastic server and show under Outside Data Sources on Service Status.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "One Public Sharing page and a Public or Private choice for each community",
+      "summary": "A community's sharing and forwarding choices are one page, with the administrators' limits shown below; the community's own team makes it public or private; site role access is one table in Admin.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Private pages as complete as the public ones, with every packet heard",
+      "summary": "The private map and Private Nodes list fill in names, hardware and last-heard times from the public record; neighbor reports from private gateways are kept; each node's private page lists every kind of packet the private gateways heard, read as far as possible (never the words of a text message).",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Hourly forecast with icons on Weather for a Place",
+      "summary": "A sideways-scrolling hour-by-hour strip with icons, temperature, sky, wind and rain chance, opening on today; click another day of the forecast to see its hours; a vertical list on phones. Each hour shows its chance of rain or snow, and sunrise and sunset markers sit where they happen. The expected amount of rain, snow or ice is shown for each hour and as a total for the day.",
+      "status": "done",
+      "area": "Weather"
+    },
+    {
+      "title": "Space station radios and their status on Satellite Passes",
+      "summary": "The space station's six amateur radios (voice repeater, two APRS digipeaters, school contacts, SSTV, Ham TV) with their frequencies, and the newest operator reports on whether each is working, from AMSAT's status service; the amateur radio satellites show their reports too.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "More amateur satellites and the GOES weather satellites",
+      "summary": "Satellite Passes adds AO-123, CAS-3H, JO-97, AO-73, SONATE-2 and NO-44 with frequencies and operator reports, and GOES-19 and GOES-18 with where to aim from the chosen place.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Feeders limited to North America and website links approved",
+      "summary": "A feeder's location must be inside an allowed area (default North America); feeders outside are left off the public pages; a feeder's website link waits for an administrator's approval before it is shown.",
+      "status": "done",
+      "area": "Feeders"
+    },
+    {
+      "title": "Satellite orbit data fetched as soon as a satellite is added",
+      "summary": "The Satellite Orbits update now runs by itself when a chosen satellite has no orbit data yet, so newly added satellites appear on Satellite Passes without waiting for the next daily run.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Doppler shift for every satellite radio",
+      "summary": "Every pass lists the frequencies to dial for each radio, nine steps from rise to set: what to listen on and, for radios you transmit to, what to send on.",
+      "status": "done",
+      "area": "Radio"
+    },
+    {
+      "title": "Different colors for the two lines on mesh and weather charts",
+      "summary": "Channel use and airtime on the mesh node page, and temperature and dew point on weather station pages, keep two distinct colors in every theme.",
+      "status": "done",
+      "area": "Mesh"
+    },
+    {
+      "title": "Feeders anywhere in the world, with protection against bad data",
+      "summary": "Aircraft, ships and drones are kept from stations anywhere. Every upload address has rate limits and checks for data that cannot be true, and a station that keeps sending it is paused, then banned; administrators can release, pause or ban.",
+      "status": "done",
+      "area": "Feeders"
+    },
+    {
+      "title": "Keeping crawlers from overloading Flight History",
+      "summary": "AI training crawlers are asked to stay off the site, no crawler is to open history searches, and one that does anyway is refused or slowed down. Search engines still list the public pages.",
+      "status": "done",
+      "area": "Platform"
+    },
+  {
+   "title": "Every satellite findable, and the passes page opens on your own place",
+   "summary": "Any working amateur radio, weather (GOES, NOAA and others) or station satellite can be searched by name or number on the Satellite Passes page and added for a look. The page opens on the member's own place like the maps do.",
+   "status": "done",
+   "area": "Radio"
+  },
+  {
+   "title": "Hospitals load for every state, and a wider area for mesh and APRS",
+   "summary": "The hospital update asks the Census locator for positions in batches and tries again after a server error, so loading every state no longer fails with a 502. Mesh reads four more states and a bigger box around Arkansas, and APRS reads 600 kilometers.",
+   "status": "done",
+   "area": "Map and Data"
+  },
+  {
+   "title": "County Map: Limit To limits the counties too",
+   "summary": "Choosing one state, one county or the area around a place on the County Map now limits the counties drawn as well as the points on them.",
+   "status": "done",
+   "area": "Map and Data"
+  },
+  {
+   "title": "Signing out lands on the home page with a Sign In button",
+   "summary": "Logging out or being signed out automatically now lands on the home page with a clear message and a Sign In button that returns you to the page you were on. A sign-in page left open keeps its passkey request fresh.",
+   "status": "done",
+   "area": "Accounts"
+  },
+  {"title": "Radiosonde flight charts, one-station view, and platform updates", "summary": "The flight page charts satellites, battery, RSSI, frequency and messages per station; a flight can be opened as one station heard it; Python 3.14, Alpine 3.24 and library updates with scan findings fixed.", "status": "done", "area": "Radiosondes"},
+  {"title": "Whole stack kept current: hub, containers and third-party software", "summary": "The hub system, Docker, Nginx Proxy Manager, Portainer and the databases were updated, Matrix chat moved to Synapse 1.167.0 and Element 1.12.36, and Dependabot now watches every service image so updates arrive as pull requests.", "status": "done", "area": "Platform"},
+  {"title": "Radiosonde flight page works again", "summary": "A script slip from 1.9.26 left radiosonde flight pages with no map, charts or telemetry; fixed, and the script check now covers every flight page.", "status": "done", "area": "Radiosondes"},
+    {
+      "title": "Feed AIS and ACARS with the standard tools",
+      "summary": "AIS-Catcher posts straight to the site with one option, and ACARS, VDL2 and HFDL can be sent from acars_router, acarsdec, dumpvdl2 and dumphfdl over UDP or TCP with no bridge.",
+      "status": "done",
+      "area": "Feeding"
+    },
+    {
+      "title": "AIS Feeders page and AIS Feeder Statistics",
+      "summary": "Vessel receivers get a public Feeders page, a page each, and a Grafana statistics dashboard like the aircraft one.",
+      "status": "done",
+      "area": "Feeding"
+    }
+  ]
+}

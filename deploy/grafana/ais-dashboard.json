@@ -1,0 +1,535 @@
+{
+ "uid": "ais",
+ "title": "AIS Feeder Statistics",
+ "tags": [
+  "ais",
+  "portal"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "1m",
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "editable": true,
+ "annotations": {
+  "list": []
+ },
+ "description": "AIS receiver statistics from the portal. Receiver names only, as the members chose to show them; no locations or upload addresses. Pick a station at the top to look at one.",
+ "templating": {
+  "list": [
+   {
+    "name": "station",
+    "label": "Station",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ultrafeeder-prom"
+    },
+    "query": {
+     "query": "label_values(adsb_portal_ais_station_online, station)",
+     "refId": "stations"
+    },
+    "definition": "label_values(adsb_portal_ais_station_online, station)",
+    "refresh": 2,
+    "sort": 1,
+    "multi": true,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "hide": 0
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Feeders Online",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_stations_online",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Feeders Set Up",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_stations_total",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Vessels Heard Lately",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_vessels_now",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Vessels in 24 Hours",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_vessels_24h",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Feeders Online",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_stations_online",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "legendFormat": "online"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Vessels Heard Lately",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_vessels_now",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "legendFormat": "vessels"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Messages per Second by Station",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "rate(adsb_portal_ais_station_messages_total{station=~\"$station\"}[5m])",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "legendFormat": "{{station}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Vessels Heard Lately by Station",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_station_vessels_now{station=~\"$station\"}",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "legendFormat": "{{station}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Station Uptime, Last 24 Hours (%)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 24,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "adsb_portal_ais_station_uptime_percent_24h{station=~\"$station\"}",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "legendFormat": "{{station}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "bargauge",
+   "title": "Messages by Station, Last 24 Hours",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 27,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "sort_desc(adsb_portal_ais_station_messages_24h{station=~\"$station\"})",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "legendFormat": "{{station}}",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 11,
+   "type": "bargauge",
+   "title": "Vessels by Station, Last 24 Hours",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ultrafeeder-prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 27,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "expr": "sort_desc(adsb_portal_ais_station_vessels_24h{station=~\"$station\"})",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ultrafeeder-prom"
+     },
+     "legendFormat": "{{station}}",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  }
+ ]
+}

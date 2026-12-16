@@ -1,0 +1,8 @@
+<details class="panel setsec" id="sec-records" open><summary><span class="role-name">Records</span></summary><div class="secbody">
+  <table class="facts">
+    {% for label, key, f in (('Highest temperature', 'high', 'temp_f'), ('Lowest temperature', 'low', 'temp_f'), ('Strongest gust', 'gust', 'gust_mph'), ('Most rain in a day', 'rain', 'rain_day_in')) %}
+    <tr><th>{{ label }}</th>{% if rec[key] %}<td class="mono">{{ conv(f, rec[key].v, units)[0] }} {{ conv(f, rec[key].v, units)[1] }}</td><td class="dim">{{ rec[key].t | localtime("%b %-d, %Y") }}</td>{% else %}<td class="mono">-</td><td></td>{% endif %}</tr>
+    {% endfor %}
+  </table>
+  <div class="help">{{ rec_note or 'Since this station began reporting to the site.' }}</div>
+</div></details>

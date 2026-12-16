@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  # The hub's readsb (9274) and telegraf (9273) metrics. The dashboard expects the job name "ultrafeeder".
+  - job_name: "ultrafeeder"
+    static_configs:
+      - targets: ["hub:9273", "hub:9274"]
+  # The portal's own feeder statistics (station IDs, online, rates, uptime; no locations). Feeds the "Network Feeders" dashboard.
+  - job_name: "portal"
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["adsb-portal:8430"]
+  # The UAT aircraft the stations deliver, in the series names the Ultrafeeder dashboard's UAT panels expect from a local dump978 (the hub has no 978 MHz radio of its own).
+  - job_name: "dump978"
+    metrics_path: /metrics/dump978
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["adsb-portal:8430"]

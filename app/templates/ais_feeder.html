@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ f.name }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>{{ f.name }}</span></h1>
+<div class="sub">AIS feeder{% if f.place %} &middot; {{ f.place }}{% endif %}</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/ais/feeders/">All AIS Feeders</a> {% if ais_feeder_stats %}<a class="btn neutral" href="/view/ais-stats?station={{ f.name | urlencode }}">Statistics</a> {% endif %}<a class="btn" href="/ais/map">Vessel Traffic Map</a></div></div>
+
+<div class="panel strip" style="margin-bottom:12px">
+  <div><div class="tv">{{ 'Online' if f.online else 'Offline' }}</div><div class="tl">{% if f.last_report %}Last heard <time class="ts" datetime="{{ f.last_report.isoformat() }}" data-fmt="dt">{{ f.last_report }}</time>{% else %}Nothing heard yet{% endif %}</div></div>
+  <div><div class="tv">{{ '{:,}'.format(f.msgs_day) }}</div><div class="tl">Messages in 24 hours</div></div>
+  <div><div class="tv">{{ f.vessels_now }}</div><div class="tl">Vessels heard lately</div></div>
+  <div><div class="tv">{{ f.vessels_day }}</div><div class="tl">Vessels in 24 hours</div></div>
+  <div><div class="tv">{{ '%.1f' % f.uptime }}%</div><div class="tl">Uptime, last 24 hours</div></div>
+</div>
+
+<div class="panel"><h3 style="margin-top:0">Messages per Hour, Last {{ days }} Days</h3>{{ chart }}</div>
+
+<div class="panel tpanel" style="margin-top:14px"><h3 style="margin-top:0">Vessels It Heard Last</h3>
+  <div class="tbox"><table class="sortable" id="aisfeeder-vessels"><thead><tr><th data-sort="text">Name</th><th data-sort="num">MMSI</th><th data-sort="text">Kind</th><th data-sort="num">Heard</th></tr></thead><tbody>
+  {% for v in vessels %}<tr><td><a href="/ais/{{ v.mmsi }}">{{ v.name or 'No name yet' }}</a></td><td class="mono">{{ v.mmsi }}</td><td>{{ v.type_name }}</td><td class="mono" data-v="{{ v.last_seen.timestamp() }}"><time class="ts" datetime="{{ v.last_seen.isoformat() }}" data-fmt="dt">{{ v.last_seen }}</time></td></tr>
+  {% else %}<tr><td colspan="4" class="dim">No vessels yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="dim" style="font-size:.78rem;margin-top:6px">{{ credit }}.</div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{# Today Against History on My Weather (app/almanac.py), fetched after the page is drawn: the forecast drawn on the day's own record and average range. #}
+{% if a %}{% for d in a.days %}{% set have = d.rec_low is not none and d.rec_high is not none and d.rec_high > d.rec_low %}
+<div class="scale"><b>{{ d.label }}</b>
+  {% if have %}{% set lo = d.rec_low %}{% set per = 100 / (d.rec_high - d.rec_low) %}<div class="track" role="img" aria-label="Forecast against the average and record temperatures"><span class="rec"></span>
+    {% if d.avg_low is not none and d.avg_high is not none %}<span class="avg" style="left:{{ ((d.avg_low - lo) * per) | round(1) }}%;width:{{ ((d.avg_high - d.avg_low) * per) | round(1) }}%"></span>{% endif %}
+    {% if d.fc_low is not none and d.fc_high is not none and d.fc_high > d.fc_low %}<span class="fcst" style="left:{{ ([[(d.fc_low - lo) * per, 0] | max, 100] | min) | round(1) }}%;width:{{ ([(d.fc_high - d.fc_low) * per, 100] | min) | round(1) }}%"></span>{% endif %}
+    {% for v in (d.fc_low, d.fc_high) %}{% if v is not none %}{% set at = [[(v - lo) * per, 0] | max, 100] | min %}<span class="dot" style="left:{{ at | round(1) }}%"></span><span class="lab up" style="left:{{ ([[at, 6] | max, 94] | min) | round(1) }}%">{{ temp(v) }}</span>{% endif %}{% endfor %}
+    <span class="lab dn" style="left:0;transform:none">{{ temp(d.rec_low) }} <span class="dim">{{ d.rec_low_year or '' }}</span></span><span class="lab dn" style="right:0;transform:none">{{ temp(d.rec_high) }} <span class="dim">{{ d.rec_high_year or '' }}</span></span>
+  </div>{% endif %}
+  <div class="dim" style="font-size:.85rem">Average {{ temp(d.avg_low) }} to {{ temp(d.avg_high) }}{% if d.fc_high is not none and d.avg_high is not none %}{% set diff = d.fc_high - d.avg_high %}; the high is {{ 'about average' if diff | abs < 3 else ('warmer than usual' if diff > 0 else 'cooler than usual') }}{% endif %}.</div>
+</div>{% endfor %}
+<div class="key"><span><i style="background:var(--acc)"></i>Forecast</span><span><i style="background:rgba(79,179,255,.45)"></i>Average</span><span><i style="background:rgba(127,150,180,.3)"></i>Record low to record high</span></div>
+{% if a.rain is not none %}{% set top = [a.rain, a.rain_avg or 0, 0.01] | max %}<div class="bars"><span>Rain since January 1</span><span><span class="b" style="width:{{ (a.rain / top * 100) | round(1) }}%"></span></span><b class="mono">{{ rain(a.rain) }}</b>
+  <span class="dim">Average by now</span><span><span class="b" style="opacity:.4;width:{{ ((a.rain_avg or 0) / top * 100) | round(1) }}%"></span></span><b class="mono dim">{{ rain(a.rain_avg) }}</b></div>{% endif %}
+<div class="help">Climate station {{ a.station }}, {{ a.miles }} miles away. Averages are 1991 to 2020. NOAA Regional Climate Centers.</div>
+{% else %}<p class="dim" style="margin:0">No climate record is available for this spot right now.</p>{% endif %}

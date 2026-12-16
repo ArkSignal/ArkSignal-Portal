@@ -1,0 +1,12 @@
+{# The two selects of the country and state filter (app/geo.py), for inside a page's own filter form. `place` is what geo.apply() or geo.sql() returned. #}
+{% if place %}
+<div><label for="pf-country">Country</label>
+  <select id="pf-country" name="country" data-submit-on-change><option value="all">All Countries</option>
+    {% for code, label, n in place.countries %}<option value="{{ code }}" {{ 'selected' if code == place.country }}>{{ label }}{{ ' (%d)' % n if n is not none }}</option>{% endfor %}
+    {% if place.nowhere or place.country == 'none' %}<option value="none" {{ 'selected' if place.country == 'none' }}>At Sea or Location Not Given ({{ place.nowhere }})</option>{% endif %}
+  </select></div>
+{% if place.regions %}<div><label for="pf-region">State or Province</label>
+  <select id="pf-region" name="region" data-submit-on-change><option value="">All</option>
+    {% for code, label, n in place.regions %}<option value="{{ code }}" {{ 'selected' if code == place.region }}>{{ label }}{{ ' (%d)' % n if n is not none }}</option>{% endfor %}
+  </select></div>{% endif %}
+{% endif %}

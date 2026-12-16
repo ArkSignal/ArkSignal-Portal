@@ -1,0 +1,8 @@
+{# Where it has been: signed-in members choose how far back (the same bar on APRS stations and mesh nodes). Needs track_choices and track_hours; `track_points` for the note. #}
+<div class="trackbar">
+  <b>Track</b>
+  {% if current_user.is_authenticated %}
+  <span class="seg" style="margin:0"><a class="{{ 'on' if not track_hours }}" href="{{ request.path }}">{{ track_base }}</a>{% for h, label in track_choices %}<a class="{{ 'on' if track_hours == h }}" href="?track={{ h }}">{{ label }}</a>{% endfor %}</span>
+  {% if track_hours %}<span class="dim">{% if track_points > 1 %}{{ track_points }} points kept in this time.{% else %}No movement is kept for this time.{% endif %}</span>{% endif %}
+  {% else %}<span class="dim"><a href="/my/login?next={{ request.path | urlencode }}">Sign in</a> to see where it has been.</span>{% endif %}
+</div>

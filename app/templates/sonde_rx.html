@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ f.serial }} Heard by {{ call }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1>{{ f.serial }} <span>Heard by {{ call }}</span></h1>
+<div class="sub">The flight as this receiving station heard it: the balloon's position at each message {{ call }} received, colored by how strong the signal was.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/sondes/{{ f.serial }}">Back to the Flight</a> {% if s %}<a class="btn neutral" href="/sondes/stations/{{ call | callurl }}">About {{ call }}</a>{% endif %}</div></div>
+{% if not full %}<div class="flash info">This flight was recorded before the full record of each station began, so only the positions where {{ call }} had the strongest signal are shown. Flights recorded from now on show everything {{ call }} heard.</div>{% endif %}
+<div class="dash pair">
+  <div class="panel c8 mapcard"><div id="rxmap" class="fill" style="min-height:420px"></div>
+    <div class="dim" style="font-size:.8rem;padding:6px 12px">Grey is the whole flight. The colored line is what {{ call }} heard: <span style="color:#3ee6a8">&#9632;</span> strong &nbsp;<span style="color:#ffd24f">&#9632;</span> fair &nbsp;<span style="color:#ff6b6b">&#9632;</span> weak.{% if pos %} The orange dot is the station{% if approx %} (its position is approximate){% endif %}.{% endif %}</div></div>
+  <div class="panel c4"><table class="facts" id="rx-facts"></table></div>
+</div>
+<h3>Signal Over the Flight</h3>
+<div class="charts3">
+  <div class="wxchart"><h3>Signal to Noise</h3><div id="rx-snr"></div><div class="dim" style="font-size:.8rem">Signal-to-noise ratio (dB) of each message, by time since launch</div></div>
+  <div class="wxchart"><h3>Distance</h3><div id="rx-km"></div><div class="dim" style="font-size:.8rem">{% if sees %}How far the balloon was from {{ call }} when it was heard{% else %}Shown only where the station's owner shares its exact position{% endif %}</div></div>
+  <div class="wxchart"><h3>Altitude Heard</h3><div id="rx-alt"></div><div class="dim" style="font-size:.8rem">Balloon height at each message {{ call }} received</div></div>
+</div>
+<p class="dim" style="font-size:.8rem">Station details and telemetry: SondeHub, Creative Commons BY-SA 2.0.</p>
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/safehtml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/sondechart.js"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var H = {{ heard | tojson }}, W = {{ whole | tojson }}, ST = {{ stats | tojson }}, POS = {{ (pos or None) | tojson }}, CALL = {{ call | tojson }}, SEES = {{ sees | tojson }};
+  var $ = function (id) { return document.getElementById(id); };
+  var map = L.map("rxmap", {center: [34.8, -92.3], zoom: 7});
+  L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
+  var bounds = [];
+  var whole = W.lat.map(function (a, i) { return [a, W.lon[i]]; });
+  if (whole.length) { L.polyline(whole, {color: "#7a8699", weight: 2, opacity: .7, interactive: false}).addTo(map); bounds = bounds.concat(whole); }
+  var gap = {{ gap }};
+  function col(v) { return v == null ? "#4fb3ff" : v >= 15 ? "#3ee6a8" : v >= 8 ? "#ffd24f" : "#ff6b6b"; }
+  for (var i = 1; i < H.t.length; i++) {
+    if (H.t[i] - H.t[i - 1] > gap) continue;   // a break in reception is left as a gap
+    L.polyline([[H.lat[i - 1], H.lon[i - 1]], [H.lat[i], H.lon[i]]], {color: col(H.snr[i]), weight: 4, opacity: .95, interactive: false}).addTo(map);
+  }
+  H.lat.forEach(function (a, i) { bounds.push([a, H.lon[i]]); });
+  if (POS) { L.circleMarker(POS, {radius: 7, color: "#ffb454", weight: 2, fillOpacity: .8}).addTo(map).bindTooltip(CALL); bounds.push(POS); }
+  if (POS && ST.far_i != null) { var fi = ST.far_i; L.polyline([POS, [H.lat[fi], H.lon[fi]]], {color: "#ffb454", weight: 1, dashArray: "5 6", interactive: false}).addTo(map); L.circleMarker([H.lat[fi], H.lon[fi]], {radius: 6, color: "#fff", weight: 2, fillColor: "#ffb454", fillOpacity: 1}).addTo(map).bindTooltip("Farthest heard: " + ArkUnits.text.dist(ST.far_km) + (ST.far_alt != null ? " at " + ArkUnits.text.alt(ST.far_alt) : "")); }
+  if (bounds.length) map.fitBounds(L.latLngBounds(bounds), {padding: [40, 40], maxZoom: 12});
+  function row(l, v) { return "<tr><th>" + l + "</th><td>" + v + "</td></tr>"; }
+  function when(iso) { return iso ? (window.fmtTime ? window.fmtTime(new Date(iso), "dt") : iso) : "-"; }
+  var rows = [row("Messages received", ST.messages), row("First heard", when(ST.first)), row("Last heard", when(ST.last)),
+              row("Best signal", ST.best_snr != null ? ST.best_snr.toFixed(1) + " dB" : "-"), row("Average signal", ST.avg_snr != null ? ST.avg_snr + " dB" : "-"),
+              row("Lowest balloon heard", ST.lowest_alt != null ? ArkUnits.text.alt(ST.lowest_alt) : "-"), row("Highest balloon heard", ST.highest_alt != null ? ArkUnits.text.alt(ST.highest_alt) : "-")];
+  if (SEES) rows.push(row("Farthest heard", ST.far_km != null ? ArkUnits.text.dist(ST.far_km) + (ST.far_alt != null ? " at " + ArkUnits.text.alt(ST.far_alt) : "") : "-"));
+  $("rx-facts").innerHTML = rows.join("");
+  var t0 = H.t[0], x = H.t.map(function (v) { return (v - t0) / 60; }), C = SondeCharts, AU = ArkUnits.alt(1), DU = ArkUnits.dist(1);
+  var xf = function (v) { return Math.round(v); };
+  C.line($("rx-snr"), {x: x, xlabel: "Time (min)", xfmt: xf, ylabel: "dB", series: [{y: H.snr, color: "#4fb3ff", label: "Signal", unit: "dB"}]});
+  C.line($("rx-km"), {x: x, xlabel: "Time (min)", xfmt: xf, ylabel: "Distance (" + DU.u + ")", series: [{y: H.km.map(function (v) { return v == null ? null : v * DU.v; }), color: "#ffb454", label: "Distance", unit: DU.u}]});
+  C.line($("rx-alt"), {x: x, xlabel: "Time (min)", xfmt: xf, ylabel: "Altitude (" + AU.u + ")", yfmt: xf, series: [{y: H.alt.map(function (v) { return v == null ? null : v * AU.v; }), color: "#3ee6a8", label: "Altitude", unit: AU.u}]});
+})();
+</script>
+{% include "partials/_sondecredit.html" %}
+{% endblock %}

@@ -1,0 +1,9 @@
+<details class="panel setsec c12" id="sec-charts" open><summary><span class="role-name">Charts</span></summary><div class="secbody">
+  <div class="subnav" style="margin-bottom:10px">{% for k, v in periods.items() %}<a class="{{ 'active' if k == period }}" href="?period={{ k }}&amp;units={{ units }}">{{ v[0] }}</a>{% endfor %}</div>
+  <div class="charts3">
+  {% for title, svg, caption, legend in charts %}
+  <div class="wxchart"><h3><svg class="wxi tile-i"><use href="#wxi-{{ {'Temperature': 'temp', 'Humidity': 'drop', 'Pressure': 'press', 'Wind': 'wind', 'Rain': 'rain', 'Sun': 'sun'}[title] }}"/></svg>{{ title }}</h3>{{ svg }}
+  <div class="dim" style="font-size:.8rem">{{ caption }}{% for c, l in legend %} &nbsp; <span style="color:{{ c }}">&#9632;</span> {{ l }}{% endfor %}</div></div>
+  {% endfor %}
+  </div>
+</div></details>
