@@ -61,7 +61,7 @@
     async function go() {
       if (!on) return;
       var me = ++seq; if (ctl) ctl.abort(); ctl = window.AbortController ? new AbortController() : null;
-      var dd = days(), alt = o.altitude(), b = map.getBounds().pad(0.1), zz = Math.max(3, Math.min(13, Math.round(map.getZoom())));
+      var dd = days(), alt = o.altitude ? o.altitude() : {min: null, max: null}, b = map.getBounds().pad(0.1), zz = Math.max(3, Math.min(13, Math.round(map.getZoom())));
       z = zz; cells = {}; cell = 360 / (256 * Math.pow(2, z)) * 4;
       state = {loading: true, days: dd.list.length, found: 0, asked: 0, cells: 0, truncated: false, error: ""}; say(); draw();
       for (var i = 0; i < dd.list.length; i++) {
@@ -70,7 +70,7 @@
         if (i === 0) q.set("until", Math.floor(dd.to.getTime() / 1000)); if (i === dd.list.length - 1) q.set("since", Math.floor(dd.from.getTime() / 1000));
         if (dd.list.length === 1) { q.set("since", Math.floor(dd.from.getTime() / 1000)); q.set("until", Math.floor(dd.to.getTime() / 1000)); }
         try {
-          var r = await fetch("/api/history/heat.json?" + q.toString(), {signal: ctl ? ctl.signal : undefined, cache: "no-store"});
+          var r = await fetch("" + (o.url || "/api/history/heat.json") + "?" + q.toString(), {signal: ctl ? ctl.signal : undefined, cache: "no-store"});
           if (me !== seq) return;
           if (!r.ok) throw new Error("HTTP " + r.status);
           var j = await r.json(); if (me !== seq) return;
@@ -83,7 +83,7 @@
           state.error = "The history could not be loaded."; break;
         }
       }
-      if (me === seq) { state.loading = false; if (!state.found && !state.error) state.error = "The hub has no history for this period."; say(); }
+      if (me === seq) { state.loading = false; if (!state.found && !state.error) state.error = o.none || "The hub has no history for this period."; say(); }
     }
     function show(v) {
       on = !!v; pane.style.display = on ? "" : "none";
@@ -94,7 +94,7 @@
     map.on("resize", function () { if (on) draw(); });
     pane.style.display = "none";
     return {show: show, refresh: refresh, style: function (s) { opt.radius = s.radius || opt.radius; opt.strength = s.strength || opt.strength; if (on) draw(); },
-            legend: function () { return '<div class="heatbar" style="height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(30,110,235,.6),rgb(30,200,220),rgb(90,220,90),rgb(250,220,40),rgb(255,130,30),rgb(240,40,40))"></div><div style="display:flex;justify-content:space-between;font-size:.74rem" class="dim"><span>Fewer flights</span><span>More flights</span></div>'; },
+            legend: function () { return '<div class="heatbar" style="height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(30,110,235,.6),rgb(30,200,220),rgb(90,220,90),rgb(250,220,40),rgb(255,130,30),rgb(240,40,40))"></div><div style="display:flex;justify-content:space-between;font-size:.74rem" class="dim"><span>Fewer '+ (o.noun || "flights") +'</span><span>More '+ (o.noun || "flights") +'</span></div>'; },
             state: function () { return state; }, cells: function () { return Object.keys(cells).length; }};
   }
   window.ArkHeat = {create: create};

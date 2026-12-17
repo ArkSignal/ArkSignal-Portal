@@ -5,9 +5,10 @@ import io
 import json
 import math
 from datetime import datetime, timezone
+from urllib.parse import urlencode
 from xml.sax.saxutils import escape
 
-from flask import Blueprint, Response, abort, jsonify, render_template, request
+from flask import Blueprint, Response, abort, jsonify, redirect, render_template, request
 from flask_login import current_user, login_required
 
 from . import aisdecode
@@ -162,9 +163,54 @@ def history_export():
 
 @bp.route("/ais/replay")
 def replay_page():
+    """The Replay is a mode of the Vessel Traffic Map, like the aircraft Replay is of the Live Map: this address opens the map in it (old links and the trip Replay links keep working)."""
     _need()
-    from .ais import CATEGORIES
-    return render_template("ais_replay.html", cats=CATEGORIES, keep=cfg_int("ais_keep_hours"), max_hours=cfg_int("ais_replay_max_hours"), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"))
+    q = request.args
+    p = {"replay": str(int(float(q.get("start") or 0)) or 1), "replaySpeed": "60"}
+    if q.get("mmsi", "").isdigit():
+        p["mmsi"] = q["mmsi"]
+    return redirect("/ais/map?" + urlencode(p))
+
+
+@bp.route("/api/ais/heat.json")
+def heat_data():
+    """The positions of one UTC day (or part of it) added up on a grid, for the heat map: the same answer as /api/history/heat.json, cells = [[lat, lon, count], ...] at cell centers."""
+    _need()
+    from .histchunks import cell_degrees
+
+    def num(name):
+        v = request.args.get(name, "")
+        try:
+            return float(v) if v != "" else None
+        except ValueError:
+            abort(400)
+    try:
+        day = datetime.fromisoformat(request.args.get("day", "")).replace(tzinfo=timezone.utc)
+    except ValueError:
+        abort(400)
+    z = max(2, min(14, int(num("z") or 8)))
+    lo, hi = day.timestamp(), day.timestamp() + 86400
+    since, until = num("since"), num("until")
+    if since is not None:
+        lo = max(lo, since)
+    if until is not None:
+        hi = min(hi, until)
+    cell = cell_degrees(z)
+    s, w, n, e = (num(k) for k in ("south", "west", "north", "east"))
+    box, par = "", []
+    if None not in (s, w, n, e):
+        box, par = " AND p.lat BETWEEN %s AND %s AND p.lon BETWEEN %s AND %s", [s - cell, n + cell, w - cell, e + cell]
+    rows = get_db().execute("SELECT floor((p.lat+90)/%s)::int AS r, floor((p.lon+180)/%s)::int AS c, count(*) AS n FROM ais_positions p WHERE p.ts >= to_timestamp(%s) AND p.ts < to_timestamp(%s) "
+                            "AND p.mmsi NOT IN (SELECT mmsi FROM ais_hidden)" + box + " GROUP BY 1, 2", [cell, cell, lo, hi] + par).fetchall()
+    out = [[round((r["r"] + .5) * cell - 90, 5), round((r["c"] + .5) * cell - 180, 5), r["n"]] for r in rows]
+    limit = max(1000, cfg_int("heat_max_cells"))
+    truncated = len(out) > limit
+    if truncated:
+        out.sort(key=lambda c: -c[2])
+        out = out[:limit]
+    resp = jsonify({"day": day.date().isoformat(), "z": z, "cell": cell, "found": 1 if rows else 0, "asked": 1, "truncated": truncated, "cells": out})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @bp.route("/api/ais/replay.json")

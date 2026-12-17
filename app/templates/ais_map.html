@@ -19,8 +19,37 @@
       <div class="lv-row"><label><input type="checkbox" id="av-air"> Show aircraft on this map</label></div>
       <div class="help dim" style="font-size:.78rem;margin-top:6px">The aircraft this site hears right now. Click one for its details on the Aircraft Map.</div>
     </div></details>
+    <details class="fsec" data-k="past"><summary><span class="ic">&#9202;</span>Past Traffic<span class="fbadge" data-fb="past"></span></summary><div class="fbody">
+    <div class="lv-row"><label title="Play back the vessel positions the portal kept, on this map (key Y)"><input type="checkbox" id="h-replay"> Replay</label>
+      <label title="Where vessels were during a period, from the positions the portal kept"><input type="checkbox" id="h-heat"> Heat map</label></div>
+    <div id="h-heatopts" style="display:none">
+      <div class="lv-sub">Heat Map Period</div>
+      <select id="h-dur">{% for k, l in heat_durations %}{% if k | float <= past.heatMaxDays * 24 %}<option value="{{ k }}">{{ l }}</option>{% endif %}{% endfor %}<option value="custom">Pick dates...</option></select>
+      <div class="lv-sub">Ending</div>
+      <select id="h-end">{% for k, l in heat_ends %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+      <div id="h-customrow" style="display:none"><div class="lv-row"><label>From <input type="datetime-local" id="h-from"></label></div><div class="lv-row"><label>To <input type="datetime-local" id="h-to"></label></div>
+        <div class="help dim" style="font-size:.78rem;margin-top:4px">Up to {{ past.heatMaxDays }} days (the time the portal keeps vessel positions). Times are in the time zone chosen for the site.</div></div>
+      <div class="lv-row"><label>Strength <select id="h-strength"><option value="low">Low</option><option value="mid">Medium</option><option value="high">High</option></select></label>
+        <label>Spread <select id="h-radius"><option value="small">Small</option><option value="mid">Medium</option><option value="large">Large</option></select></label></div>
+      <div id="h-status" class="dim" style="font-size:.8rem;margin-top:6px"></div>
+    </div>
+    </div></details>
 {% endcall %}
+<div id="lv-replay" class="lv-replay" style="display:none" role="group" aria-label="Replay of past vessel traffic">
+  <div class="rp-top"><b>Replay</b> <span id="rp-time" class="mono"></span> <span id="rp-state" class="dim"></span><button class="btn small neutral" type="button" id="rp-live" style="margin:0 0 0 auto">Back to Live</button></div>
+  <div class="rp-ctl">
+    <button class="btn small neutral" type="button" id="rp-b5" title="Back five minutes">&minus;5 min</button><button class="btn small neutral" type="button" id="rp-b1" title="Back one minute">&minus;1 min</button>
+    <button class="btn small" type="button" id="rp-play">Play</button>
+    <button class="btn small neutral" type="button" id="rp-f1" title="Forward one minute">+1 min</button><button class="btn small neutral" type="button" id="rp-f5" title="Forward five minutes">+5 min</button>
+    <label>Speed <select id="rp-speed"><option value="10">10x</option><option value="30">30x</option><option value="60">60x</option><option value="120">120x</option><option value="300">300x</option><option value="900">900x</option></select></label>
+    <label>Date <input type="date" id="rp-date"></label><label>Time <input type="time" id="rp-clock"></label>
+  </div>
+  <input type="range" id="rp-slide" min="0" max="1439" step="1" aria-label="Time of day">
+</div>
 {{ boot("/ais/map", "av") }}
+<script nonce="{{ csp_nonce() }}" src="/static/aisreplay.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/heatlayer.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/pasttraffic.js?v={{ app_version }}"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/vesselicons.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/static/colocate.js"></script>
@@ -33,21 +62,22 @@
   L.control.zoom({position: "bottomright"}).addTo(map);
   var state = {q: q.get("q") || "", cat: "", mins: {{ persist | int }}, moving: false, trail: true, sortKey: "last_seen", sortDir: -1};
   var shell = S.start({map: map, layers: {{ layers | tojson }}, key: "av", url: "/ais/map", cfg: {tile: {{ tile_url | tojson }}, attr: {{ tile_attr | tojson }}, labelScale: {{ label_scale | int }}, labelBg: {{ label_bg | tojson }}, wxRefresh: {{ wx_refresh | int }}},
-    share: function () { return {q: state.q, mmsi: cardId || ""}; }, legend: function () { return legend(); }});
+    share: function () { var o = {q: state.q, mmsi: cardId || replayMmsi}; if (past) { var p = new URLSearchParams(); past.params(p); p.forEach(function (v, k) { o[k] = v; }); } return o; }, legend: function () { return legend(); }});
   var CATS = {{ cats | tojson }}, FRESH = {{ underway | int }} * 60000;
-  var vessels = [], marks = {}, group = L.layerGroup().addTo(map), trailG = L.layerGroup().addTo(map), cardId = null, dotScale = parseInt(S.pref("av.dot"), 10) || 100;
+  var replayMmsi = (q.get("mmsi") || "").match(/^\d+$/) && q.has("replay") ? q.get("mmsi") : "", vessels = [], marks = {}, group = L.layerGroup().addTo(map), trailG = L.layerGroup().addTo(map), cardId = null, dotScale = parseInt(S.pref("av.dot"), 10) || 100;
   var LE = ArkLabels.create(map), LABM = S.pref("av.labels") || "name";
   $("m-display").innerHTML = '<div class="lv-sub">Vessel Labels</div><select id="av-labels"><option value="name">Name</option><option value="none">No labels</option></select>';
   $("av-labels").value = LABM; $("av-dot").value = String(dotScale); $("q").value = state.q;
   function color(v) { return (CATS[v.category] || CATS.unknown)[1]; }
   var shapeSvg = VesselIcons.svg, turn = VesselIcons.heading;   // static/vesselicons.js, shared with the aircraft map's Vessels layer
-  function ago(iso) { var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
-  function fresh(v) { return (Date.now() - new Date(v.last_seen).getTime()) < FRESH; }
+  function ago(iso) { var m = Math.max(0, Math.round((clock() - new Date(iso).getTime()) / 60000)); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
+  var past = null, clock = function () { return past && past.replayOn() && past.player() && past.player().time() ? past.player().time() : Date.now(); };   // a Replay moves the clock of the map
+  function fresh(v) { return (clock() - new Date(v.last_seen).getTime()) < FRESH; }
   function match(v) {
     if (v.lat == null) return false;
     if (state.cat && v.category !== state.cat) return false;
     if (state.moving && !(v.speed > 0.5)) return false;
-    if ((Date.now() - new Date(v.last_seen).getTime()) > state.mins * 60000) return false;
+    if ((clock() - new Date(v.last_seen).getTime()) > state.mins * 60000) return false;
     var t = state.q.trim().toLowerCase();
     return !t || ((v.name || "") + " " + v.mmsi + " " + (v.callsign || "") + " " + (v.destination || "")).toLowerCase().indexOf(t) >= 0;
   }
@@ -75,13 +105,14 @@
   function legend() {
     var h = "<h6>Vessels</h6>";
     Object.keys(CATS).forEach(function (k) { h += '<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span style="display:inline-block;width:18px;height:18px">' + shapeSvg(k, CATS[k][1], 18, 0, false) + "</span>" + esc(CATS[k][0]) + "</div>"; });
-    return h + '<div class="dim" style="font-size:.76rem;margin-top:6px">A solid icon was heard in the last {{ underway }} minutes; a faint one is quiet and leaves the map after {{ persist }} minutes, like an aircraft. The bow points the way the vessel is headed. Positions are what each vessel broadcast, received by members\' own AIS receivers.</div>';
+    return h + (past ? past.heatLegend() : "") + '<div class="dim" style="font-size:.76rem;margin-top:6px">A solid icon was heard in the last {{ underway }} minutes; a faint one is quiet and leaves the map after {{ persist }} minutes, like an aircraft. The bow points the way the vessel is headed. Positions are what each vessel broadcast, received by members\' own AIS receivers.</div>';
   }
   function renderChips() {
     var c = [];
     if (state.q) c.push(["q", "Search: " + state.q]);
     if (state.cat) c.push(["cat", CATS[state.cat][0]]);
     if (state.moving) c.push(["moving", "Moving only"]);
+    if (replayMmsi) c.push(["rm", "Replay of MMSI " + replayMmsi]);
     $("lv-chips").innerHTML = c.map(function (x) { return '<span class="chip" data-c="' + x[0] + '">' + esc(x[1]) + "<b>×</b></span>"; }).join("") + (c.length > 1 ? '<span class="chip chipall" data-c="all">Clear all</span>' : "");
   }
   $("lv-chips").addEventListener("click", function (e) {
@@ -89,6 +120,7 @@
     if (k === "q" || k === "all") { state.q = ""; $("q").value = ""; }
     if (k === "cat" || k === "all") { state.cat = ""; $("av-cat").value = ""; }
     if (k === "moving" || k === "all") { state.moving = false; $("av-moving").checked = false; }
+    if (k === "rm" || k === "all") { replayMmsi = ""; if (past && past.replayOn() && past.player()) past.player().seek(past.player().time()); }
     render();
   });
   var COLS = [["name", "Name"], ["type_name", "Kind"], ["last_seen", "Heard"]];
@@ -114,7 +146,7 @@
     $("c-follow").onclick = function () { map.setView([v.lat, v.lon], Math.max(map.getZoom(), 12)); };
     $("c-close").onclick = function () { cardId = null; card.style.display = "none"; $("lv").classList.remove("has-card"); trailG.clearLayers(); render(); };
     if (zoom) map.setView([v.lat, v.lon], Math.max(map.getZoom(), 12));
-    if (state.trail) fetch("/api/ais/" + v.mmsi + ".json").then(function (r) { return r.json(); }).then(function (d) {
+    if (state.trail && !(past && past.replayOn())) fetch("/api/ais/" + v.mmsi + ".json").then(function (r) { return r.json(); }).then(function (d) {
       if (cardId !== mmsi) return;
       var pts = (d.trail || []).map(function (t) { return [t[0], t[1]]; });
       if (pts.length > 1) L.polyline(pts, {color: color(v), weight: 3, opacity: .85, interactive: false}).addTo(trailG);
@@ -129,6 +161,7 @@
   $("av-labels").addEventListener("change", function () { LABM = this.value; S.pref("av.labels", this.value); renderLabels(lastVis); });
   $("av-dot").addEventListener("change", function () { dotScale = parseInt(this.value, 10); S.pref("av.dot", this.value); render(); });
   function load() {
+    if (past && past.replayOn()) return Promise.resolve();   // the Replay is feeding the map
     return fetch("/api/ais/vessels.json").then(function (r) { return r.json(); }).then(function (d) { vessels = (d.vessels || []).filter(function (v) { return v.lat != null; }); render(); });
   }
   load().then(function () {
@@ -138,6 +171,20 @@
     if (q.get("mmsi")) { var hit = vessels.filter(function (x) { return String(x.mmsi) === q.get("mmsi"); })[0]; if (hit) select(hit.mmsi, true); }
   }).catch(function () { $("lv-count").textContent = "Could not load the vessels."; });
   setInterval(function () { load().catch(function () {}); }, 30000);
+  // past traffic: the Replay bar and the heat map, the same as the aircraft map (static/pasttraffic.js, static/aisreplay.js, static/heatlayer.js)
+  var PM = {{ past | tojson }};
+  if (window.ArkPast && window.ArkVesselReplay && window.ArkHeat) {
+    past = ArkPast.init({map: map, player: ArkVesselReplay, heatUrl: "/api/ais/heat.json", noun: "positions", heatUnit: "days", heatNone: "No vessel positions were kept for this period.", mmsi: function () { return replayMmsi; },
+      speed: PM.replaySpeed, startAgoMinutes: PM.replayStart, heatDuration: PM.heatDuration, heatMaxDays: PM.heatMaxDays,
+      ingest: function (f) { vessels = f.vessels; render(); $("lv-status").textContent = "Replay · " + vessels.length + " vessels"; },
+      clear: function () { vessels = []; trailG.clearLayers(); render(); },
+      onMode: function (on) { if (!on) { $("lv-status").textContent = ""; load().catch(function () {}); } setTimeout(shell.renderLegend, 0); renderChips(); }});
+    function badge() { var b = document.querySelector('[data-fb="past"]'); if (b) b.textContent = (past.heatOn() ? 1 : 0) + (past.replayOn() ? 1 : 0) || ""; }
+    document.addEventListener("ark-heat-state", function () { setTimeout(shell.renderLegend, 0); badge(); });
+    document.addEventListener("keydown", function (e) { if ((e.key === "y" || e.key === "Y") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) { past.toggleReplay(); badge(); } });
+    $("h-replay").addEventListener("change", badge);
+    past.boot(); past.apply(q);
+  } else { var ps = document.querySelector('.fsec[data-k="past"]'); if (ps) ps.style.display = "none"; }
   // aircraft on the vessel map: a plane for each aircraft heard now, turned the way it is flying
   var airG = L.layerGroup(), airTimer = null, PLANE = '<path d="M12 1.5c.9 0 1.5.8 1.5 2v6.2l8 4.6v2.2l-8-2.3v5.3l2.5 1.8v1.7L12 21.8l-4 1.2v-1.7l2.5-1.8v-5.3l-8 2.3v-2.2l8-4.6V3.5c0-1.2.6-2 1.5-2z"/>';
   function loadAir() {

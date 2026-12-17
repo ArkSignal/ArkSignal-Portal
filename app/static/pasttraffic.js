@@ -29,11 +29,11 @@
 
     // ---- heat map
     var heat = window.ArkHeat ? ArkHeat.create(map, {
-      range: heatRange, altitude: function () { return o.altitude(); },
+      range: heatRange, altitude: o.altitude ? function () { return o.altitude(); } : null, url: o.heatUrl, noun: o.noun, none: o.heatNone,
       onState: function (s) {
         var t = "";
-        if (s.error) t = s.error; else if (s.loading) t = "Loading the history" + (s.asked ? " (" + s.found + " of " + s.asked + " half hours so far)" : "") + "...";
-        else if (heatOn()) t = s.cells.toLocaleString() + " squares from " + s.found + " of " + s.asked + " half hours" + (s.truncated ? "; only the busiest squares are drawn, zoom in for the rest" : "") + ".";
+        if (s.error) t = s.error; else if (s.loading) t = "Loading the history" + (s.asked ? " (" + s.found + " of " + s.asked + " " + (o.heatUnit || "half hours") + " so far)" : "") + "...";
+        else if (heatOn()) t = s.cells.toLocaleString() + " squares from " + s.found + " of " + s.asked + " " + (o.heatUnit || "half hours") + (s.truncated ? "; only the busiest squares are drawn, zoom in for the rest" : "") + ".";
         $("h-status").textContent = t; document.dispatchEvent(new CustomEvent("ark-heat-state"));
       }
     }) : null;
@@ -80,11 +80,11 @@
       if (!dragging) { $("rp-slide").value = w.h * 60 + w.mi; if (document.activeElement !== $("rp-date")) $("rp-date").value = dateStr(w); if (document.activeElement !== $("rp-clock")) $("rp-clock").value = clockStr(w); }
     }
     function makePlayer() {
-      return ArkReplay.create({onFrame: function (f) { o.ingest(f); }, onState: show});
+      return (o.player || ArkReplay).create({onFrame: function (f) { o.ingest(f); }, onState: show, mmsi: o.mmsi});
     }
     function seekTo(ms) { if (!isNaN(ms)) { o.clear(); rp.seek(new Date(Math.min(ms, Date.now() - 60000))); } }
     function openReplay(ms) {
-      if (replayOn || !window.ArkReplay) return;
+      if (replayOn || !(o.player || window.ArkReplay)) return;
       replayOn = true; rp = makePlayer(); bar.style.display = ""; barSpace(); $("h-replay").checked = true; pref("replay", "1");
       if (o.onMode) o.onMode(true);
       var start = ms && !isNaN(ms) ? ms : Date.now() - (o.startAgoMinutes || 60) * 60000;
@@ -111,7 +111,7 @@
     return {
       replayOn: function () { return replayOn; }, heatOn: heatOn, openReplay: openReplay, closeReplay: closeReplay, player: function () { return rp; }, heat: function () { return heat; },
       toggleReplay: function () { if (replayOn) closeReplay(); else openReplay(); },
-      heatLegend: function () { return heat && heatOn() ? '<h6>Heat map of past traffic</h6>' + heat.legend() + '<div class="dim" style="font-size:.74rem;margin-top:4px">Each square counts the positions the hub recorded in it during the period; the busiest squares are red.</div>' : ""; },
+      heatLegend: function () { return heat && heatOn() ? '<h6>Heat map of past traffic</h6>' + heat.legend() + '<div class="dim" style="font-size:.74rem;margin-top:4px">Each square counts the positions recorded in it during the period; the busiest squares are red.</div>' : ""; },
       params: function (p) {
         if (heatOn()) { p.set("heat", "1"); if (customOn()) { p.set("heatFrom", Math.floor(heatRange().from.getTime() / 1000)); p.set("heatTo", Math.floor(heatRange().to.getTime() / 1000)); } else { p.set("heatHours", $("h-dur").value); if ($("h-end").value !== "0") p.set("heatEnd", $("h-end").value); } }
         if (replayOn && rp) { p.set("replay", String(Math.floor(rp.time() / 1000))); p.set("replaySpeed", $("rp-speed").value); }

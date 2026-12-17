@@ -441,7 +441,9 @@ def overview():
 def ais_map():
     _need()
     from . import maplayers
-    return render_template("ais_map.html", layers=maplayers.for_map(), label_scale=cfg("live_label_scale"), label_bg=cfg("live_label_bg"), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"),
+    from .public import HEAT_DURATIONS, HEAT_ENDS
+    past = {"replaySpeed": 60, "replayStart": cfg_int("replay_start_minutes"), "heatDuration": cfg("heat_default_duration"), "heatMaxDays": max(1, min(cfg_int("heat_max_days"), cfg_int("ais_keep_hours") // 24))}
+    return render_template("ais_map.html", heat_durations=HEAT_DURATIONS, heat_ends=HEAT_ENDS, past=past, layers=maplayers.for_map(), label_scale=cfg("live_label_scale"), label_bg=cfg("live_label_bg"), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"),
                            wx_refresh=cfg_int("weather_refresh_minutes"), credit=CREDIT, cats=CATEGORIES, underway=cfg_int("ais_underway_minutes"), persist=cfg_int("ais_persist_minutes"))
 
 

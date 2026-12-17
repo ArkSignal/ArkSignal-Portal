@@ -45,6 +45,13 @@ r = anon.get(B + f"/api/ais/replay.json?start={now - 7200}&hours=2&mmsi={M}").js
 check("the replay window holds the vessel's positions in time order", len(r["pts"]) == 3 and r["pts"] == sorted(r["pts"], key=lambda p: p[1]) and r["vessels"][str(M)][0] == "HIST TEST", r)
 check("the replay window is limited to the site's longest", anon.get(B + f"/api/ais/replay.json?start={now - 9e6}&hours=99").json()["end"] - anon.get(B + f"/api/ais/replay.json?start={now - 9e6}&hours=99").json()["start"] <= 6 * 3600 + 1)
 check("the replay page loads", anon.get(B + "/ais/replay").status_code == 200)
+_rp = anon.get(B + "/ais/replay?start=%d&mmsi=%d" % (now - 7200, M), allow_redirects=False)
+check("the old Replay address opens the map in its Replay, on that vessel", _rp.status_code == 302 and _rp.headers["Location"].startswith("/ais/map?") and "replay=" in _rp.headers["Location"] and "mmsi=%d" % M in _rp.headers["Location"], _rp.headers.get("Location"))
+_mp = anon.get(B + "/ais/map").text
+check("the vessel map has Tools with Replay and Heat map, and the Replay bar, like the aircraft map", all(x in _mp for x in ('id="lv-tools"', 'data-k="past"', 'id="h-heat"', 'id="h-replay"', 'id="lv-replay"', "/static/aisreplay.js", "/static/pasttraffic.js", "/static/heatlayer.js")))
+_day = time.strftime("%Y-%m-%d", time.gmtime(now - 3600))
+_ht = anon.get(B + "/api/ais/heat.json?day=%s&z=8" % _day).json()
+check("the vessel heat map adds the day's positions up on a grid", _ht["found"] == 1 and any(c[2] >= 1 for c in _ht["cells"]) and all(len(c) == 3 for c in _ht["cells"]), _ht)
 psql(f"INSERT INTO ais_hidden (mmsi, reason, hidden_by) VALUES ({M}, 't', 't')")
 check("a hidden vessel is gone from the track, history and replay", me.get(B + f"/ais/{M}/track.csv").status_code == 404 and "HIST TEST" not in anon.get(B + "/ais/history?hours=24").text and not anon.get(B + f"/api/ais/replay.json?start={now - 7200}&hours=2&mmsi={M}").json()["pts"])
 psql(f"DELETE FROM ais_hidden WHERE mmsi = {M}")
