@@ -115,7 +115,10 @@ def weather_page():
     extremes = [("Hottest", best("temp_f"), "temp_f"), ("Coldest", best("temp_f", False), "temp_f"), ("Windiest", best("gust_mph"), "gust_mph"), ("Wettest Today", best("rain_day_in"), "rain_day_in")]
     extremes = [(label, r, wx.show(k, r["latest"][k], units)) for label, r, k in extremes if r and (k != "rain_day_in" or r["latest"][k] > 0)]
     listed, place = geo.apply(rows, lambda r: r["loc"])
-    return render_template("weather.html", listed=listed, place=place, space_on=cfg("spaceweather_enabled") == "1", sonde_on=cfg("sonde_enabled") == "1", wx_live=cfg_int("wx_live_seconds"), rows=rows, live=len(live), extremes=extremes, units=units, wx_metric=cfg("wx_map_metric"), wx_arrows=cfg("wx_map_arrows") == "1",
+    ar = int(0.5 * 10 ** -cfg_int("general_precision_decimals") * 111320)
+    points = [{"id": r["sid"], "title": r["sid"], "sub": r["name"] if r["name"] and r["name"] != r["sid"] else "", "lat": r["loc"][0], "lon": r["loc"][1], "online": bool(r["online"]),
+               "radius_m": ar if r["approx"] else 0, "links": [["Weather page", "/weather/" + r["sid"]]]} for r in listed if r["loc"]]
+    return render_template("weather.html", points=points, listed=listed, place=place, space_on=cfg("spaceweather_enabled") == "1", sonde_on=cfg("sonde_enabled") == "1", wx_live=cfg_int("wx_live_seconds"), rows=rows, live=len(live), extremes=extremes, units=units, wx_metric=cfg("wx_map_metric"), wx_arrows=cfg("wx_map_arrows") == "1",
                            map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"))
 
 

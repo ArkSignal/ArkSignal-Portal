@@ -1,17 +1,28 @@
 {% extends "base.html" %}
+{% from "partials/_stationpage.html" import status, tile, mapcard with context %}
 {% block title %}{{ r.station_id }} | ACARS{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 <div class="ph"><div><h1><span>ACARS</span> Station {{ r.station_id }}</h1>
 <div class="sub">{{ r.name }}{% if r.owner_display or r.owner_name %} &middot; run by {{ r.owner_display or r.owner_name }}{% endif %} &middot; {% if online %}reporting{% else %}quiet right now{% endif %}{% if not r.public %} &middot; <b>private (only you and administrators see this page)</b>{% endif %}</div></div>
 <div class="ph-actions"><a class="btn neutral" href="/acars/stations/">All Stations</a> <a class="btn" href="/acars/?station={{ r.station_id }}">Search Its Messages</a> </div></div>
-<div class="panel strip" style="margin-bottom:12px">
-  <div><div class="tv word">{{ r.messages }}</div><div class="tl">Messages sent</div></div>
-  <div><div class="tv word">{{ r.last_report | localtime("%b %-d %H:%M") if r.last_report else 'never' }}</div><div class="tl">Last message</div></div>
-  <div><div class="tv word">{{ r.bands or 'not stated' }}</div><div class="tl">Bands</div></div>
-  <div><div class="tv word">{% if pos %}{{ pos[0] }}, {{ pos[1] }}{% else %}not shown{% endif %}</div><div class="tl">Location</div></div>
+{% call status(online, (r.messages | string) ~ ' messages sent', ('last message ' ~ (r.last_report | localtime("%b %-d %H:%M"))) if r.last_report else 'no message yet') %}
+  {{ tile('Messages', '{:,}'.format(r.messages), 'sent in total') }}
+  {{ tile('Bands', r.bands or 'not stated', 'received') }}
+  {{ tile('Location', (pos[0] ~ ', ' ~ pos[1]) if pos else 'not shown', 'as the owner chose') }}
+{% endcall %}
+<div class="dash pair">
+{{ mapcard('stationmap', pos, approx, radius_m, none, 1000, 'The station is shown where its owner chose, or where the site estimates it from the aircraft it hears.', 'c8') }}
+  <div class="panel {{ 'c4' if pos else 'c12' }}"><table class="facts">
+    <tr><th>Station ID</th><td class="mono">{{ r.station_id }}</td></tr>
+    {% if r.name %}<tr><th>Name</th><td>{{ r.name }}</td></tr>{% endif %}
+    {% if r.owner_display or r.owner_name %}<tr><th>Owner</th><td>{{ r.owner_display or r.owner_name }}</td></tr>{% endif %}
+    {% if r.hardware %}<tr><th>Hardware</th><td>{{ r.hardware }}</td></tr>{% endif %}
+    {% if r.description %}<tr><th>About</th><td>{{ r.description }}</td></tr>{% endif %}
+    <tr><th>Bands</th><td>{{ r.bands or 'not stated' }}</td></tr>
+    <tr><th>Status</th><td>{{ 'Reporting' if online else 'Quiet right now' }}</td></tr>
+  </table></div>
 </div>
-{% if r.hardware or r.description %}<div class="panel" style="margin-bottom:14px">{% if r.hardware %}<b>Hardware:</b> {{ r.hardware }}<br>{% endif %}{{ r.description }}</div>{% endif %}
 <h2>Latest Messages</h2>
 <div class="panel tpanel">
   {% if rows %}<div class="tbox tall"><table><thead><tr><th>Time</th><th>Aircraft</th><th>Label</th><th>Message</th></tr></thead><tbody>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Vessel History | Vessel Traffic{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>Vessel</span> History</h1>
+<div class="sub">Every vessel this network heard in a period, with how long it was heard and how many positions. Open one for its trips, its track and a photograph. The network keeps {{ keep }} hours of positions.</div></div>
+<div class="ph-actions"><a class="btn" href="/ais/replay">Replay</a> <a class="btn neutral" href="/ais/">All Vessels</a> <a class="btn neutral" href="/ais/map">Vessel Map</a>
+{% if export %}{% if signed_in %}<a class="btn neutral" href="/ais/history/export.csv?hours={{ hours }}&amp;q={{ q | urlencode }}">Download CSV</a>{% else %}<a class="btn neutral" href="/login">Sign In to Download</a>{% endif %}{% endif %}</div></div>
+<form method="get" class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px">
+  <label>Period<br><select name="hours">{% for h in choices %}<option value="{{ h }}" {{ 'selected' if h == hours }}>{{ 'Last %d hours' % h if h < 48 else 'Last %d days' % (h // 24) }}</option>{% endfor %}</select></label>
+  <label>Name, MMSI or Call Sign<br><input type="search" name="q" value="{{ q }}" maxlength="60"></label>
+  <button class="btn" type="submit">Apply</button>
+</form>
+<div class="panel tpanel"><div class="tbox tall"><table class="sortable" id="aishist"><thead><tr><th data-sort="text">Vessel</th><th data-sort="text">Kind</th><th data-sort="num">First Heard</th><th data-sort="num">Last Heard</th><th data-sort="num">Positions</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><span class="sw" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ cats[r.cat][1] }}"></span> <a href="/ais/{{ r.mmsi }}">{{ r.name or 'No name yet' }}</a> <span class="dim mono">{{ r.mmsi }}</span></td><td>{{ r.type_name }}</td>
+  <td class="mono" data-v="{{ r.first.timestamp() | int }}"><time class="ts" datetime="{{ r.first.isoformat() }}" data-fmt="dt">{{ r.first }}</time></td>
+  <td class="mono" data-v="{{ r.last.timestamp() | int }}"><time class="ts" datetime="{{ r.last.isoformat() }}" data-fmt="dt">{{ r.last }}</time></td><td class="mono" data-v="{{ r.n }}">{{ r.n }}</td></tr>
+{% else %}<tr><td colspan="5" class="dim">No vessel was heard in this period.</td></tr>{% endfor %}</tbody></table></div>
+<div class="dim" style="font-size:.78rem;margin-top:6px">Up to 500 vessels, newest first. Vessels whose owners asked to be hidden are not listed.</div></div>
+{% endblock %}

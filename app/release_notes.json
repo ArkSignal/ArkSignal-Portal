@@ -1,5 +1,33 @@
 [
  {
+  "version": "1.9.33",
+  "released": "2026-12-17",
+  "title": "Feeder pages match, and Vessel Traffic gets history, replay, photos and downloads",
+  "added": [
+   "A visitor whose own area has no stations is taken to the closest area that has some, and everything on the home page (map, counts, weather, records, notable aircraft) follows it, with a line saying so",
+   "The API covers the newer features: vessels (list, one vessel, trips, history, replay data), AIS stations, the Ports list, ACARS, Remote ID drones, who heard an aircraft, radiosonde receiving stations, airports and hospitals; each part has its own switch in Admin > API Keys and is in the API documentation",
+   "The home page follows the person: a signed-in member sees the area around their own feeder or station, and a visitor outside Arkansas sees the area around them when the proxy's visitor-location headers or a place their browser shared earlier say where they are (Settings > Public Pages); the position is never stored",
+   "Maps open on where the stations and the traffic really are instead of a fixed box on Arkansas (Settings > Public Pages > Maps Open on the Data)",
+   "The coverage map has Only Show What Is in View, which keeps every layer to the part of the map on screen and updates as you move or zoom",
+   "Every feeders list (ADS-B, AIS, ACARS, radiosonde stations, weather) has a tall map on the left that zooms to show every station, and the list on the right; click a station in the list to find it on the map",
+   "AIS and ACARS station pages follow the ADS-B feeder page: an online band with tiles, a big map with an outline of how far the station hears, Range by Direction, an activity chart and the facts",
+   "Vessel History lists every vessel heard in a period; a vessel's page has its trips, a photograph from Wikimedia Commons (found by IMO number, with the photographer's credit) and period tabs on its trail",
+   "Vessel Replay plays past vessel traffic back on the map with play, pause, speed and a slider; each trip links to it",
+   "Signed-in members can download a vessel's track or one trip (CSV, GeoJSON, KML, GPX) and the history list (CSV), under the same daily limit as flight downloads",
+   "The flight page has a Messages Heard panel: how many messages the aircraft sent and which stations heard it last, the same facts a vessel page shows",
+   "Admin > Settings: replay length and size, trip gap, vessel photographs on or off, how often to look again, and the Wikidata and Commons addresses"
+  ],
+  "changed": [
+   "The Sonde Receiving Stations page has a wide map across the top and the list of stations below it, and no longer says Arkansas only",
+   "The weather overview has one map, and it zooms to fit the stations; the Ports list moved to the Places menu; the Weather balloon flights layer is gone from the coverage map",
+   "Vessel positions are kept for 14 days by default (it was 3 days) so trips, downloads and the Replay have something to show; the setting can go up to 90 days",
+   "Service Status and About list Wikidata and Wikimedia Commons as the source of vessel photographs"
+  ],
+  "fixed": [
+   "The maps on the feeder, station and weather lists were blank because a map drew its stations before it had a view; every list map now loads and zooms to fit the stations"
+  ]
+ },
+ {
   "version": "1.9.32",
   "released": "2026-12-17",
   "title": "AIS on the Coverage Map; Vessel Traffic is worldwide",
@@ -97,7 +125,8 @@
   "fixed": [
    "A sign-in page left open for a while stopped accepting a passkey: its one-time request had expired. The page now asks for a new one before it runs out and when you return to the tab"
   ]
- },
+ },
+
  {
   "version": "1.9.24",
   "released": "2026-12-10",
@@ -105,7 +134,8 @@
   "fixed": [
    "On the County Map, Limit To (one state, one county, or the area around a place) now limits the counties drawn as well as the points on them; before, every county of the country stayed on the map and only the points were limited. The count above the map follows the limit"
   ]
- },
+ },
+
  {
   "version": "1.9.23",
   "released": "2026-12-10",

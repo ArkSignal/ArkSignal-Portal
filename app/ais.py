@@ -226,6 +226,11 @@ def _clean(d, now):
     d.execute("DELETE FROM ais_positions WHERE ts < now() - make_interval(hours => %s)", (cfg_int("ais_keep_hours"),))
     d.execute("DELETE FROM ais_vessels WHERE last_seen < now() - make_interval(days => %s)", (cfg_int("ais_vessel_days"),))
     d.execute("DELETE FROM ais_station_hours WHERE hour < now() - make_interval(days => %s)", (cfg_int("ais_stats_days"),))
+    d.commit()
+    try:   # stations with no location or name of their own are placed and named from what they hear (also done once a minute by the web worker that watches the ADS-B stations)
+        stationloc.run(("ais",))
+    except Exception:
+        d.rollback()
     for k in [k for k, t in _trail.items() if now - t > 3600]:
         del _trail[k]
 
@@ -341,7 +346,9 @@ def api_vessel(mmsi):
     r = get_db().execute(SELECT + "AND v.mmsi=%s", (mmsi,)).fetchone()
     if r is None:
         abort(404)
-    trail = get_db().execute("SELECT ts, lat, lon, speed, course FROM ais_positions WHERE mmsi=%s ORDER BY ts DESC LIMIT 500", (mmsi,)).fetchall()
+    hrs = request.args.get("hours", "")
+    hrs = min(int(hrs), cfg_int("ais_keep_hours")) if hrs.isdigit() and int(hrs) > 0 else None
+    trail = get_db().execute("SELECT ts, lat, lon, speed, course FROM ais_positions WHERE mmsi=%s" + (" AND ts > now() - make_interval(hours => %s)" if hrs else "") + " ORDER BY ts DESC LIMIT 5000", (mmsi, hrs) if hrs else (mmsi,)).fetchall()
     return jsonify({"vessel": _vessel_row(r), "trail": [[t["lat"], t["lon"], t["ts"].isoformat(), t["speed"]] for t in reversed(trail)], "credit": CREDIT})
 
 
@@ -417,7 +424,22 @@ def vessel_page(mmsi):
     r = get_db().execute(SELECT + "AND v.mmsi=%s", (mmsi,)).fetchone()
     if r is None:
         abort(404)
-    return render_template("ais_vessel.html", v=_vessel_row(r), flag=flag_of(mmsi), credit=CREDIT, cats=CATEGORIES, underway=cfg_int("ais_underway_minutes"), keep=cfg_int("ais_keep_hours"), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"))
+    from . import aisphoto, aishistory
+    hrs = request.args.get("hours", "")
+    keep = cfg_int("ais_keep_hours")
+    period = min(int(hrs), keep) if hrs.isdigit() and int(hrs) > 0 else min(24, keep)
+    allpts = aishistory.positions(mmsi)
+    tr = aishistory.trips(allpts)[:20]
+    for t in tr:
+        t["from_ts"], t["to_ts"] = int(t["start"].timestamp()), int(t["end"].timestamp()) + 1
+        del t["pts"]
+    ph = None
+    try:
+        ph = aisphoto.photo(r["imo"])
+    except Exception:
+        ph = None
+    return render_template("ais_vessel.html", v=_vessel_row(r), flag=flag_of(mmsi), credit=CREDIT, photo=ph, trips=tr, period=period, periods=[h for h in (6, 24, 72, 168, 336, 720) if h <= keep] or [keep], export=cfg("export_enabled") == "1", signed_in=current_user.is_authenticated,
+                           total_pos=len(allpts), cats=CATEGORIES, underway=cfg_int("ais_underway_minutes"), keep=cfg_int("ais_keep_hours"), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"))
 
 
 @bp.route("/feed/ais")
@@ -547,7 +569,7 @@ def station_points(rows):
         r = by.get(x["id"])
         pos = privacy.position(r["lat"], r["lon"], r["privacy"]) if r else None
         if pos:
-            pts.append({"id": x["id"], "name": x["name"], "lat": pos[0], "lon": pos[1], "radius": privacy.radius_m(r["privacy"]), "online": x["online"], "vessels": x["vessels_now"]})
+            pts.append({"id": x["id"], "title": x["name"], "sub": x["place"] or "", "lat": pos[0], "lon": pos[1], "radius_m": privacy.radius_m(r["privacy"]), "online": x["online"], "links": [["View feeder", f"/ais/feeders/{x['id']}"]]})
     return pts
 
 
@@ -562,7 +584,19 @@ def feeder_page(sid):
     series = _hourly(sid, min(hours, 168))
     recent = get_db().execute("SELECT v.mmsi, v.name, v.ship_type, v.last_seen FROM ais_vessels v WHERE v.station_id=%s AND v.mmsi NOT IN (SELECT mmsi FROM ais_hidden) ORDER BY v.last_seen DESC LIMIT 25", (sid,)).fetchall()
     vs = [{"mmsi": r["mmsi"], "name": r["name"] or "", "type_name": aisdecode.ship_type_name(r["ship_type"]), "last_seen": r["last_seen"]} for r in recent]
-    return render_template("ais_feeder.html", f=f, chart=_bars(series), vessels=vs, credit=CREDIT, online_min=_online_minutes(), days=min(hours, 168) // 24)
+    from . import privacy, rangestats
+    r = get_db().execute("SELECT lat, lon, privacy, loc_source, reach_sectors, reach_km, created_at, notes FROM ais_stations WHERE id=%s", (sid,)).fetchone()
+    loc = privacy.position(r["lat"], r["lon"], r["privacy"]) if r["lat"] is not None else None
+    try:
+        sec = json.loads(r["reach_sectors"]) if r["reach_sectors"] else None
+    except ValueError:
+        sec = None
+    sec = sec if isinstance(sec, list) and len(sec) == 36 and any(sec) else None
+    polar = rangestats.polar_svg([v / 1.852 for v in sec]) if sec else None   # the chart takes nautical miles and draws the rings in the viewer's own units
+    cur = series[-1][1] if series else 0
+    return render_template("ais_feeder.html", f=f, chart=_bars(series), vessels=vs, credit=CREDIT, online_min=_online_minutes(), days=min(hours, 168) // 24, loc=loc, approx=r["privacy"] != "exact",
+                           radius_m=privacy.radius_m(r["privacy"]), estimated=r["loc_source"] == "estimated", sectors=sec, polar=polar, reach_km=r["reach_km"], since=r["created_at"], notes=r["notes"] if r["notes"] else "", per_hour=cur,
+                           map_lat=cfg("map_lat"), map_lon=cfg("map_lon"))
 
 
 # ------------------------------------------------------------------ the owner's pages

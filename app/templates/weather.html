@@ -72,22 +72,18 @@
     {% include "partials/_placefilter.html" %}
     <div class="tfilterbar"><input type="search" class="tfilter" data-table="#wxlist" placeholder="Search stations by ID, name or owner" aria-label="Search stations"><span class="dim tcount"></span></div>
   </div>
-  <div class="tbox">
+  <div class="tbox tall">
   <table class="sortable" id="wxlist">
-    <tr><th data-sort="text">Station</th><th data-sort="text">Owner</th><th data-sort="text">Status</th><th data-sort="num">Temperature</th><th data-sort="num">Humidity</th><th data-sort="num">Wind</th><th data-sort="num">Pressure</th><th data-sort="num">Rain Today</th><th data-sort="num">Updated</th></tr>
+    <tr><th data-sort="text">Station</th><th data-sort="text">Status</th><th data-sort="num">Temperature</th></tr>
     {% for r in listed %}
-    <tr data-search="{{ r.sid }} {{ r.name }} {{ r.owner }}">
-      <td><a href="/weather/{{ r.sid }}"><b class="mono">{{ r.sid }}</b></a>{% if r.name and r.name != r.sid %}<br><span class="dim">{{ r.name }}</span>{% endif %}</td>
-      <td>{{ r.owner }}</td>
+    <tr data-fid="{{ r.sid }}" data-search="{{ r.sid }} {{ r.name }} {{ r.owner }}">
+      <td><a href="/weather/{{ r.sid }}"><b class="mono">{{ r.sid }}</b></a>{% if r.name and r.name != r.sid %} <span class="dim">{{ r.name }}</span>{% endif %}
+        <div class="sub2">{{ r.owner }}{% if r.latest.hum is not none %} &middot; {{ r.hum[0] }}{{ r.hum[1] }}{% endif %}{% if r.latest.wind_mph is not none %} &middot; wind {{ r.wind[0] }} {{ r.wind[1] }} {{ r.dir }}{% endif %}{% if r.latest.press_in is not none %} &middot; {{ r.press[0] }} {{ r.press[1] }}{% endif %}{% if r.latest.rain_day_in is not none %} &middot; rain {{ r.rain[0] }} {{ r.rain[1] }}{% endif %}</div>
+        <div class="sub2">last report {{ r.last | localtime("%b %-d %H:%M") if r.last else 'never' }}</div></td>
       <td>{% if r.online %}<span class="tag live">online</span>{% else %}<span class="tag off">offline</span>{% endif %}</td>
       <td class="mono" data-v="{{ r.latest.temp_f if r.latest.temp_f is not none else '' }}">{{ r.temp[0] }} {{ r.temp[1] }}</td>
-      <td class="mono" data-v="{{ r.latest.hum if r.latest.hum is not none else '' }}">{{ r.hum[0] }}{{ r.hum[1] }}</td>
-      <td class="mono" data-v="{{ r.latest.wind_mph if r.latest.wind_mph is not none else '' }}">{{ r.wind[0] }} {{ r.wind[1] }} {{ r.dir }}{% if r.latest.gust_mph is not none %}<br><span class="dim">gust {{ r.gust[0] }}</span>{% endif %}</td>
-      <td class="mono" data-v="{{ r.latest.press_in if r.latest.press_in is not none else '' }}">{{ r.press[0] }} {{ r.press[1] }}</td>
-      <td class="mono" data-v="{{ r.latest.rain_day_in if r.latest.rain_day_in is not none else '' }}">{{ r.rain[0] }} {{ r.rain[1] }}</td>
-      <td class="dim" style="white-space:nowrap">{{ r.last | localtime("%b %-d %H:%M") if r.last else 'never' }}</td>
     </tr>
-    {% else %}<tr><td colspan="9" class="dim">No weather stations have been made public yet. <a href="/feed/weather">Add yours</a>.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="3" class="dim">No weather stations have been made public yet. <a href="/feed/weather">Add yours</a>.</td></tr>{% endfor %}
   </table>
   </div>
   <p class="dim lfoot">Readings come from the stations' owners. Where a station is read through its owner's own Ecowitt.net account the page says so and credits Ecowitt; Tempest stations carry the WeatherFlow credit.</p>
@@ -107,7 +103,7 @@
   if (window.ResizeObserver) new ResizeObserver(function () { map.invalidateSize(); }).observe(document.getElementById("wxmap"));
   document.getElementById("wxctl").innerHTML = wx.controlsHtml(false); wx.bind(document.getElementById("wxctl"));
   setInterval(function () { if (!document.hidden) wx.load(); }, {{ wx_live }} * 1000);   // conditions change on the map as readings arrive
-  wx.load().then(function (pts) { if (pts.length > 1) map.fitBounds(pts.map(function (p) { return [p.lat, p.lon]; }), {padding: [30, 30], maxZoom: 9}); });
+  wx.load().then(function (pts) { if (pts.length) map.fitBounds(pts.map(function (p) { return [p.lat, p.lon]; }), {padding: [30, 30], maxZoom: 9}); });
 })();
 </script>
 {% endblock %}

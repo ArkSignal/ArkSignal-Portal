@@ -32,6 +32,11 @@ ENDPOINTS = [
     ("repeaters", "/api/v1/repeaters", "Repeaters", "The amateur radio repeater directory (positions, frequencies, offsets, tones, modes)."),
     ("aprs", "/api/v1/aprs/stations", "APRS", "APRS stations and their trails, APRS weather and the overview numbers: /api/v1/aprs/stations, /stations/<call>, /weather, /overview."),
     ("satellites", "/api/v1/satellites", "Satellites", "The tracked satellites and their radios, passes over a place with sky tracks and tuning, live positions, and satellite pictures: /api/v1/satellites, /passes, /positions, /images."),
+    ("ais", "/api/v1/ais/vessels", "Vessels and ports", "Vessel traffic (AIS): vessels, one vessel with its trail and trips, history, replay data, the AIS stations and the Ports list: /api/v1/ais/vessels, /vessels/<mmsi>, /vessels/<mmsi>/trips, /history, /replay, /feeders, /ports."),
+    ("acars", "/api/v1/acars/messages", "ACARS", "ACARS, VDL2 and HFDL messages, positions, the numbers and the public stations: /api/v1/acars/messages, /positions, /stats, /stations."),
+    ("drones", "/api/v1/drones", "Drones", "Remote ID drones heard lately and one drone's trail: /api/v1/drones, /api/v1/drones/<id>."),
+    ("flights", "/api/v1/flights/<hex>/heard", "Aircraft messages heard", "Who heard an aircraft just now and how many messages it has sent."),
+    ("places", "/api/v1/airports", "Airports and hospitals", "Airports and hospitals inside a map view: /api/v1/airports, /api/v1/hospitals (south, west, north, east)."),
     ("mesh", "/api/v1/mesh/nodes", "Mesh", "Mesh nodes, node pages and history, links, measured coverage, health, weather, planning and communities: /api/v1/mesh/overview, /nodes, /nodes/<id>, /nodes/<id>/history, /links, /coverage, /health, /weather, /planning, /communities."),
 ]
 SWITCHABLE = [e for e in ENDPOINTS if e[0] != "me"]   # an administrator can turn these off one by one (Admin > API Keys > Endpoints); a key's own page is always there
@@ -204,8 +209,9 @@ def docs():
         abort(404)
     on = [e for e in endpoint_states() if e["on"]]   # an endpoint an administrator switched off is not shown at all (Admin > API Keys > Endpoints still lists every one)
     data = [e["path"] for e in on if e["key"] != "me"]
+    from .api_more import REFERENCE as MORE
     from .api_radio import REFERENCE
-    ref = [r for r in REFERENCE if endpoint_on(r[0])]
+    ref = [r for r in REFERENCE + MORE if endpoint_on(r[0])]
     return render_template("api_docs.html", reference=ref, endpoints=on, ex1=(data or ["/api/v1/me"])[0], ex2=(data[1:2] or data or ["/api/v1/me"])[0], member_keys=cfg("api_member_keys") == "1", per_min=cfg_int("api_rate_minute"), per_day=cfg_int("api_rate_day"), per_user=cfg_int("api_keys_per_user"))
 
 

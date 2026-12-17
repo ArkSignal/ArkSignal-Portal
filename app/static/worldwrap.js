@@ -74,6 +74,7 @@
     var id, layer, key;
     for (id in map._layers) {
       layer = map._layers[id];
+      if (!layer._map) continue;   // added before the first view: not drawn yet, so nothing to move
       key = copyKey(layer, c.lng);
       if (key === null) continue;
       if (layer._wwKey === key) continue;

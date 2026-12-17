@@ -148,9 +148,11 @@ def name_station(kind, rid):
     return True
 
 
-def run():
-    """One pass (one web worker, about once a minute): estimate what is missing, then name what is unnamed."""
+def run(kinds=None):
+    """One pass (one web worker, about once a minute): estimate what is missing, then name what is unnamed. `kinds` limits it to some of the services."""
     for kind, k in KINDS.items():
+        if kinds and kind not in kinds:
+            continue
         if cfg("station_auto_location") == "1":
             estimate(kind)
         if cfg("station_auto_name") == "1":

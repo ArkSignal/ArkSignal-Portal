@@ -64,10 +64,19 @@ def limited():
 
 def inside(lat, lon):
     """The home page's test: always true when the limit is switched off."""
-    return (not limited()) or contains(lat, lon, cfg_int("home_limit_buffer_miles"))
+    if not limited():
+        return True
+    from . import region
+    if region.current():   # a signed-in member or a visitor whose place is known sees the area around them (app/region.py)
+        return region.inside(lat, lon)
+    return contains(lat, lon, cfg_int("home_limit_buffer_miles"))
 
 
 def js_config():
     """What the home page's script needs to apply the same test to the aircraft: the switch, the margin and a lighter copy of the outline."""
+    from . import region
+    r = region.current()
+    if r and limited():
+        return {"on": True, "margin": 0, "poly": [], "circle": [r["lat"], r["lon"], r["miles"]]}
     p = polygon()
     return {"on": limited(), "margin": cfg_int("home_limit_buffer_miles"), "poly": [[round(x, 2), round(y, 2)] for x, y in p[::3]] if limited() else []}

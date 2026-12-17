@@ -64,7 +64,7 @@ check("a location out of range is refused", "-90 to 90" in r.json().get("message
 
 # ---- the Feeders map follows the stored location and its privacy
 mp = anon.get(B + "/ais/feeders/").text
-check("the Feeders map has the station at its location rounded to the privacy level", 'id="feedermap"' in mp and re.search(r'"lat": 25\.[0-9]', mp) is not None, re.findall(r"var pts = [^;]*", mp)[:1])
+check("the Feeders map has the station at its location rounded to the privacy level", 'id="fmap"' in mp and re.search(r'"lat": 25\.[0-9]', mp) is not None, re.findall(r"var pts = [^;]*", mp)[:1])
 me.post(B + f"/my/ais/{sid}/save", data={"csrf_token": token(me, "/my/ais"), "name": "My River Station", "place": "", "public": "1", "notes": "", "lat": "", "lon": "", "privacy": "hidden"}, headers=AJAX)
 check("a station whose location is hidden is not on the map", 'id="feedermap"' not in anon.get(B + "/ais/feeders/").text)
 

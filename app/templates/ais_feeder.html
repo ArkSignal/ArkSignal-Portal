@@ -1,20 +1,43 @@
 {% extends "base.html" %}
+{% from "partials/_stationpage.html" import status, tile, mapcard with context %}
 {% block title %}{{ f.name }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 <div class="ph"><div><h1><span>{{ f.name }}</span></h1>
 <div class="sub">AIS feeder{% if f.place %} &middot; {{ f.place }}{% endif %}</div></div>
-<div class="ph-actions"><a class="btn neutral" href="/ais/feeders/">All AIS Feeders</a> {% if ais_feeder_stats %}<a class="btn neutral" href="/view/ais-stats?station={{ f.name | urlencode }}">Statistics</a> {% endif %}<a class="btn" href="/ais/map">Vessel Traffic Map</a></div></div>
+<div class="ph-actions"><a class="btn neutral" href="/ais/feeders/">All Feeders</a> {% if ais_feeder_stats %}<a class="btn neutral" href="/view/ais-stats?station={{ f.name | urlencode }}">Statistics</a> {% endif %}<a class="btn" href="/ais/map">Vessel Traffic Map</a></div></div>
 
-<div class="panel strip" style="margin-bottom:12px">
-  <div><div class="tv">{{ 'Online' if f.online else 'Offline' }}</div><div class="tl">{% if f.last_report %}Last heard <time class="ts" datetime="{{ f.last_report.isoformat() }}" data-fmt="dt">{{ f.last_report }}</time>{% else %}Nothing heard yet{% endif %}</div></div>
-  <div><div class="tv">{{ '{:,}'.format(f.msgs_day) }}</div><div class="tl">Messages in 24 hours</div></div>
-  <div><div class="tv">{{ f.vessels_now }}</div><div class="tl">Vessels heard lately</div></div>
-  <div><div class="tv">{{ f.vessels_day }}</div><div class="tl">Vessels in 24 hours</div></div>
-  <div><div class="tv">{{ '%.1f' % f.uptime }}%</div><div class="tl">Uptime, last 24 hours</div></div>
+{% call status(f.online, '%.1f' % f.uptime ~ '% uptime', ('over 24 hours' ~ ((' · last seen ' ~ (f.last_report | localtime)) if not f.online and f.last_report else ''))) %}
+  {{ tile('Messages', '{:,}'.format(f.msgs_day), 'in the last 24 hours') }}
+  {{ tile('Vessels Now', f.vessels_now, 'heard lately') }}
+  {{ tile('Vessels', f.vessels_day, 'in the last 24 hours') }}
+  {{ tile('Farthest', (reach_km | u_dist(0)) if reach_km else '-', 'farthest vessel heard') }}
+{% endcall %}
+
+<div class="dash pair">
+{% if loc %}
+{{ mapcard('stationmap', loc, approx, radius_m, sectors, 1000, 'The shaded shape is how far this station has heard vessels in each direction.' ~ (' The location is estimated from the vessels this station hears; its owner has not entered one.' if estimated else (' The location is approximate; the owner has chosen to share only a general area.' if approx else '')), 'c8') }}
+{% endif %}
+  <div class="panel {{ 'c4' if loc else 'c12' }}">
+    <div class="grp" style="margin-top:0">Range by Direction</div>
+    <div style="max-width:330px;margin:0 auto">{% if polar %}{{ polar }}{% else %}<p class="dim">No range data yet. It builds up as the station hears vessels, once it has a location.</p>{% endif %}</div>
+    <div class="dim" style="font-size:.78rem;margin-top:6px">Farthest vessel heard <b class="mono">{{ (reach_km | u_dist(0)) if reach_km else '-' }}</b>. Measured from the station's real location, which is never shown here.</div>
+  </div>
+<div class="panel c8">
+  <div class="grp" style="margin-top:0">Activity</div>
+  {{ chart }}
+  <div class="dim" style="font-size:.82rem;margin-top:6px">Messages per hour, last {{ days }} days.</div>
 </div>
-
-<div class="panel"><h3 style="margin-top:0">Messages per Hour, Last {{ days }} Days</h3>{{ chart }}</div>
+  <div class="panel c4">
+    <table class="facts">
+      {% if f.place %}<tr><th>Where</th><td>{{ f.place }}</td></tr>{% endif %}
+      {% if notes %}<tr><th>About</th><td>{{ notes }}</td></tr>{% endif %}
+      <tr><th>On the Network Since</th><td>{{ since | localtime("%Y-%m-%d") }}</td></tr>
+      <tr><th>Last Seen</th><td>{{ 'now' if f.online else ((f.last_report | localtime) if f.last_report else 'never') }}</td></tr>
+      <tr><th>Total Messages</th><td>{{ '{:,}'.format(f.msgs_total) }}</td></tr>
+    </table>
+  </div>
+</div>
 
 <div class="panel tpanel" style="margin-top:14px"><h3 style="margin-top:0">Vessels It Heard Last</h3>
   <div class="tbox"><table class="sortable" id="aisfeeder-vessels"><thead><tr><th data-sort="text">Name</th><th data-sort="num">MMSI</th><th data-sort="text">Kind</th><th data-sort="num">Heard</th></tr></thead><tbody>

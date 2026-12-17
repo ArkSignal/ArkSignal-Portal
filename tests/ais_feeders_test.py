@@ -89,8 +89,8 @@ check("the Coverage Map's AIS feed has the shown receiver with an outline, and n
 cv = anon.get(B + "/coverage").text
 check("the Coverage Map has the AIS layer", 'id: "ais"' in cv and "/api/ais/stations.json" in cv)
 mp = anon.get(B + "/ais/feeders/").text
-check("the Feeders page has a map with the shown receiver (near its vessels, rounded) and not the hidden one", 'id="feedermap"' in mp and "Pine Bluff river station" in mp and '"lat": 34.8' in mp and "Hidden station" not in mp.split("<script")[-1], re.findall(r'var pts = [^;]*', mp)[:1])
-check("a feeder has its own page with its chart and the vessels it heard", d.status_code == 200 and "Messages per Hour" in d.text and "<svg" in d.text and "/ais/366123456" in d.text and "Uptime" in d.text, d.text[:200])
+check("the Feeders page has a map with the shown receiver (near its vessels, rounded) and not the hidden one", 'id="fmap"' in mp and "Pine Bluff river station" in mp and '"lat": 34.8' in mp and "Hidden station" not in mp.split("<script")[-1], re.findall(r'var pts = [^;]*', mp)[:1])
+check("a feeder has its own page with its chart and the vessels it heard", d.status_code == 200 and "Messages per hour" in d.text and "Range by Direction" in d.text and "<svg" in d.text and "/ais/366123456" in d.text and "uptime" in d.text, d.text[:200])
 check("a hidden receiver has no page, and neither has one that does not exist", anon.get(B + f"/ais/feeders/{psql(chr(115)+'elect id from ais_stations where name = ' + chr(39) + 'Hidden station' + chr(39))}").status_code == 404 and anon.get(B + "/ais/feeders/99999999").status_code == 404)
 psql("UPDATE ais_stations SET last_report = now() - interval '2 hours' WHERE name = 'Pine Bluff river station'")
 check("a receiver silent for longer than the online window shows offline", "offline" in anon.get(B + "/ais/feeders/").text)

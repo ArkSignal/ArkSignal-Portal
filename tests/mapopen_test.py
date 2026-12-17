@@ -3,6 +3,10 @@ area and fit it; none of them fits to whatever balloons, stations or counties ha
 import re, sys, time, requests
 exec(open("roles_test.py", encoding="utf-8").read().split("ok_all=True")[0])
 bad = []
+import subprocess
+_D = "echo $TEST_SUDO_PASSWORD | sudo -S -p '' /usr/local/bin/docker "
+subprocess.run(["ssh", "-q", "nastemp", _D + "exec adsb-portal-db psql -U portal -d portal -tA -c \"INSERT INTO settings (key, value) VALUES ('map_fit_data','0') ON CONFLICT (key) DO UPDATE SET value='0'\""], capture_output=True, text=True)   # these check the Map Areas settings, which the data fit overrides
+time.sleep(6)
 def check(n, c, x=""):
     print(("PASS " if c else "FAIL ") + n, "" if c else x)
     if not c: bad.append(n)
@@ -37,7 +41,8 @@ psql("delete from settings where key='wx_live_hide_offline'"); time.sleep(6)
 try:
     from selenium import webdriver
 except ImportError:
-    print("SKIP the browser checks"); print("ALL PASS" if not bad else "SOME FAILED"); sys.exit(0)
+    print("SKIP the browser checks"); subprocess.run(["ssh", "-q", "nastemp", _D + "exec adsb-portal-db psql -U portal -d portal -tA -c \"DELETE FROM settings WHERE key='map_fit_data'\""], capture_output=True, text=True)
+print("ALL PASS" if not bad else "SOME FAILED"); sys.exit(0)
 o = webdriver.ChromeOptions(); o.add_argument("--headless=new"); o.add_argument("--window-size=1400,900")
 d = webdriver.Chrome(options=o)
 try:

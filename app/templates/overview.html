@@ -77,6 +77,7 @@ details.ovf .fb{padding:0 0 8px}
   <div>
     <h1>{{ brand_name }}<span>{{ brand_accent }}</span></h1>
     <div class="sub" style="margin:4px 0 0">{{ tagline }}</div>
+    {% if rg_note %}<div class="dim" id="rg-note" style="margin:6px 0 0;font-size:.85rem">{{ rg_note }}</div>{% endif %}
   </div>
   <form class="ov-search" method="get" action="/search" role="search">
     <input type="search" name="q" placeholder="Search a callsign, tail number, airport, city or station" aria-label="Search" maxlength="40">
@@ -94,7 +95,7 @@ details.ovf .fb{padding:0 0 8px}
   <div class="panel" style="padding:0;overflow:hidden"><div id="ovmap"></div></div>
   <div class="panel" id="ov-now">
     <h2>Right Now</h2>
-    <details class="ovf" data-k="notable"><summary><span class="t">Worth a Look Right Now{% if ar.on %} <small>&middot; in Arkansas</small>{% endif %}</span><span class="s" id="ovs-notable">Looking at the sky...</span></summary>
+    <details class="ovf" data-k="notable"><summary><span class="t">Worth a Look Right Now{% if ar.on %} <small>&middot; {{ rg[0] }}</small>{% endif %}</span><span class="s" id="ovs-notable">Looking at the sky...</span></summary>
       <div class="fb" id="ov-notable"><p class="dim" style="margin:0">Looking at the sky...</p></div></details>
     <details class="ovf" data-k="records"><summary><span class="t">Records Right Now</span><span class="s" id="ovs-records">-</span></summary>
       <div class="fb" id="ov-records"><p class="dim" style="margin:0">-</p></div></details>
@@ -129,8 +130,8 @@ details.ovf .fb{padding:0 0 8px}
   </a>{% endif %}
   {% if sonde %}<a class="panel svcard" href="/sondes/">
     <h3><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M12 13v4"/><rect x="10" y="17" width="4" height="4" rx="1"/></svg></span>Weather Balloons</h3>
-    {% if sonde.aloft %}<div><span class="num">{{ sonde.aloft }}</span> <span class="numl">in the air over Arkansas{% if sonde.highest %}, highest {{ sonde.highest | u_alt(0, 'sondes') }}{% endif %}</span></div>
-    {% else %}<div><span class="numl">None over Arkansas right now{% if sonde.nws_24h %}; {{ sonde.nws_24h }} National Weather Service flight{{ '' if sonde.nws_24h == 1 else 's' }} in the last day{% endif %}</span></div>{% endif %}
+    {% if sonde.aloft %}<div><span class="num">{{ sonde.aloft }}</span> <span class="numl">in the air {{ rg[1] }}{% if sonde.highest %}, highest {{ sonde.highest | u_alt(0, 'sondes') }}{% endif %}</span></div>
+    {% else %}<div><span class="numl">None {{ rg[1] }} right now{% if sonde.nws_24h %}; {{ sonde.nws_24h }} National Weather Service flight{{ '' if sonde.nws_24h == 1 else 's' }} in the last day{% endif %}</span></div>{% endif %}
     <p>Radiosondes and balloons tracked live: where they went up, how high, where they landed.</p>
   </a>{% endif %}
   {% for c in svc_cards %}<a class="panel svcard" href="{{ c.href }}">
@@ -164,9 +165,17 @@ details.ovf .fb{padding:0 0 8px}
 <script nonce="{{ csp_nonce() }}" src="/static/touchhit.js"></script>
 <script nonce="{{ csp_nonce() }}">
 (function () {
+  try {   // a place this browser shared earlier (Show My Location) lets the next visit open on the area around it (app/region.py)
+    var hm = (localStorage.getItem("lv.home") || "").split(",").map(parseFloat);
+    if (hm.length === 2 && isFinite(hm[0]) && isFinite(hm[1]) && !/(^|; )ark_region=/.test(document.cookie)) {
+      document.cookie = "ark_region=" + hm[0].toFixed(2) + "," + hm[1].toFixed(2) + "; max-age=2592000; path=/; SameSite=Lax";
+      if (!sessionStorage.getItem("ark.rg")) { sessionStorage.setItem("ark.rg", "1"); location.reload(); }
+    }
+  } catch (e) {}
   var AR = {{ ar | tojson }};   // the home page counts only Arkansas (Settings > Public Pages): the same test for the aircraft that the server applies to stations
   function arInside(lat, lon) {
     if (!AR.on || lat == null || lon == null) return true;
+    if (AR.circle) { var q = Math.PI / 180, hh = Math.sin((lat - AR.circle[0]) * q / 2) ** 2 + Math.cos(AR.circle[0] * q) * Math.cos(lat * q) * Math.sin((lon - AR.circle[1]) * q / 2) ** 2; return 3958.8 * 2 * Math.asin(Math.sqrt(hh)) <= AR.circle[2]; }
     var c = false, p = AR.poly, j = p.length - 1;
     for (var i = 0; i < p.length; i++) { if ((p[i][1] > lat) !== (p[j][1] > lat) && lon < (p[j][0] - p[i][0]) * (lat - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; j = i; }
     if (c) return true;

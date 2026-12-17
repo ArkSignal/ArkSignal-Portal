@@ -74,6 +74,8 @@ def create_app():
     app.register_blueprint(communities_bp)
     from .flightexport import bp as flightexport_bp
     app.register_blueprint(flightexport_bp)
+    from .aishistory import bp as aishistory_bp
+    app.register_blueprint(aishistory_bp)
     from .myflights import bp as myflights_bp
     app.register_blueprint(myflights_bp)
     from .myflightsio import bp as myflightsio_bp
@@ -185,6 +187,8 @@ def create_app():
     app.register_blueprint(guard_bp)
     from .api_radio import bp as api_radio_bp
     app.register_blueprint(api_radio_bp)
+    from .api_more import bp as api_more_bp
+    app.register_blueprint(api_more_bp)
     from .aprs_views import bp as aprs_bp
     app.register_blueprint(aprs_bp)
     from .sondes_views import bp as sondes_bp

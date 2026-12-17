@@ -1,0 +1,43 @@
+{# The one layout of a station's page, the same as the ADS-B feeder page: a status band with tiles, the big map beside a side panel (range by direction), the activity chart, the facts.
+   status(online, line, sub) { tile(...) }  mapcard(...)  Use with context. #}
+{% macro status(online, line, sub="") %}
+<div class="panel">
+  <div class="nowband">
+    <div class="hero">
+      <div class="t"><b class="word" style="color:{{ 'var(--acc)' if online else 'var(--dim)' }}">{{ 'Online' if online else 'Offline' }}</b></div>
+      <div class="words">{{ line }}</div>
+      {% if sub %}<div class="dim">{{ sub }}</div>{% endif %}
+    </div>
+    <div class="tiles">{{ caller() }}</div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro tile(k, v, s="", small="") %}<div class="tile"><span class="k">{{ k }}</span><span class="v">{{ v }}{% if small %}<small>{{ small }}</small>{% endif %}</span><span class="s">{{ s }}</span></div>{% endmacro %}
+
+{# The big map card: the station at its public place (a circle when approximate) and, when `sectors` has numbers, the shape of how far it hears in each of 36 directions (`unit_m` meters per unit of the numbers). #}
+{% macro mapcard(mid, loc, approx, radius_m, sectors, unit_m, note, cls="c8") %}
+{% if loc %}
+<div class="panel mapcard bigmap {{ cls }}"><div id="{{ mid }}" class="fill"></div><div class="under">{{ note }}</div></div>
+<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var at = [{{ loc[0] }}, {{ loc[1] }}], map = L.map("{{ mid }}").setView(at, {{ 10 if approx else 13 }});
+  L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
+  {% if approx %}L.circle(at, {radius: {{ radius_m or approx_radius_m }}, color: "#3ee6a8", weight: 1, fillOpacity: 0.25}).addTo(map);{% else %}L.marker(at).addTo(map);{% endif %}
+  var sec = {{ (sectors or []) | map('round') | map('int') | list | tojson }}.slice(), n = sec.length, pts = [];
+  if (n && Math.max.apply(null, sec) > 0) {
+    for (var i = 0; i < n; i++) if (!sec[i]) { var a = sec[(i + n - 1) % n], b = sec[(i + 1) % n]; sec[i] = a && b ? (a + b) / 2 : 0; }
+    for (var k = 0; k < n; k++) {
+      var br = k * 10 * Math.PI / 180, lat = at[0] * Math.PI / 180, lon = at[1] * Math.PI / 180, dd = sec[k] * {{ unit_m }} / 6371008.8;
+      var la = Math.asin(Math.sin(lat) * Math.cos(dd) + Math.cos(lat) * Math.sin(dd) * Math.cos(br));
+      pts.push([la * 180 / Math.PI, (lon + Math.atan2(Math.sin(br) * Math.sin(dd) * Math.cos(lat), Math.cos(dd) - Math.sin(lat) * Math.sin(la))) * 180 / Math.PI]);
+    }
+    var shape = L.polygon(pts, {color: "#2f9bff", weight: 2, fillColor: "#2f9bff", fillOpacity: .14, interactive: false}).addTo(map);
+    map.fitBounds(shape.getBounds(), {padding: [10, 10]});
+  }
+})();
+</script>
+{% endif %}
+{% endmacro %}

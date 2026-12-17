@@ -214,7 +214,7 @@ def online_in_state():
     def load():
         rows = get_db().execute("SELECT lat, lon FROM feeders WHERE online AND NOT banned").fetchall()
         return sum(1 for r in rows if arkansas.inside(r["lat"], r["lon"]))
-    return cached(("online_ar", arkansas.limited()), load)
+    return cached(("online_ar", arkansas.limited(), __import__("app.region", fromlist=["key"]).key()), load)
 
 
 def public_feeder(station_id):

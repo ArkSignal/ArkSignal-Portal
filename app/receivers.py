@@ -131,6 +131,15 @@ def feeders_hearing(icao):
         return [rid for rid, d in _seen.items() if now - d.get(icao, 0) <= keep]
 
 
+def heard_log(icao):
+    """[(receiver id, seconds since it last heard this aircraft)], the most recent first, for receivers that heard it within the seen window."""
+    keep = cfg_int("receiver_seen_seconds")
+    now = time.time()
+    with _lock:
+        out = [(rid, now - d[icao]) for rid, d in _seen.items() if icao in d and now - d[icao] <= keep]
+    return sorted(out, key=lambda x: x[1])
+
+
 def status():
     with _lock:
         age = time.time() - _state["last_data"] if _state["last_data"] else None

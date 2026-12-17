@@ -128,6 +128,31 @@ def mlat_aircraft(hexid):
     return jsonify(mlat.aircraft_counts(hexid) or {})
 
 
+@bp.route("/api/aircraft/<hexid>/heard.json")
+def aircraft_heard(hexid):
+    """Who heard an aircraft just now and how many messages it has sent: the public feeders (by station ID and name) that heard it within the seen window, the most recent first, and the count of other receivers."""
+    import re
+    hexid = hexid.lower()
+    if not re.fullmatch(r"[0-9a-f]{6}", hexid):
+        return jsonify({}), 400
+    log = receivers.heard_log(hexid)
+    by_key = {receivers.receiver_key(f["uuid"]): f for f in fd.public_feeders("24h", "positions")}
+    named, other = [], 0
+    for rid, ago in log:
+        f = by_key.get(rid)
+        if f is None:
+            other += 1
+        else:
+            named.append({"station_id": f["station_id"], "name": f["name"] or "", "seconds_ago": int(ago), "href": "/feeders/" + f["station_id"]})
+    data, _err = hub_aircraft()
+    msgs = None
+    for a in (data or {}).get("aircraft", []):
+        if a["hex"] == hexid:
+            msgs = a.get("msgs")
+            break
+    return jsonify({"hex": hexid, "messages": msgs, "stations": named, "other_stations": other, "window_seconds": cfg_int("receiver_seen_seconds")})
+
+
 @bp.route("/api/aircraft.json")
 def api_aircraft():
     data, err = hub_aircraft()
@@ -337,7 +362,7 @@ def home():
     from .roadmap import coming_services
     return render_template("overview.html", coming=coming_services(), svc_now=services.collect("home_now"), pills=services.collect("home_pill"), svc_cards=services.home_cards(current_user.is_authenticated), wx=wx_card, sonde=sonde_card, layers=homemap.layers(), ar=arkansas.js_config(), named=totals["claimed"], stations=totals["online"], tagline=cfg("site_tagline"),
                            refresh=cfg_int("home_refresh_seconds"), m=_map_settings(),
-                           status=status.run(False, sources=False), release=release, home_area=[float(x) for x in cfg("home_map_area").split(",")])
+                           status=status.run(False, sources=False), release=release, home_area=(__import__("app.region", fromlist=["box"]).box() or [float(x) for x in cfg("home_map_area").split(",")]), rg=__import__("app.region", fromlist=["words"]).words(), rg_note=__import__("app.region", fromlist=["note"]).note())
 
 
 @bp.route("/home/pills")

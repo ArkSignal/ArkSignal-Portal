@@ -1,7 +1,7 @@
 {% extends "base.html" %}
+{% from "partials/_fsplit.html" import split with context %}
 {% block title %}AIS Feeders{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
 <link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 <div class="ph"><div><h1><span>AIS</span> Feeders</h1>
 <div class="sub">The AIS receivers that make up Vessel Traffic. Only receivers whose owners chose to show them are listed; the numbers at the top count every receiver.</div></div>
@@ -14,42 +14,23 @@
   <div><div class="tv">{{ '{:,}'.format(totals.vessels_day) }}</div><div class="tl">Vessels heard in 24 hours</div></div>
 </div>
 
-{% if points %}<div class="panel" style="margin-bottom:12px"><div style="border-radius:10px;overflow:hidden;border:1px solid var(--line)"><div id="feedermap" style="height:300px"></div></div>
-<div class="dim" style="font-size:.78rem;margin-top:6px">Receivers are shown where their owners placed them, or where the site estimates them from the vessels they hear, rounded to the owner's privacy choice.</div></div>{% endif %}
+{% call split(points, "Each receiver is shown where its owner placed it, or where the site estimates it from the vessels it hears, rounded to the owner's privacy choice. Click a feeder in the list to find it on the map.") %}
 <div class="panel tpanel">
 <div class="tfilterbar"><input type="search" class="tfilter" data-table="#aisfeeders" placeholder="Search feeders by name or place" aria-label="Search feeders"><span class="dim tcount"></span></div>
   <div class="tbox tall"><table class="sortable" id="aisfeeders">
-    <tr><th data-sort="num">Rank</th><th data-sort="text">Feeder</th><th data-sort="text">Status</th><th data-sort="num">Messages/Day</th><th data-sort="num">Vessels Now</th><th data-sort="num">Vessels/Day</th><th data-sort="num">Uptime</th><th data-sort="num">Last Heard</th></tr>
+    <tr><th data-sort="num">Rank</th><th data-sort="text">Feeder</th><th data-sort="text">Status</th><th data-sort="num">Messages/Day</th></tr>
     {% for r in rows %}
-    <tr data-search="{{ r.name }} {{ r.place }} {{ 'online' if r.online else 'offline' }}">
+    <tr data-fid="{{ r.id }}" data-search="{{ r.name }} {{ r.place }} {{ 'online' if r.online else 'offline' }}">
       <td class="mono">{{ r.rank }}</td>
-      <td><a href="/ais/feeders/{{ r.id }}"><b>{{ r.name }}</b></a>{% if r.place %}<br><span class="dim">{{ r.place }}</span>{% endif %}{% if ais_feeder_stats %}<br><a href="/view/ais-stats?station={{ r.name | urlencode }}" style="font-size:.78rem">Statistics</a>{% endif %}</td>
+      <td><a href="/ais/feeders/{{ r.id }}"><b>{{ r.name }}</b></a>{% if r.place %} <span class="dim">{{ r.place }}</span>{% endif %}
+        <div class="sub2">{{ r.vessels_now }} vessels now &middot; {{ r.vessels_day }} vessels/day &middot; {{ '%.1f' % r.uptime }}% uptime{% if r.last_report %} &middot; last heard <time class="ts" datetime="{{ r.last_report.isoformat() }}" data-fmt="dt">{{ r.last_report }}</time>{% endif %}</div>
+        {% if ais_feeder_stats %}<div class="sub2"><a href="/view/ais-stats?station={{ r.name | urlencode }}">Statistics</a></div>{% endif %}</td>
       <td>{% if r.online %}<span class="tag live">online</span>{% else %}<span class="tag off">offline</span>{% endif %}</td>
-      <td class="mono">{{ '{:,}'.format(r.msgs_day) }}</td>
-      <td class="mono">{{ r.vessels_now }}</td>
-      <td class="mono">{{ r.vessels_day }}</td>
-      <td class="mono">{{ '%.1f' % r.uptime }}%</td>
-      <td class="mono" data-v="{{ r.last_report.timestamp() if r.last_report else 0 }}">{% if r.last_report %}<time class="ts" datetime="{{ r.last_report.isoformat() }}" data-fmt="dt">{{ r.last_report }}</time>{% else %}-{% endif %}</td>
+      <td class="mono" data-v="{{ r.msgs_day }}">{{ '{:,}'.format(r.msgs_day) }}</td>
     </tr>
-    {% else %}<tr><td colspan="8" class="dim">No receivers are shown yet. Set up a station on <a href="/my/ais">My AIS Stations</a> and choose to show it to appear here.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="4" class="dim">No receivers are shown yet. Set up a station on <a href="/my/ais">My AIS Stations</a> and choose to show it to appear here.</td></tr>{% endfor %}
   </table></div>
   <div class="dim" style="font-size:.78rem;margin-top:6px">A feeder counts as online when it sent something in the last {{ online_min }} minutes. Vessels are counted for the receiver that heard them last. Uptime is the share of the last 24 hours in which the feeder sent something. {{ credit }}.</div>
 </div>
-{% if points %}<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
-<script nonce="{{ csp_nonce() }}">
-(function () {
-  var pts = {{ points | tojson }};
-  var map = L.map("feedermap").setView([{{ map_lat }}, {{ map_lon }}], {{ map_zoom }});
-  var AREA = {{ map_area("feeders_map_area") | tojson }};
-  var all = pts.map(function (p) { return [p.lat, p.lon]; });
-  if (all.length) map.fitBounds(all, {padding: [30, 30], maxZoom: 9}); else if (AREA) map.fitBounds([[AREA[0], AREA[1]], [AREA[2], AREA[3]]], {padding: [10, 10]});
-  L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
-  pts.forEach(function (p) {
-    var color = p.online ? "#3ee6a8" : "#8a9bb3";
-    if (p.radius) L.circle([p.lat, p.lon], {radius: p.radius, color: color, weight: 1, fillOpacity: 0.2, interactive: false}).addTo(map);
-    L.circleMarker([p.lat, p.lon], {radius: 7, color: color, weight: 2, fillColor: color, fillOpacity: 0.8}).addTo(map)
-      .bindPopup('<b>' + p.name.replace(/</g, "&lt;") + '</b><br>' + p.vessels + ' vessels now<br><a href="/ais/feeders/' + p.id + '">View feeder</a>');
-  });
-})();
-</script>{% endif %}
+{% endcall %}
 {% endblock %}

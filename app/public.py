@@ -20,7 +20,8 @@ def _map_points(rows):
         loc = fd.public_location(r)
         if loc:
             pts.append({"id": r["station_id"], "name": r["name"] or r["station_id"], "lat": loc[0], "lon": loc[1],
-                        "online": bool(r["online"]), "approx": (r["privacy"] or "general") != "exact", "radius_m": privacy.radius_m(r["privacy"] or "general")})
+                        "online": bool(r["online"]), "approx": (r["privacy"] or "general") != "exact", "radius_m": privacy.radius_m(r["privacy"] or "general"),
+                        "title": r["station_id"], "sub": r["name"] if r["name"] and r["name"] != r["station_id"] else "", "links": [["View feeder", "/feeders/" + r["station_id"]], ["Live map", "/" + r["station_id"]]]})
     return pts
 
 

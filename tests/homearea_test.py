@@ -6,6 +6,8 @@ def check(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name, "" if cond else extra); ok_all &= bool(cond)
 def psql(sql):
     return subprocess.run(["ssh", "-q", "nastemp", f"echo $TEST_SUDO_PASSWORD | sudo -S -p '' /usr/local/bin/docker exec adsb-portal-db psql -U portal -d portal -tA -c \"{sql}\""], capture_output=True, text=True).stdout.strip()
+import time
+psql("INSERT INTO settings (key, value) VALUES ('map_fit_data','0') ON CONFLICT (key) DO UPDATE SET value='0'"); time.sleep(6)   # these check the member's own area against the site's box
 def area(s, path="/ais/map"):
     m = re.search(r"var AR = (\[[^\]]*\]|null)", s.get(B + path).text)
     return [float(x) for x in m.group(1).strip("[]").split(",")] if m and m.group(1) != "null" else None
@@ -24,4 +26,5 @@ psql("delete from sonde_stations where callsign='HOMETST'")
 check("back to the site's area when it is gone", area(me) == guest, area(me))
 src = open("../app/static/mapfit.js", encoding="utf-8").read() + open("../app/static/mylocation.js", encoding="utf-8").read()
 check("a shared position is remembered in the browser and used for the opening fit", 'pref("home"' in src and 'getItem("lv.home")' in src)
+psql("DELETE FROM settings WHERE key='map_fit_data'")
 print("ALL PASS" if ok_all else "SOME FAILED")

@@ -200,6 +200,10 @@ def _clean(d, now):
     if now - _state["cleaned"] < 600:
         return
     _state["cleaned"] = now
+    try:
+        stationloc.run(("rid",))
+    except Exception:
+        d.rollback()
     d.execute("DELETE FROM rid_positions WHERE ts < now() - make_interval(hours => %s)", (cfg_int("rid_keep_hours"),))
     d.execute("DELETE FROM rid_drones WHERE last_seen < now() - make_interval(days => %s)", (cfg_int("rid_drone_days"),))
     for k in [k for k, t in _trail.items() if now - t > 3600]:

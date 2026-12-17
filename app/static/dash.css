@@ -120,3 +120,18 @@
 .secbody pre.code.wrapped,pre.code.wrapped{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:76px}
 .trackbar{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;padding:8px 12px;font-size:.82rem;border-top:1px solid var(--line)}.trackbar .seg a{padding:4px 11px;font-size:.78rem}
 .photocard{display:flex;flex-direction:column;padding:0!important;overflow:hidden}.photocard img{display:block;width:100%;flex:1 1 220px;min-height:220px;height:0;object-fit:cover}.photocard .cap{padding:8px 12px;font-size:.78rem}
+/* every feeders list: the map on the left, tall, with the list of stations on the right */
+.fsplit{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start;margin-bottom:12px}
+.fsplit .fmap{position:sticky;top:12px}
+.fsplit .fmap .fmapbox{height:calc(100vh - 140px);min-height:480px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.fsplit .flist .tbox{max-height:calc(100vh - 230px);overflow:auto}
+.fsplit .flist .sub2{font-size:.78rem;color:var(--dim)}
+@media(max-width:900px){.fsplit{grid-template-columns:1fr}.fsplit .fmap{position:static}.fsplit .fmap .fmapbox{height:60vh;min-height:360px}.fsplit .flist .tbox{max-height:none}}
+
+.fwide .fmapbox{height:62vh;min-height:380px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:10px 0}
+.scard{background:var(--card,rgba(255,255,255,.03));border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.88rem;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+.scard .sc-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.scard .sc-h a{font-weight:700}
+.scard .dim{font-size:.8rem}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0}

@@ -260,7 +260,7 @@ check("the county counts include the receiving stations", all("sonde_stations" i
 
 # ---- the coverage map
 cv = anon.get(B + "/coverage").text
-check("the coverage map has the radiosonde receiving stations and the balloon flights as layers (and no longer lists radiosondes as coming later)", "Radiosonde receiving stations" in cv and "/api/sondes/stations.json" in cv and "Weather balloon flights, last 24 hours" in cv and 'COMING' not in cv)
+check("the coverage map has the radiosonde receiving stations as a layer, and no balloon flights layer (and no longer lists radiosondes as coming later)", "Radiosonde receiving stations" in cv and "/api/sondes/stations.json" in cv and "Weather balloon flights, last 24 hours" not in cv and "Only show what is in view" in cv and 'COMING' not in cv)
 stj = anon.get(B + "/api/sondes/stations.json").json()
 sj = {x["id"]: x for x in stj["stations"]}
 check("the stations come with how far each has heard a balloon, rounded like everywhere else, and no exact position", sj["KD5VCF-LR"]["reach_km"] and sj["KD5VCF-LR"]["reach_km"] > 5 and sj["KD5VCF-LR"]["lat"] == 34.7 and "CHASER-9" not in sj and not any(x in json.dumps(stj) for x in EXACT), sj.get("KD5VCF-LR"))
@@ -272,7 +272,7 @@ check("Overview comes before the Balloon Map in the Radiosondes menu", nav.index
 check("the Radiosondes and Weather menus carry their own statistics dashboards", 'href="/view/balloon-stats"' in nav and 'href="/view/weather-stats"' in nav and anon.get(B + "/view/balloon-stats").status_code == 200 and anon.get(B + "/view/weather-stats").status_code == 200)
 check("the aircraft statistics pages say so", "Aircraft Statistics" in nav and "Aircraft Feeder Statistics" in nav and ">Statistics Dashboard<" not in nav and ">Feeder Statistics<" not in nav)
 stp = anon.get(B + "/sondes/stations/").text
-check("the stations page has a search box and sortable columns", 'class="tfilter"' in stp and 'data-table="#sonde-st"' in stp and 'data-sort="num"' in stp and 'id="sonde-st"' in stp)
+check("the stations page has a map across the top, a search box and the list of stations below it", 'id="fmap"' in stp and 'name="q"' in stp and 'id="sonde-st"' in stp and 'data-sort="num"' in stp and "around the world" in stp and stp.index('id="fmap"') < stp.index('id="sonde-st"'))
 ab = anon.get(B + "/about").text
 check("the About page lists the weather stations, the balloons, the county map and credits SondeHub and the Census", "Radiosondes and Balloons" in ab and "County Map" in ab and "SondeHub" in ab and "TIGERweb" in ab and "Weather Stations" in ab)
 check("finished roadmap cards are green like the active menus", "rmdone" in anon.get(B + "/roadmap").text)

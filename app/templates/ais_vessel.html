@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 <div class="ph"><div><h1><span>Vessel</span> {{ v.name or ('MMSI ' ~ v.mmsi) }}</h1>
 <div class="sub"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ cats[v.category][1] }}"></span> {{ v.type_name }} &middot; MMSI <span class="mono">{{ v.mmsi }}</span>{% if v.callsign %} &middot; call sign <span class="mono">{{ v.callsign }}</span>{% endif %}{% if flag %} &middot; {{ flag }}{% endif %}</div></div>
-<div class="ph-actions"><a class="btn neutral" href="/ais/">All Vessels</a> <a class="btn" href="/ais/map?mmsi={{ v.mmsi }}">On the Map</a> </div></div>
+<div class="ph-actions"><a class="btn neutral" href="/ais/">All Vessels</a> <a class="btn" href="/ais/map?mmsi={{ v.mmsi }}">On the Map</a> <a class="btn neutral" href="/ais/history">Vessel History</a> <a class="btn neutral" href="/ais/replay?mmsi={{ v.mmsi }}&amp;start={{ trips[0].from_ts if trips else 0 }}&amp;hours=6">Replay</a> </div></div>
 <div class="panel strip">
   <div><div class="tv word">{% if v.speed is not none %}{{ '%.1f' % v.speed }} knots{% else %}-{% endif %}</div><div class="tl">Speed{% if v.speed is not none %} ({{ '%.1f' % (v.speed * 1.15078) }} mph){% endif %}</div></div>
   <div><div class="tv word">{% if v.course is not none %}{{ '%.0f' % v.course }}&deg;{% else %}-{% endif %}</div><div class="tl">Course{% if v.heading is not none %}, pointing {{ v.heading }}&deg;{% endif %}</div></div>
@@ -14,10 +14,15 @@
 </div>
 <div class="dash">
 {% call sec('where', 'Where It Is', True, False, 'c7') %}
+  <span class="subnav" style="margin:0 0 8px">{% for h in periods %}<a class="{{ 'active' if h == period }}" href="?hours={{ h }}">{{ '%d h' % h if h < 48 else '%d d' % (h // 24) }}</a>{% endfor %}</span>
   <div id="v-map" style="height:440px;border-radius:10px;overflow:hidden"></div>
   <p class="dim" style="margin:8px 0 0" id="v-note">{% if v.lat is none %}No position has been heard for this vessel yet.{% else %}Heard <time class="ts" datetime="{{ v.last_seen }}" data-fmt="dt">{{ v.last_seen[:16].replace('T', ' ') }}</time>. The line is where it has been in the last {{ keep }} hours.{% endif %}</p>
 {% endcall %}
 
+{% if photo %}{% call sec('photo', 'Photograph', True, False, 'c5') %}
+  <a href="{{ photo.page }}" target="_blank" rel="noopener nofollow"><img src="{{ photo.thumb }}" alt="{{ v.name or v.mmsi }}" loading="lazy" style="width:100%;border-radius:10px;display:block"></a>
+  <p class="dim" style="font-size:.78rem;margin:6px 0 0">Photo by {{ photo.author or 'unknown' }}{% if photo.license %}, <a href="{{ photo.license_url or photo.page }}" target="_blank" rel="noopener nofollow">{{ photo.license }}</a>{% endif %}, via <a href="{{ photo.page }}" target="_blank" rel="noopener nofollow">Wikimedia Commons</a>.</p>
+{% endcall %}{% endif %}
 {% call sec('details', 'Details', True, False, 'c5') %}
   <table class="facts">
     <tr><th>Name</th><td>{{ v.name or 'Not broadcast yet' }}</td></tr>
@@ -32,6 +37,16 @@
     <tr><th>Messages heard</th><td>{{ v.msgs }}{% if v.station %}; last by {{ v.station }}{% endif %}</td></tr>
   </table>
 {% endcall %}
+
+{% call sec('trips', 'Trips', True, False, 'c12') %}
+  <p class="dim" style="margin:0 0 8px">A new trip starts when the vessel has not been heard for a while. {{ total_pos }} positions are kept for the last {{ keep }} hours.
+    {% if export %}{% if signed_in %}Download everything kept: {% for f in ('csv', 'geojson', 'kml', 'gpx') %}<a href="/ais/{{ v.mmsi }}/track.{{ f }}">{{ f | upper }}</a> {% endfor %}{% else %}<a href="/login">Sign in</a> to download tracks.{% endif %}{% endif %}</p>
+  <div class="tbox"><table class="sortable"><thead><tr><th data-sort="num">Started</th><th data-sort="num">Ended</th><th data-sort="num">Positions</th><th data-sort="num">Distance</th><th data-sort="num">Top Speed</th><th>Replay</th>{% if export and signed_in %}<th>Download</th>{% endif %}</tr></thead><tbody>
+  {% for t in trips %}<tr><td class="mono" data-v="{{ t.from_ts }}"><time class="ts" datetime="{{ t.start.isoformat() }}" data-fmt="dt">{{ t.start }}</time></td><td class="mono" data-v="{{ t.to_ts }}"><time class="ts" datetime="{{ t.end.isoformat() }}" data-fmt="dt">{{ t.end }}</time></td>
+    <td class="mono" data-v="{{ t.n }}">{{ t.n }}</td><td class="mono" data-v="{{ t.km | round | int }}">{{ t.km | u_dist(1) }}</td><td class="mono">{{ ('%.1f kt' % t.max_kt) if t.max_kt is not none else '-' }}</td>
+    <td><a href="/ais/replay?mmsi={{ v.mmsi }}&amp;start={{ t.from_ts }}&amp;hours=6">Replay</a></td>{% if export and signed_in %}<td>{% for f in ('csv', 'geojson', 'gpx') %}<a href="/ais/{{ v.mmsi }}/track.{{ f }}?from={{ t.from_ts }}&amp;to={{ t.to_ts }}">{{ f | upper }}</a> {% endfor %}</td>{% endif %}</tr>
+  {% else %}<tr><td colspan="7" class="dim">No trip is kept for this vessel yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endcall %}
 </div>
 <p class="dim" style="font-size:.8rem">{{ credit }}. The owner of a vessel can ask for it to be hidden (<a href="/contact">Contact</a>).</p>
 <link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
@@ -41,7 +56,7 @@
   var el = document.getElementById("v-map"); if (!el || !window.L) return;
   var map = L.map(el, {zoomControl: true}).setView([{{ (v.lat if v.lat is not none else map_lat) | float }}, {{ (v.lon if v.lon is not none else map_lon) | float }}], {{ 11 if v.lat is not none else 6 }});
   L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
-  fetch("/api/ais/{{ v.mmsi }}.json").then(function (r) { return r.json(); }).then(function (d) {
+  fetch("/api/ais/{{ v.mmsi }}.json?hours={{ period }}").then(function (r) { return r.json(); }).then(function (d) {
     var pts = (d.trail || []).map(function (t) { return [t[0], t[1]]; });
     if (pts.length > 1) { var line = L.polyline(pts, {color: "{{ cats[v.category][1] }}", weight: 3, opacity: .85}).addTo(map); map.fitBounds(line.getBounds(), {padding: [20, 20], maxZoom: 14}); }
     if (d.vessel && d.vessel.lat != null) L.circleMarker([d.vessel.lat, d.vessel.lon], {radius: 8, color: "#fff", weight: 2, fillColor: "{{ cats[v.category][1] }}", fillOpacity: .95}).addTo(map);

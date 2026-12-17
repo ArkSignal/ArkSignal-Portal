@@ -42,7 +42,10 @@ def overview():
         rows = [r for r in rows if not r["airport"]]
     st = ap.stats()
     rows, place = geo.apply(rows, lambda r: (r.get("lat"), r.get("lon")))
-    return render_template("aprs.html", place=place, rows=rows[:400], total=len(rows), st=st, args=a, kinds=ap.KIND_LABELS, hours=hours, kind=kind, q=q, credit=ap.CREDIT)
+    shown = rows[:400]
+    points = [{"id": r["call"], "title": r["call"], "sub": (ap.KIND_LABELS.get(r.get("kind"), r.get("kind") or "") + (" - " + r["comment"] if r.get("comment") else ""))[:120], "lat": r["lat"], "lon": r["lon"], "online": True,
+               "radius_m": 0, "links": [["Station page", "/aprs/" + r["call"]]]} for r in shown if r.get("lat") is not None and r.get("lon") is not None]
+    return render_template("aprs.html", place=place, points=points, rows=shown, total=len(rows), st=st, args=a, kinds=ap.KIND_LABELS, hours=hours, kind=kind, q=q, credit=ap.CREDIT)
 
 
 @bp.route("/aprs/weather")

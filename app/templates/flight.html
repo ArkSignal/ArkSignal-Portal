@@ -49,6 +49,7 @@
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="panel"><div class="fl-photo" id="fl-photo"></div><div class="fl-kv" id="fl-ident"></div></div>
     <div class="panel"><div class="fl-kv" id="fl-now"></div></div>
+    <div class="panel"><div class="grp" style="margin-top:0">Messages Heard</div><div class="fl-kv" id="fl-heard"></div><div class="dim" id="fl-heard-note" style="font-size:.78rem;margin-top:6px"></div></div>
   </div>
 </div>
 <div class="fl-grid" style="grid-template-columns:1fr 1fr">
@@ -259,6 +260,18 @@ var halloween = false, atcStyle = false, squareMania = false, usp = {has: functi
   $("fl-rslide").addEventListener("input", function () { R.T = R.T0 + (+this.value) / 1000 * (R.T1 - R.T0); rdraw(); });
   window.flReplay = {state: function () { return {replaying: replaying, playing: R.playing, T: R.T, T0: R.T0, T1: R.T1, hasMarker: !!R.marker, trail: R.trail ? R.trail.getLatLngs().length : 0}; }, seek: function (f) { if (!replaying) rstart(); R.playing = false; R.T = R.T0 + f * (R.T1 - R.T0); rdraw(); }};
   async function cycle() { await getLive(); await Promise.all([getTrace(), getInfo()]); render(); }
+  // who heard it: the messages it has sent and the stations that heard it most recently (the same facts a vessel page shows)
+  function ago(sec) { return sec < 90 ? sec + " s ago" : Math.round(sec / 60) + " min ago"; }
+  function heard() {
+    fetch("/api/aircraft/" + HEX + "/heard.json", {credentials: "same-origin", cache: "no-store"}).then(function (r) { return r.json(); }).then(function (d) {
+      var rows = [["Messages heard", d.messages != null ? Number(d.messages).toLocaleString() : null]];
+      (d.stations || []).slice(0, 5).forEach(function (s, i) { rows.push([i ? "Also heard by" : "Last heard by", '<a href="' + esc(s.href) + '">' + esc(s.station_id) + (s.name && s.name !== s.station_id ? " " + esc(s.name) : "") + "</a> <span class=\"dim\">" + ago(s.seconds_ago) + "</span>"]); });
+      if (d.other_stations) rows.push(["Other stations", d.other_stations + " not listed"]);
+      $("fl-heard").innerHTML = rows.filter(function (r) { return r[1] != null && r[1] !== ""; }).map(function (r) { return "<div>" + r[0] + "</div><div>" + r[1] + "</div>"; }).join("");
+      $("fl-heard-note").textContent = (d.stations || []).length || d.other_stations ? "Stations that heard it in the last " + Math.round((d.window_seconds || 0) / 60) + " minutes, most recent first." : "No station has heard it in the last " + Math.round((d.window_seconds || 0) / 60) + " minutes.";
+    }).catch(function () {});
+  }
+  heard(); setInterval(heard, 15000);
   cycle(); setInterval(cycle, Math.max(5, M.refresh * 2) * 1000);
   document.addEventListener("adsb-prefs", render);
 })();

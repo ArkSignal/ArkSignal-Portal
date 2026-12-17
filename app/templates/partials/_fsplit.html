@@ -1,0 +1,26 @@
+{# The one layout of every feeders list: the map on the left (tall, zoomed to show every station), the list on the right. Use: {% call split(points, note, kind) %} ...the list... {% endcall %}
+   A point is {id, title, sub, lat, lon, online, radius_m, links}. Rows of the list that carry data-fid="<id>" find their station on the map when clicked. #}
+{% macro boot(points, kind) %}
+<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
+<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+{% if kind %}<script nonce="{{ csp_nonce() }}" src="/static/sondeicons.js"></script>{% endif %}
+<script nonce="{{ csp_nonce() }}" src="/static/feedermap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}">
+FeederMap.init("fmap", {{ points | tojson }}, {tile: {{ tile_url | tojson }}, attr: {{ tile_attr | tojson }}, kind: {{ kind | tojson }}, area: {{ map_area("feeders_map_area") | tojson }}});
+</script>
+{% endmacro %}
+{# The wide layout, for a list too long to sit beside a map (thousands of stations): the map across the top, then whatever the caller gives, below it. #}
+{% macro wide(points, note="", kind="") %}
+<div class="fwide"><div class="fmapbox"><div id="fmap" style="height:100%"></div></div>
+  <div class="dim" style="font-size:.78rem;margin:6px 0 12px">{{ note }}</div></div>
+{{ caller() }}
+{{ boot(points, kind) }}
+{% endmacro %}
+{% macro split(points, note="", kind="") %}
+<div class="fsplit">
+  <div class="fmap"><div class="fmapbox"><div id="fmap" style="height:100%"></div></div>
+    <div class="dim" style="font-size:.78rem;margin-top:6px">{{ note }}</div></div>
+  <div class="flist">{{ caller() }}</div>
+</div>
+{{ boot(points, kind) }}
+{% endmacro %}

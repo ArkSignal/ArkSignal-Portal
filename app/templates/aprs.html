@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/_fsplit.html" import split with context %}
 {% block title %}APRS{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
@@ -20,13 +21,16 @@
   {% include "partials/_placefields.html" %}
   <button class="btn small" type="submit" style="margin:0 0 2px">Search</button>
 </form>
+{% call split(points, "Click a station in the list to find it on the map.") %}
 <div class="panel tpanel">
   <div class="tfilterbar"><input type="search" class="tfilter" data-table="#aprs-tbl" placeholder="Search the listed stations by call sign, comment or kind" aria-label="Search stations"><span class="dim tcount"></span></div>
   <p style="margin-top:0" class="dim">{{ total }} station{{ '' if total == 1 else 's' }}{% if total > 400 %} (the first 400 are listed){% endif %}</p>
-  {% if rows %}<div class="tbox tall"><table class="sortable" id="aprs-tbl"><thead><tr><th data-sort="text">Call sign</th><th data-sort="text">Kind</th><th data-sort="num">Position</th><th data-sort="text">Comment</th><th data-sort="text">Last heard</th></tr></thead><tbody>
-  {% for r in rows %}<tr><td class="mono"><a href="/aprs/{{ r.call | callurl }}" data-call="{{ r.call }}">{{ r.call }}</a>{% if r.airport %} <span class="tag">airport</span>{% endif %}</td><td>{{ kinds.get(r.kind, r.kind) }}</td><td class="mono" data-v="{{ r.lat }}">{{ '%.3f' % r.lat }}, {{ '%.3f' % r.lon }}</td><td>{{ r.comment }}</td>
+  {% if rows %}<div class="tbox tall"><table class="sortable" id="aprs-tbl"><thead><tr><th data-sort="text">Station</th><th data-sort="text">Last heard</th></tr></thead><tbody>
+  {% for r in rows %}<tr data-fid="{{ r.call }}" data-search="{{ r.call }} {{ r.kind }} {{ r.comment }}"><td><a class="mono" href="/aprs/{{ r.call | callurl }}" data-call="{{ r.call }}">{{ r.call }}</a> <span class="dim">{{ kinds.get(r.kind, r.kind) }}</span>{% if r.airport %} <span class="tag">airport</span>{% endif %}
+    <div class="sub2">{{ '%.3f' % r.lat }}, {{ '%.3f' % r.lon }}{% if r.comment %} &middot; {{ r.comment[:80] }}{% endif %}</div></td>
   <td data-v="{{ r.last_heard }}"><time class="ts" datetime="{{ r.last_heard }}" data-fmt="dt">{{ r.last_heard[:16].replace('T', ' ') }}</time></td></tr>{% endfor %}
   </tbody></table></div>{% else %}<p class="dim" style="margin:0">No station matches.</p>{% endif %}
 </div>
+{% endcall %}
 <p class="dim" style="font-size:.8rem">{{ credit }}. Only the latest position and a short trail are kept; messages and bulletins are never stored. A call sign owner can ask for a station to be hidden (<a href="/contact">Contact</a>).</p>
 {% endblock %}

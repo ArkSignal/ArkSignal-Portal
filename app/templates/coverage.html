@@ -90,18 +90,6 @@
       });
       return n + " radiosonde receiving station" + (n === 1 ? "" : "s") + (far ? "; the longest reach is " + ArkUnits.text.dist(far) + " (" + esc(farId) + ")" : "");
     }},
-    {id: "balloons", label: "Weather balloon flights, last 24 hours", note: "Where balloons have flown over the network's area, colored by height (low green, high purple). A dot marks the newest position; a flag on a pole the launch. Click one for the flight.", on: false, enabled: {{ 'true' if sonde_on else 'false' }}, refresh: {{ sonde_live * 1000 }}, load: async function (g) { var A = this.area || {test: function () { return true; }};
-      var d = await (await fetch("/api/sondes/map.json?hours=24&static=0")).json(), n = 0, up = 0, STOPS = [[0, "#3ee6a8"], [5000, "#6be28f"], [10000, "#c8f06a"], [15000, "#ffd24f"], [20000, "#ff9f43"], [25000, "#ff6b6b"], [30000, "#c58bff"]];
-      function col(m) { var c = STOPS[0][1]; STOPS.forEach(function (s) { if (m != null && m >= s[0]) c = s[1]; }); return c; }
-      (d.flights || []).forEach(function (f) {
-        if (!A.test(f.lat, f.lon)) return;
-        var t = f.trail || []; for (var i = 1; i < t.length; i++) L.polyline([[t[i - 1][0], t[i - 1][1]], [t[i][0], t[i][1]]], {color: col(t[i][2]), weight: 2, opacity: f.status === "aloft" ? .9 : .5, interactive: false}).addTo(g);
-        var m = L.circleMarker([f.lat, f.lon], {radius: 7, color: "#fff", weight: 2, fillColor: col(f.alt), fillOpacity: .95});
-        m.bindPopup("<b>" + esc(f.id) + "</b> " + esc(f.type) + (f.agency ? " (" + esc(f.agency) + ")" : "") + "<br>" + esc(f.label) + (f.alt != null ? " &middot; " + Math.round(f.alt * 3.28084).toLocaleString() + " ft" : "") + "<br><a href=\"" + esc(f.href) + "\">Flight page</a>").addTo(g);
-        n++; if (f.status === "aloft") up++;
-      });
-      return n + " balloon flight" + (n === 1 ? "" : "s") + " in the last 24 hours, " + up + " in the air now";
-    }},
     {id: "uat", label: "UAT and ADS-R traffic right now", note: "Aircraft heard this moment on 978 MHz UAT or rebroadcast as ADS-R. These come through the whole network, not one station.", on: false, enabled: {{ 'true' if uat_on else 'false' }}, refresh: 15000, load: async function (g) { var A = this.area || {test: function () { return true; }};
       var d = await (await fetch("/api/aircraft.json", {cache: "no-store"})).json(), n = 0;
       (d.aircraft || []).forEach(function (a) {
@@ -166,12 +154,23 @@
     }}
   ];
   var box = document.getElementById("layers"), state = {};
+  // "Only what is in view": every layer keeps just the stations inside the part of the map on screen (with some room around it), and draws again when the map is moved or zoomed
+  var viewOn = true; try { viewOn = localStorage.getItem("cv.inview") !== "0"; } catch (e) {}
+  var vrow = document.createElement("div"); vrow.style.margin = "0 0 10px";
+  vrow.innerHTML = '<label class="check" style="margin:0"><input type="checkbox" id="cv-inview" ' + (viewOn ? "checked" : "") + '><span><b>Only show what is in view</b></span></label><div class="help" style="margin:2px 0 0 28px">Leaves out stations beyond the part of the map you are looking at, and updates as you move or zoom. Turn it off to see everything the layers cover.</div>';
+  box.appendChild(vrow);
+  function inView(lat, lon) { return !viewOn || map.getBounds().pad(0.5).contains([lat, lon]); }
+  var vtimer = null;
+  function refill() { LAYERS.forEach(function (l) { if (l.group && map.hasLayer(l.group) && l.fillNow) l.fillNow(); }); }
+  vrow.querySelector("input").addEventListener("change", function () { viewOn = this.checked; try { localStorage.setItem("cv.inview", viewOn ? "1" : "0"); } catch (e) {} refill(); });
+  map.on("moveend", function () { if (!viewOn) return; clearTimeout(vtimer); vtimer = setTimeout(refill, 500); });
   LAYERS.filter(function (l) { return l.enabled !== false; }).forEach(function (l) {
-    l.group = L.layerGroup([], (l.id === "sonde" || l.id === "balloons") ? {attribution: 'Radiosonde data: <a href="https://sondehub.org" target="_blank" rel="noopener">SondeHub</a> (CC BY-SA 2.0)'} : {}); state[l.id] = "";   // credits SondeHub in the map's credits while shown
+    l.group = L.layerGroup([], l.id === "sonde" ? {attribution: 'Radiosonde data: <a href="https://sondehub.org" target="_blank" rel="noopener">SondeHub</a> (CC BY-SA 2.0)'} : {}); state[l.id] = "";   // credits SondeHub in the map's credits while shown
     var row = document.createElement("div"); row.style.margin = "6px 0";
     row.innerHTML = '<label class="check" style="margin:0"><input type="checkbox" id="cv-' + l.id + '" ' + (l.on ? "checked" : "") + '><span><b>' + l.label + '</b></span></label><div class="help" style="margin:2px 0 0 28px">' + l.note + "</div>";
     var ad = document.createElement("details"); ad.className = "areaf-d"; ad.style.margin = "2px 0 0 28px"; ad.innerHTML = '<summary style="cursor:pointer;font-size:.8rem;color:var(--dim)">Limit to an area</summary><div></div>'; row.appendChild(ad);
     l.area = ArkArea.attach(ad.querySelector("div"), {key: "cv." + l.id, label: "Show only in", onChange: function () { if (l.group && map.hasLayer(l.group)) { l.group.clearLayers(); l.fillNow && l.fillNow(); } var sm = ad.querySelector("summary"); sm.textContent = l.area.active() ? "Limited to " + l.area.areas().map(function (x) { return x.label; }).join(", ") : "Limit to an area"; }});
+    var areaTest = l.area.test; l.area.test = function (la, lo) { return areaTest(la, lo) && inView(la, lo); };
     if (l.area.active()) ad.querySelector("summary").textContent = "Limited to " + l.area.areas().map(function (x) { return x.label; }).join(", ");
     box.appendChild(row);
     l.fillNow = function () { return fill(); };

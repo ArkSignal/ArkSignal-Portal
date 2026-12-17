@@ -284,7 +284,23 @@ def station_list():
                               "WHERE s.public AND NOT s.disabled ORDER BY s.last_seen DESC NULLS LAST, s.callsign").fetchall():
         rows.append({"row": s, "loc": sd.public_position(s)})
     rows, place = geo.apply(rows, lambda r: r["loc"])
-    return render_template("sonde_stations.html", place=place, rows=rows, **_ctx())
+    from datetime import datetime, timedelta, timezone
+    q = (request.args.get("q") or "").strip().lower()
+    active = request.args.get("active") == "1"
+    if q:
+        rows = [r for r in rows if q in " ".join(str(r["row"][k] or "") for k in ("callsign", "display_name", "software", "antenna", "owner_name", "owner_display")).lower()]
+    if active:
+        cut = datetime.now(timezone.utc) - timedelta(days=7)
+        rows = [r for r in rows if r["row"]["last_seen"] and r["row"]["last_seen"] >= cut]
+    points = [{"id": r["row"]["callsign"], "title": r["row"]["callsign"], "sub": r["row"]["display_name"] or "", "lat": r["loc"][0], "lon": r["loc"][1], "online": bool(r["row"]["last_seen"]),
+               "radius_m": 0, "links": [["Receiving station", "/sondes/stations/" + r["row"]["callsign"].replace("/", "~")]]} for r in rows if r["loc"]]
+    per = 120
+    page = max(1, request.args.get("page", 1, type=int))
+    pages = max(1, -(-len(rows) // per))
+    page = min(page, pages)
+    keep = [(k, v) for k, v in request.args.items(multi=True) if k != "page"]
+    return render_template("sonde_stations.html", place=place, rows=rows[(page - 1) * per:page * per], total=len(rows), points=points, page=page, pages=pages, q=q, active=active, keep=keep,
+                           **_ctx())
 
 
 @bp.route("/sondes/stations/<path:callsign>")

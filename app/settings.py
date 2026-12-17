@@ -359,7 +359,14 @@ DEFAULTS = {
     "ais_area": "-90,-180,90,180",
     "ais_max_batch": "1000",
     "ais_trail_seconds": "60",
-    "ais_keep_hours": "72",
+    "ais_keep_hours": "336",
+    "ais_replay_max_hours": "6",
+    "ais_replay_max_points": "60000",
+    "ais_photos_enabled": "1",
+    "ais_photo_recheck_days": "30",
+    "ais_photo_sparql_url": "https://query.wikidata.org/sparql",
+    "ais_photo_api_url": "https://commons.wikimedia.org/w/api.php",
+    "ais_trip_gap_hours": "6",
     "ais_vessel_days": "60",
     "ais_reach_max_km": "400",
     "ais_stats_days": "30",
@@ -466,6 +473,11 @@ DEFAULTS = {
     "api_ep_aprs": "1",
     "api_ep_satellites": "1",
     "api_ep_mesh": "1",
+    "api_ep_ais": "1",
+    "api_ep_acars": "1",
+    "api_ep_drones": "1",
+    "api_ep_flights": "1",
+    "api_ep_places": "1",
     "api_rate_minute": "60",
     "api_rate_day": "20000",
     "kiosk_enabled": "1",
@@ -832,6 +844,9 @@ DEFAULTS = {
     "pf_cache_seconds": "60",
     "home_limit_ar": "1",
     "home_limit_buffer_miles": "15",
+    "visitor_region_enabled": "1",
+    "map_fit_data": "1",
+    "home_region_radius_miles": "250",
     "wx_live_seconds": "20",
     "wx_place_radius_mi": "12",
     "wx_default_place": "Little Rock, AR",
@@ -909,6 +924,48 @@ def user_home():
     return g._user_home
 
 
+_DATA_SQL = {   # which stations or traffic each map opens on (a query of lat, lon); a map not listed keeps its box
+    "feeders": "SELECT lat, lon FROM feeders WHERE NOT banned AND lat IS NOT NULL AND lon IS NOT NULL AND last_seen > now() - interval '30 days'",
+    "weather": "SELECT lat, lon FROM wx_stations WHERE lat IS NOT NULL AND lon IS NOT NULL",
+    "ais": "SELECT lat, lon FROM ais_vessels WHERE lat IS NOT NULL AND lon IS NOT NULL AND last_seen > now() - interval '24 hours'",
+    "rid": "SELECT lat, lon FROM rid_drones WHERE lat IS NOT NULL AND lon IS NOT NULL AND last_seen > now() - interval '7 days'",
+    "balloon": "SELECT last_lat AS lat, last_lon AS lon FROM sondes WHERE last_lat IS NOT NULL AND last_lon IS NOT NULL AND last_seen > now() - interval '30 days'",
+    "repeater": "SELECT lat, lon FROM repeaters WHERE lat IS NOT NULL AND lon IS NOT NULL",
+}
+_DATA_KEY = {"home_map_area": "feeders", "live_map_area": "feeders", "feeders_map_area": "feeders", "coverage_map_area": "feeders", "weather_map_area": "weather", "ais_map_area": "ais",
+             "rid_map_area": "rid", "balloon_map_area": "balloon", "repeater_map_area": "repeater"}
+_data_cache = {}
+
+
+def data_area(key):
+    """[south, west, north, east] around where a map's stations or traffic really are (the middle 94 percent, so one far-off outlier does not stretch it), with some room, or None when there is nothing yet."""
+    kind = _DATA_KEY.get(key)
+    if not kind or not has_request_context():
+        return None
+    import time
+    hit = _data_cache.get(kind)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    out = None
+    try:
+        pts = [(float(r["lat"]), float(r["lon"])) for r in get_db().execute(_DATA_SQL[kind]).fetchall()]
+        if pts:
+            la, lo = sorted(p[0] for p in pts), sorted(p[1] for p in pts)
+            cut = int(len(pts) * 0.03) if len(pts) >= 30 else 0
+            la, lo = la[cut:len(la) - cut], lo[cut:len(lo) - cut]
+            s, n, w, e = la[0], la[-1], lo[0], lo[-1]
+            dh, dw = max(n - s, 0.6), max(e - w, 0.6)
+            cs, cw = (s + n) / 2, (w + e) / 2
+            out = [round(max(-90, cs - dh * 0.65), 3), round(max(-180, cw - dw * 0.65), 3), round(min(90, cs + dh * 0.65), 3), round(min(180, cw + dw * 0.65), 3)]
+    except Exception:
+        try:
+            get_db().rollback()
+        except Exception:
+            pass
+    _data_cache[kind] = (time.time(), out)
+    return out
+
+
 def map_area(key, personal=True):
     """[south, west, north, east] of the area a map opens on (Settings > Map Areas), or None when the setting is empty or not four numbers. For a signed-in member who has a feeder or a claimed
     station the same-size box is centered on it (personal=False keeps the site's own box, for anything shared). A browser that shared its position recenters it again in mapfit.js."""
@@ -919,6 +976,10 @@ def map_area(key, personal=True):
     if not (len(v) == 4 and v[0] < v[2] and v[1] < v[3]):
         return None
     h = user_home() if personal else None
+    if not h and personal and cfg("map_fit_data") == "1":   # no place of the member's own: open on where the stations and the traffic really are
+        b = data_area(key)
+        if b:
+            return b
     if h:
         hh, ww = v[2] - v[0], v[3] - v[1]
         s = max(-90.0, min(90.0 - hh, h[0] - hh / 2)); w = max(-180.0, min(180.0 - ww, h[1] - ww / 2))

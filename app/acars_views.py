@@ -117,7 +117,10 @@ def api_stats():
 def stations_page():
     _need()
     rows, place = geo.apply(acars.public_stations(), lambda r: acars.shown_position(r))
-    return render_template("acars_stations.html", place=place, rows=rows, online=acars.is_online, shown=acars.shown_position, modes=acars.MODES)
+    from . import privacy
+    points = [{"id": r["station_id"], "title": r["station_id"], "sub": r["name"] or "", "lat": p[0], "lon": p[1], "online": acars.is_online(r), "radius_m": privacy.radius_m(r["privacy"]),
+               "links": [["Station page", "/acars/stations/" + r["station_id"]]]} for r in rows for p in [acars.shown_position(r)] if p]
+    return render_template("acars_stations.html", place=place, rows=rows, points=points, online=acars.is_online, shown=acars.shown_position, modes=acars.MODES)
 
 
 @bp.route("/acars/stations/<sid>")
@@ -127,7 +130,9 @@ def station_page(sid):
     if r is None or r["disabled"] or not (r["public"] or (current_user.is_authenticated and (r["owner_id"] == current_user.id or current_user.has_permission("manage_feeders")))):
         abort(404)
     rows, note = acars.messages({"station": r["station_id"]}, current_user, 50)
-    return render_template("acars_station.html", r=r, rows=rows, note=note, online=acars.is_online(r), pos=acars.shown_position(r), text_ok=acars.can_see_text(current_user))
+    from . import privacy
+    return render_template("acars_station.html", r=r, rows=rows, note=note, online=acars.is_online(r), pos=acars.shown_position(r), text_ok=acars.can_see_text(current_user),
+                           approx=(r["privacy"] or "general") != "exact", radius_m=privacy.radius_m(r["privacy"] or "general"))
 
 
 @bp.route("/feed/acars")
