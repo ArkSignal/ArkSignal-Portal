@@ -1528,6 +1528,12 @@
       "summary": "Vessel receivers get a public Feeders page, a page each, and a Grafana statistics dashboard like the aircraft one.",
       "status": "done",
       "area": "Feeding"
+    },
+    {
+      "title": "Ports list and the same location options on every feeder",
+      "summary": "A public Ports list, and AIS, Remote ID and ACARS stations get a location, a privacy level, an estimated location and an automatic name like ADS-B stations.",
+      "status": "done",
+      "area": "Feeding"
     }
   ]
 }

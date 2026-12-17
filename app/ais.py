@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, abort, jsonify, render_template, request
 from flask_login import current_user, login_required
 
-from . import geo
+from . import geo, stationloc
 from . import aisdecode, csrf, guard, vault, weather
 from .action_response import action_response
 from .admin import permission_required
@@ -462,7 +462,36 @@ def _bars(series, width=720, height=150):
 def feeders_page():
     _need()
     rows = public_stations()
-    return render_template("ais_feeders.html", rows=rows, totals=station_totals(), credit=CREDIT, online_min=_online_minutes(), underway=cfg_int("ais_underway_minutes"))
+    return render_template("ais_feeders.html", rows=rows, totals=station_totals(), points=station_points(rows), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"), credit=CREDIT, online_min=_online_minutes(), underway=cfg_int("ais_underway_minutes"))
+
+
+@bp.route("/ports/")
+def ports_page():
+    _need()
+    from . import ports as pt
+    q = request.args.get("q", "").strip()[:60]
+    country = request.args.get("country", "").strip().upper()[:2]
+    page = max(1, request.args.get("page", 1, type=int) or 1)
+    per = cfg_int("page_size")
+    rows, total = pt.search(q, country, per, (page - 1) * per)
+    args = {k: v for k, v in request.args.items() if k != "page" and v}
+    return render_template("ports.html", rows=rows, q=q, country=country, countries=pt.countries(), pager={"page": page, "pages": max(1, -(-total // per)), "total": total, "args": args})
+
+
+def station_points(rows):
+    """Map points for the shown receivers: each at its stored location (typed by the owner or estimated by the site from the vessels it hears), rounded to its privacy level and drawn as a circle of that size; hidden ones and ones with no location are left off."""
+    ids = [x["id"] for x in rows]
+    if not ids:
+        return []
+    from . import privacy
+    by = {r["id"]: r for r in get_db().execute("SELECT id, lat, lon, privacy FROM ais_stations WHERE id = ANY(%s)", (ids,)).fetchall()}
+    pts = []
+    for x in rows:
+        r = by.get(x["id"])
+        pos = privacy.position(r["lat"], r["lon"], r["privacy"]) if r else None
+        if pos:
+            pts.append({"id": x["id"], "name": x["name"], "lat": pos[0], "lon": pos[1], "radius": privacy.radius_m(r["privacy"]), "online": x["online"], "vessels": x["vessels_now"]})
+    return pts
 
 
 @bp.route("/ais/feeders/<int:sid>")
@@ -483,9 +512,12 @@ def feeder_page(sid):
 
 def _clean_form(f):
     name = " ".join((f.get("name") or "").split())[:60]
-    if len(name) < 3:
-        return None, "Give the station a name of at least three letters."
-    return {"name": name, "place": " ".join((f.get("place") or "").split())[:120], "public": f.get("public") == "1", "notes": (f.get("notes") or "").strip()[:500]}, None
+    if name and len(name) < 3:
+        return None, "Give the station a name of at least three letters, or leave it empty to name it automatically."
+    loc, err = stationloc.parse(f)
+    if err:
+        return None, err
+    return {"loc": loc, "name": name, "place": " ".join((f.get("place") or "").split())[:120], "public": f.get("public") == "1", "notes": (f.get("notes") or "").strip()[:500]}, None
 
 
 def upload_url(r):
@@ -496,8 +528,9 @@ def _create(owner, v):
     d = get_db()
     t = secrets.token_urlsafe(24)
     rid = d.execute("INSERT INTO ais_stations (owner_id, name, place, public, notes, token_hash, token_sealed) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
-                    (owner, v["name"], v["place"], v["public"], v["notes"], token_hash(t), vault.seal(t))).fetchone()["id"]
+                    (owner, v["name"] or "AIS Station", v["place"], v["public"], v["notes"], token_hash(t), vault.seal(t))).fetchone()["id"]
     d.commit()
+    stationloc.save("ais", rid, v["name"], v["loc"])
     return rid
 
 
@@ -528,7 +561,7 @@ def my_add():
         return _my_resp(False, err)
     rid = _create(current_user.id, v)
     audit("ais.add", target=v["name"], detail=f"#{rid}")
-    return _my_resp(True, f"{v['name']} is added. Its upload address is below: give it to the bridge or to your AIS receiver's software.")
+    return _my_resp(True, f"{v['name'] or 'The station'} is added. Its upload address is below: give it to the bridge or to your AIS receiver's software.")
 
 
 def _own(rid):
@@ -542,13 +575,14 @@ def _own(rid):
 @login_required
 def my_save(rid):
     _need()
-    _own(rid)
+    old = _own(rid)
     v, err = _clean_form(request.form)
     if err:
         return _my_resp(False, err)
     d = get_db()
-    d.execute("UPDATE ais_stations SET name=%s, place=%s, public=%s, notes=%s WHERE id=%s", (v["name"], v["place"], v["public"], v["notes"], rid))
+    d.execute("UPDATE ais_stations SET place=%s, public=%s, notes=%s WHERE id=%s", (v["place"], v["public"], v["notes"], rid))
     d.commit()
+    stationloc.save("ais", rid, v["name"], v["loc"], old)
     audit("ais.update", target=v["name"], detail=f"#{rid}")
     return _my_resp(True, "Saved.")
 
@@ -624,19 +658,20 @@ def admin_add():
         return _admin_resp(False, err)
     rid = _create(owner, v)
     audit("ais.admin_add", target=v["name"], detail=f"#{rid}" + (f" for {who}" if who else ""))
-    return _admin_resp(True, f"{v['name']} is added. Its upload address is in the list below.")
+    return _admin_resp(True, f"{v['name'] or 'The station'} is added. Its upload address is in the list below.")
 
 
 @bp.route("/admin/ais/<int:rid>/save", methods=["POST"])
 @permission_required("manage_feeders")
 def admin_save(rid):
-    _st(rid)
+    old = _st(rid)
     v, err = _clean_form(request.form)
     if err:
         return _admin_resp(False, err)
     d = get_db()
-    d.execute("UPDATE ais_stations SET name=%s, place=%s, public=%s, notes=%s WHERE id=%s", (v["name"], v["place"], v["public"], v["notes"], rid))
+    d.execute("UPDATE ais_stations SET place=%s, public=%s, notes=%s WHERE id=%s", (v["place"], v["public"], v["notes"], rid))
     d.commit()
+    stationloc.save("ais", rid, v["name"], v["loc"], old)
     audit("ais.admin_update", target=v["name"], detail=f"#{rid}")
     return _admin_resp(True, "Saved.")
 

@@ -1,9 +1,11 @@
 {# Shared by My Remote ID Stations and the admin page: the form fields and one station's card. #}
+{% from "partials/_stationloc.html" import locfields with context %}
 {% macro fields(r, p) %}
-  <label for="{{ p }}-name">Name</label>
-  <input type="text" id="{{ p }}-name" name="name" value="{{ r.name if r else '' }}" maxlength="60" required style="max-width:340px" placeholder="For example Backyard Remote ID receiver">
+  <label for="{{ p }}-name">Name (Optional)</label>
+  <input type="text" id="{{ p }}-name" name="name" value="{{ r.name if r else '' }}" maxlength="60" style="max-width:340px" placeholder="For example Backyard Remote ID receiver, or leave empty">
   <label for="{{ p }}-place">Where It Is (Town or Area, Optional)</label>
   <input type="text" id="{{ p }}-place" name="place" value="{{ r.place if r else '' }}" maxlength="120" style="max-width:340px" placeholder="Conway, Arkansas">
+  {{ locfields(r, p) }}
   <label for="{{ p }}-public">Show the Station Name on Drones It Hears</label>
   <select id="{{ p }}-public" name="public"><option value="1" {{ 'selected' if not r or r.public }}>Yes: drone pages say which station heard them last</option><option value="0" {{ 'selected' if r and not r.public }}>No: keep the station out of the pages</option></select>
   <label for="{{ p }}-notes">Notes (Optional)</label>

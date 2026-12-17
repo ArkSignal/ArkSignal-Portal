@@ -30,6 +30,11 @@ def _bridgeverify():
     return bridge_verify.recheck_all()
 
 
+def _ports():
+    from . import ports
+    return f"{ports.import_ports()} ports"
+
+
 def _airports():
     from . import airports as ap
     c = ap.import_airports([x for x in cfg("airport_countries").split(",") if x.strip()])
@@ -157,6 +162,7 @@ JOBS = [
     Job("sondesites", "Balloon Launch Sites", "Where radiosondes are launched, from SondeHub (National Weather Service sites are recognized by their station number); used to name a flight's launch site", _sondesites),
     Job("repeaters", "Repeaters", "Amateur radio repeaters in the chosen states from Hearham's open listing (credited); records people verified or edited are never overwritten", _repeaters),
     Job("airports", "Airports", "Airports, runways and radio frequencies (OurAirports)", _airports),
+    Job("ports", "Ports", "Sea, river and lake ports from the UN/LOCODE list, for the Ports list and to name vessel stations", _ports, first_now=True),
     Job("hospitals", "Hospitals", "The hospital list and where each is (CMS, Census locator), with the type filter", _hospitals, "places"),
     Job("trauma", "Trauma Levels and Services", "The list of trauma-designated hospitals and their services, read from the address in Settings", _trauma, "hospitals"),
     Job("traumasystem", "Arkansas Trauma System", "Applies the Department of Health's list of designated trauma centers to the hospitals and works out which hospitals the Trauma Map shows (in the state, designated anywhere, and near the state line by road)", _traumasystem, "hospitals"),

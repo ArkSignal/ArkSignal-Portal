@@ -1,0 +1,10 @@
+{# The location fields every station form has (the same as the ADS-B station form): latitude, longitude and how exactly the site may show it. r is the station row or none, p an id prefix. #}
+{% macro locfields(r, p) %}
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <div><label for="{{ p }}-lat">Latitude (Optional)</label><input type="text" id="{{ p }}-lat" name="lat" value="{{ r.lat if r and r.lat is not none and r.loc_source != 'estimated' else '' }}" style="max-width:170px" placeholder="{{ r.lat if r and r.loc_source == 'estimated' else '34.7465' }}"></div>
+    <div><label for="{{ p }}-lon">Longitude (Optional)</label><input type="text" id="{{ p }}-lon" name="lon" value="{{ r.lon if r and r.lon is not none and r.loc_source != 'estimated' else '' }}" style="max-width:170px" placeholder="{{ r.lon if r and r.loc_source == 'estimated' else '-92.2896' }}"></div>
+  </div>
+  <label for="{{ p }}-privacy">Location Privacy</label>
+  <select id="{{ p }}-privacy" name="privacy">{% for k, v in loc_privacy %}<option value="{{ k }}" {{ 'selected' if k == (r.privacy if r else 'general') }}>{{ v }}</option>{% endfor %}</select>
+  <div class="dim" style="font-size:.8rem;margin:2px 0 6px">Leave the location empty and the site places the station from what it hears{% if r and r.loc_source == 'estimated' %} (now estimated at {{ r.lat }}, {{ r.lon }}){% endif %}. A name left empty is chosen from the nearest port or airport.</div>
+{% endmacro %}

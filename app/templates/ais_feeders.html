@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}AIS Feeders{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="{{ leaflet_base }}/leaflet.css" crossorigin="anonymous">
 <link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
 <div class="ph"><div><h1><span>AIS</span> Feeders</h1>
 <div class="sub">The AIS receivers that make up Vessel Traffic. Only receivers whose owners chose to show them are listed; the numbers at the top count every receiver.</div></div>
@@ -13,6 +14,8 @@
   <div><div class="tv">{{ '{:,}'.format(totals.vessels_day) }}</div><div class="tl">Vessels heard in 24 hours</div></div>
 </div>
 
+{% if points %}<div class="panel" style="margin-bottom:12px"><div style="border-radius:10px;overflow:hidden;border:1px solid var(--line)"><div id="feedermap" style="height:300px"></div></div>
+<div class="dim" style="font-size:.78rem;margin-top:6px">Receivers are shown where their owners placed them, or where the site estimates them from the vessels they hear, rounded to the owner's privacy choice.</div></div>{% endif %}
 <div class="panel tpanel">
 <div class="tfilterbar"><input type="search" class="tfilter" data-table="#aisfeeders" placeholder="Search feeders by name or place" aria-label="Search feeders"><span class="dim tcount"></span></div>
   <div class="tbox tall"><table class="sortable" id="aisfeeders">
@@ -32,4 +35,21 @@
   </table></div>
   <div class="dim" style="font-size:.78rem;margin-top:6px">A feeder counts as online when it sent something in the last {{ online_min }} minutes. Vessels are counted for the receiver that heard them last. Uptime is the share of the last 24 hours in which the feeder sent something. {{ credit }}.</div>
 </div>
+{% if points %}<script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var pts = {{ points | tojson }};
+  var map = L.map("feedermap").setView([{{ map_lat }}, {{ map_lon }}], {{ map_zoom }});
+  var AREA = {{ map_area("feeders_map_area") | tojson }};
+  var all = pts.map(function (p) { return [p.lat, p.lon]; });
+  if (all.length) map.fitBounds(all, {padding: [30, 30], maxZoom: 9}); else if (AREA) map.fitBounds([[AREA[0], AREA[1]], [AREA[2], AREA[3]]], {padding: [10, 10]});
+  L.tileLayer({{ tile_url | tojson }}, {maxZoom: 19, attribution: {{ tile_attr | tojson }}}).addTo(map);
+  pts.forEach(function (p) {
+    var color = p.online ? "#3ee6a8" : "#8a9bb3";
+    if (p.radius) L.circle([p.lat, p.lon], {radius: p.radius, color: color, weight: 1, fillOpacity: 0.2, interactive: false}).addTo(map);
+    L.circleMarker([p.lat, p.lon], {radius: 7, color: color, weight: 2, fillColor: color, fillOpacity: 0.8}).addTo(map)
+      .bindPopup('<b>' + p.name.replace(/</g, "&lt;") + '</b><br>' + p.vessels + ' vessels now<br><a href="/ais/feeders/' + p.id + '">View feeder</a>');
+  });
+})();
+</script>{% endif %}
 {% endblock %}

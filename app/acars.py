@@ -242,6 +242,8 @@ def create(user_id, sid, name, lat=None, lon=None, privacy_level="general", band
                     (sid, user_id, (name or "").strip()[:60], lat, lon, privacy_level if privacy_level in privacy.PRIVACY else "general", (bands or "").strip()[:120], (hardware or "").strip()[:200],
                      (description or "").strip()[:500], bool(public), token_hash(token), vault.seal(token))).fetchone()
     d.commit()
+    from . import stationloc
+    stationloc.save("acars", row["id"], name, {"lat": lat, "lon": lon, "privacy": privacy_level if privacy_level in privacy.PRIVACY else "general"})
     return row["id"], None
 
 

@@ -267,6 +267,11 @@ def start_range_sampler(app):
                                                                 if a.get("lat") is not None and (a.get("seen_pos") is None or a["seen_pos"] < 15)})
                                     except Exception:
                                         app.logger.exception("filling in station details failed")
+                                    try:
+                                        from . import stationloc
+                                        stationloc.run()
+                                    except Exception:
+                                        app.logger.exception("filling in AIS, drone and ACARS station details failed")
                                 finally:
                                     lock_conn.execute("SELECT pg_advisory_unlock(727041)")
                     if now - flushed_at >= 60:

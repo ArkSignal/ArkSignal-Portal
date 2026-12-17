@@ -203,6 +203,16 @@ CREATE TABLE IF NOT EXISTS airports (
     wikipedia_link TEXT
 );
 CREATE INDEX IF NOT EXISTS airports_ident ON airports (lower(ident));
+CREATE TABLE IF NOT EXISTS ports (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    country TEXT NOT NULL,
+    location TEXT NOT NULL,
+    name TEXT NOT NULL,
+    subdivision TEXT,
+    lat DOUBLE PRECISION NOT NULL,
+    lon DOUBLE PRECISION NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ports_lat ON ports (lat);
 CREATE INDEX IF NOT EXISTS airports_region ON airports (region);
 CREATE TABLE IF NOT EXISTS places (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -555,6 +565,18 @@ MIGRATIONS = [
     "CREATE UNIQUE INDEX IF NOT EXISTS acars_stations_sid ON acars_stations (lower(station_id))",
     "CREATE INDEX IF NOT EXISTS acars_stations_token ON acars_stations (token_hash)",
     "CREATE INDEX IF NOT EXISTS acars_stations_owner ON acars_stations (owner_id)",
+    "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION",
+    "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION",
+    "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS privacy TEXT NOT NULL DEFAULT 'general'",
+    "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION",
+    "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION",
+    "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS privacy TEXT NOT NULL DEFAULT 'general'",
+    "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS loc_source TEXT",
+    "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS name_auto BOOLEAN NOT NULL DEFAULT false",
+    "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS loc_source TEXT",
+    "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS name_auto BOOLEAN NOT NULL DEFAULT false",
+    "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS loc_source TEXT",
+    "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS name_auto BOOLEAN NOT NULL DEFAULT false",
     "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_hash TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_sealed TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE acars_stations ADD COLUMN IF NOT EXISTS feed_enabled BOOLEAN NOT NULL DEFAULT true",

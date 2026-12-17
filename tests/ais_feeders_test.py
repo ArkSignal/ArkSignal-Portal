@@ -81,6 +81,9 @@ check("the list shows the receiver its owner chose to show, online, with its num
 check("the totals count every receiver, hidden ones too", re.search(r'<div class="tv">2</div><div class="tl">Feeders set up', g.text) and re.search(r'<div class="tv">2</div><div class="tl">Feeders online', g.text))
 sid = psql("select id from ais_stations where name = 'Pine Bluff river station'")
 d = anon.get(B + f"/ais/feeders/{sid}")
+psql("UPDATE ais_stations SET lat = 34.77, lon = -92.29 WHERE name = 'Pine Bluff river station'")
+mp = anon.get(B + "/ais/feeders/").text
+check("the Feeders page has a map with the shown receiver (near its vessels, rounded) and not the hidden one", 'id="feedermap"' in mp and "Pine Bluff river station" in mp and '"lat": 34.8' in mp and "Hidden station" not in mp.split("<script")[-1], re.findall(r'var pts = [^;]*', mp)[:1])
 check("a feeder has its own page with its chart and the vessels it heard", d.status_code == 200 and "Messages per Hour" in d.text and "<svg" in d.text and "/ais/366123456" in d.text and "Uptime" in d.text, d.text[:200])
 check("a hidden receiver has no page, and neither has one that does not exist", anon.get(B + f"/ais/feeders/{psql(chr(115)+'elect id from ais_stations where name = ' + chr(39) + 'Hidden station' + chr(39))}").status_code == 404 and anon.get(B + "/ais/feeders/99999999").status_code == 404)
 psql("UPDATE ais_stations SET last_report = now() - interval '2 hours' WHERE name = 'Pine Bluff river station'")

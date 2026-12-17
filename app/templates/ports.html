@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Ports{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/dash.css?v={{ app_version }}">
+<div class="ph"><div><h1><span>Ports</span></h1>
+<div class="sub">Sea, river and lake ports from the UN/LOCODE list. Search by name or code.</div></div>
+<div class="ph-actions"><a class="btn neutral" href="/ais/">Vessel Traffic</a> <a class="btn neutral" href="/ais/map">Vessel Traffic Map</a> <a class="btn neutral" href="/ais/feeders/">AIS Feeders</a></div></div>
+<form class="panel filters fbar" method="get">
+  <div><label for="q">Search</label><input type="text" id="q" name="q" value="{{ q }}" placeholder="Name or code"></div>
+  <div><label for="country">Country</label><select id="country" name="country"><option value="">All countries</option>{% for c in countries %}<option value="{{ c }}" {{ 'selected' if c == country }}>{{ c }}</option>{% endfor %}</select></div>
+  <button class="btn small" type="submit">Search</button>
+</form>
+<div class="panel tpanel">
+  <div class="tbox tall"><table>
+    <tr><th>Code</th><th>Name</th><th>Country</th><th>Region</th><th>Position</th></tr>
+    {% for p in rows %}
+    <tr><td class="mono">{{ p.country }} {{ p.location }}</td><td>{{ p.name }}</td><td class="dim">{{ p.country }}</td><td class="dim">{{ p.subdivision or '' }}</td><td class="dim mono">{{ '%.3f' % p.lat }}, {{ '%.3f' % p.lon }}</td></tr>
+    {% else %}<tr><td colspan="5" class="dim">No ports found. If this is a new install, an administrator needs to run the Ports update in Admin &gt; Data Updates first.</td></tr>{% endfor %}
+  </table></div>
+  {% include "partials/_pager.html" %}
+  <div class="dim" style="font-size:.78rem;margin-top:6px">Port list: UN/LOCODE (UNECE). Positions are to the minute, so they are approximate.</div>
+</div>
+{% endblock %}

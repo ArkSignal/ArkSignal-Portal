@@ -15,7 +15,7 @@ import time
 from flask import Blueprint, abort, jsonify, render_template, request
 from flask_login import current_user, login_required
 
-from . import geo
+from . import geo, stationloc
 from . import csrf, guard, ridodecode, vault, weather
 from .action_response import action_response
 from .admin import permission_required
@@ -361,9 +361,12 @@ def feed_page():
 
 def _clean_form(f):
     name = " ".join((f.get("name") or "").split())[:60]
-    if len(name) < 3:
-        return None, "Give the station a name of at least three letters."
-    return {"name": name, "place": " ".join((f.get("place") or "").split())[:120], "public": f.get("public") == "1", "notes": (f.get("notes") or "").strip()[:500]}, None
+    if name and len(name) < 3:
+        return None, "Give the station a name of at least three letters, or leave it empty to name it automatically."
+    loc, err = stationloc.parse(f)
+    if err:
+        return None, err
+    return {"loc": loc, "name": name, "place": " ".join((f.get("place") or "").split())[:120], "public": f.get("public") == "1", "notes": (f.get("notes") or "").strip()[:500]}, None
 
 
 def upload_url(r):
@@ -374,8 +377,9 @@ def _create(owner, v):
     d = get_db()
     t = secrets.token_urlsafe(24)
     rid = d.execute("INSERT INTO rid_stations (owner_id, name, place, public, notes, token_hash, token_sealed) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
-                    (owner, v["name"], v["place"], v["public"], v["notes"], token_hash(t), vault.seal(t))).fetchone()["id"]
+                    (owner, v["name"] or "Remote ID Station", v["place"], v["public"], v["notes"], token_hash(t), vault.seal(t))).fetchone()["id"]
     d.commit()
+    stationloc.save("rid", rid, v["name"], v["loc"])
     return rid
 
 
@@ -406,7 +410,7 @@ def my_add():
         return _my_resp(False, err)
     rid = _create(current_user.id, v)
     audit("rid.add", target=v["name"], detail=f"#{rid}")
-    return _my_resp(True, f"{v['name']} is added. Its upload address is below: give it to the bridge or to your receiver's software.")
+    return _my_resp(True, f"{v['name'] or 'The station'} is added. Its upload address is below: give it to the bridge or to your receiver's software.")
 
 
 def _own(rid):
@@ -427,13 +431,14 @@ def _newaddress(rid):
 @login_required
 def my_save(rid):
     _need()
-    _own(rid)
+    old = _own(rid)
     v, err = _clean_form(request.form)
     if err:
         return _my_resp(False, err)
     d = get_db()
-    d.execute("UPDATE rid_stations SET name=%s, place=%s, public=%s, notes=%s WHERE id=%s", (v["name"], v["place"], v["public"], v["notes"], rid))
+    d.execute("UPDATE rid_stations SET place=%s, public=%s, notes=%s WHERE id=%s", (v["place"], v["public"], v["notes"], rid))
     d.commit()
+    stationloc.save("rid", rid, v["name"], v["loc"], old)
     audit("rid.update", target=v["name"], detail=f"#{rid}")
     return _my_resp(True, "Saved.")
 
@@ -502,19 +507,20 @@ def admin_add():
         return _admin_resp(False, err)
     rid = _create(owner, v)
     audit("rid.admin_add", target=v["name"], detail=f"#{rid}" + (f" for {who}" if who else ""))
-    return _admin_resp(True, f"{v['name']} is added. Its upload address is in the list below.")
+    return _admin_resp(True, f"{v['name'] or 'The station'} is added. Its upload address is in the list below.")
 
 
 @bp.route("/admin/drones/<int:rid>/save", methods=["POST"])
 @permission_required("manage_feeders")
 def admin_save(rid):
-    _st(rid)
+    old = _st(rid)
     v, err = _clean_form(request.form)
     if err:
         return _admin_resp(False, err)
     d = get_db()
-    d.execute("UPDATE rid_stations SET name=%s, place=%s, public=%s, notes=%s WHERE id=%s", (v["name"], v["place"], v["public"], v["notes"], rid))
+    d.execute("UPDATE rid_stations SET place=%s, public=%s, notes=%s WHERE id=%s", (v["place"], v["public"], v["notes"], rid))
     d.commit()
+    stationloc.save("rid", rid, v["name"], v["loc"], old)
     audit("rid.admin_update", target=v["name"], detail=f"#{rid}")
     return _admin_resp(True, "Saved.")
 

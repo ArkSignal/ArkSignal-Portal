@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.9.31",
+  "released": "2026-12-16",
+  "title": "Ports list; location and automatic names for AIS and drone stations",
+  "added": [
+   "Ports: a public list of sea, river and lake ports (UN/LOCODE) under Vessel Traffic, updated from Admin > Data Updates",
+   "AIS, Remote ID and ACARS stations have a location and a privacy level in their forms, like ADS-B stations",
+   "A station with no location gets one estimated from what it hears (the vessels, drones or aircraft), and one with no name is named from the nearest port (AIS) or airport (Remote ID, ACARS); anything an owner typed is never replaced",
+   "The AIS Feeders map shows each station at its own location, rounded to its privacy level",
+   "Admin > Settings: port data address, update schedule, and how many positions a station needs before its location is estimated"
+  ]
+ },
+ {
   "version": "1.9.30",
   "released": "2026-12-16",
   "title": "AIS Feeders page and AIS Feeder Statistics",

@@ -216,9 +216,11 @@ def my_acars_save(wid):
     if f.get("privacy") not in acars.privacy.PRIVACY:
         return action_response(False, "Choose a location privacy option.", redirect_endpoint="acars.my_acars_station", redirect_kwargs={"wid": wid})
     d = get_db()
-    d.execute("UPDATE acars_stations SET name=%s, description=%s, hardware=%s, bands=%s, lat=%s, lon=%s, privacy=%s, public=%s WHERE id=%s",
-              (f.get("name", "").strip()[:60], f.get("description", "").strip()[:500], f.get("hardware", "").strip()[:200], f.get("bands", "").strip()[:120], lat, lon, f["privacy"], bool(f.get("public")), wid))
+    d.execute("UPDATE acars_stations SET description=%s, hardware=%s, bands=%s, public=%s WHERE id=%s",
+              (f.get("description", "").strip()[:500], f.get("hardware", "").strip()[:200], f.get("bands", "").strip()[:120], bool(f.get("public")), wid))
     d.commit()
+    from . import stationloc
+    stationloc.save("acars", wid, f.get("name", ""), {"lat": lat, "lon": lon, "privacy": f["privacy"]}, r)
     audit("acars.update", target=str(wid))
     return action_response(True, "ACARS station saved.", redirect_endpoint="acars.my_acars_station", redirect_kwargs={"wid": wid})
 
