@@ -571,6 +571,9 @@ MIGRATIONS = [
     "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION",
     "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION",
     "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS privacy TEXT NOT NULL DEFAULT 'general'",
+    "UPDATE map_layers SET description = 'Ships, barges, towboats and boats, heard by members'' own AIS receivers. Colors show the kind (orange towboats and tugs, blue cargo, red tankers, purple passenger vessels, green pleasure craft). Click one for its speed, course, size and where it is going.' WHERE slug = 'ais' AND description LIKE 'Towboats, barges, ships and boats on the rivers and lakes%'",
+    "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS reach_sectors TEXT",   # JSON: the farthest vessel heard in each of 36 ten degree sectors (kilometers), drawn on the Coverage Map
+    "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS reach_km REAL",
     "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS loc_source TEXT",
     "ALTER TABLE ais_stations ADD COLUMN IF NOT EXISTS name_auto BOOLEAN NOT NULL DEFAULT false",
     "ALTER TABLE rid_stations ADD COLUMN IF NOT EXISTS loc_source TEXT",

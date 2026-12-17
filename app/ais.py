@@ -1,4 +1,4 @@
-"""River traffic: the barges, towboats, tugs and boats on the Arkansas, White and Mississippi rivers (and the lakes) that members' own AIS receivers hear.
+"""Vessel traffic: the ships, barges, tugs and boats, anywhere in the world, that members' own AIS receivers hear.
 
 AIS is the radio beacon that every commercial vessel, and many pleasure boats, send a few times a minute: who it is (a nine-digit MMSI number and a name), where it is, how fast and which way, what it is and
 where it is going. A member with an AIS-catcher or rtl_ais receiver near water sends the sentences it decodes to a private address on this site (`/ais/push/<key>`, normally through the small bridge
@@ -170,6 +170,8 @@ def _store(d, station_id, msgs, now, seen=None):
             if seen is not None:
                 seen["positions"] += 1
                 seen["bad"] += 1 if bad else 0
+                if not bad:
+                    seen.setdefault("pts", []).append((v["lat"], v["lon"]))
             if bad:
                 for k in ("lat", "lon", "speed", "course", "heading", "status"):
                     v.pop(k, None)
@@ -186,6 +188,35 @@ def _store(d, station_id, msgs, now, seen=None):
                 _trail[mmsi] = now
         stored += 1
     return stored
+
+
+def _sector_km(la, lo, plat, plon):
+    """(sector 0 to 35 of ten degrees, kilometers) from a receiver to a point."""
+    import math
+    p1, p2, dl = math.radians(la), math.radians(plat), math.radians(plon - lo)
+    km = 2 * 6371.0088 * math.asin(min(1.0, math.sqrt(math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2)))
+    brg = (math.degrees(math.atan2(math.sin(dl) * math.cos(p2), math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl))) + 360) % 360
+    return int(brg // 10) % 36, km
+
+
+def _note_reach(d, st, pts):
+    """Keep, for a receiver that has a location, the farthest vessel it heard in each of 36 ten degree directions (the outline on the Coverage Map). The larger distance wins."""
+    if not pts or st["lat"] is None:
+        return
+    cap = cfg_int("ais_reach_max_km")
+    try:
+        have = json.loads(st["reach_sectors"]) if st["reach_sectors"] else [0.0] * 36
+    except ValueError:
+        have = [0.0] * 36
+    if not (isinstance(have, list) and len(have) == 36):
+        have = [0.0] * 36
+    new = list(have)
+    for plat, plon in pts:
+        sec, km = _sector_km(st["lat"], st["lon"], plat, plon)
+        if 1 < km <= cap and km > new[sec]:
+            new[sec] = round(km, 1)
+    if new != have:
+        d.execute("UPDATE ais_stations SET reach_sectors=%s, reach_km=%s WHERE id=%s", (json.dumps(new), max(new), st["id"]))
 
 
 def _clean(d, now):
@@ -241,6 +272,7 @@ def push(token):
                       (st["id"], chan, seq, num, payload, slot["fill"], slot["n"], slot["at"]))
     seen = {"positions": 0, "bad": 0}
     n = _store(d, st["id"], msgs, now, seen)
+    _note_reach(d, st, seen.get("pts", []))
     d.execute("UPDATE ais_stations SET last_report=now(), msgs=msgs+%s WHERE id=%s", (len(msgs), st["id"]))
     d.execute("INSERT INTO ais_station_hours (station_id, hour, msgs, positions) VALUES (%s, date_trunc('hour', now()), %s, %s) ON CONFLICT (station_id, hour) DO UPDATE SET msgs = ais_station_hours.msgs + EXCLUDED.msgs, positions = ais_station_hours.positions + EXCLUDED.positions",
               (st["id"], len(msgs), seen["positions"]))
@@ -463,6 +495,31 @@ def feeders_page():
     _need()
     rows = public_stations()
     return render_template("ais_feeders.html", rows=rows, totals=station_totals(), points=station_points(rows), map_lat=cfg("map_lat"), map_lon=cfg("map_lon"), map_zoom=cfg("map_zoom"), credit=CREDIT, online_min=_online_minutes(), underway=cfg_int("ais_underway_minutes"))
+
+
+@bp.route("/api/ais/stations.json")
+def api_stations():
+    """The receivers for the Coverage Map: each at its privacy-rounded location with the outline of how far it has heard vessels in every direction. Hidden ones and ones with no location are left out."""
+    _need()
+    from . import privacy
+    shown = {x["id"]: x for x in public_stations()}
+    out = []
+    for r in get_db().execute("SELECT id, name, lat, lon, privacy, reach_sectors, reach_km FROM ais_stations WHERE id = ANY(%s)", (list(shown),)).fetchall():
+        pos = privacy.position(r["lat"], r["lon"], r["privacy"]) if r["lat"] is not None else None
+        if not pos:
+            continue
+        try:
+            sec = json.loads(r["reach_sectors"]) if r["reach_sectors"] else None
+        except ValueError:
+            sec = None
+        if not (isinstance(sec, list) and len(sec) == 36 and any(sec)):
+            sec = None
+        x = shown[r["id"]]
+        out.append({"id": r["id"], "name": r["name"], "lat": pos[0], "lon": pos[1], "radius_m": privacy.radius_m(r["privacy"]), "online": x["online"], "vessels": x["vessels_now"],
+                    "reach_km": r["reach_km"], "sectors": sec, "href": f"/ais/feeders/{r['id']}"})
+    resp = jsonify({"stations": out})
+    resp.headers["Cache-Control"] = "public, max-age=60"
+    return resp
 
 
 @bp.route("/ports/")

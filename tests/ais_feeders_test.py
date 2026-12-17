@@ -82,6 +82,12 @@ check("the totals count every receiver, hidden ones too", re.search(r'<div class
 sid = psql("select id from ais_stations where name = 'Pine Bluff river station'")
 d = anon.get(B + f"/ais/feeders/{sid}")
 psql("UPDATE ais_stations SET lat = 34.77, lon = -92.29 WHERE name = 'Pine Bluff river station'")
+r3 = requests.post(U1, data=pos_a(366123457, 34.80, -92.30, 1.0, 10.0, 10))
+cj = anon.get(B + "/api/ais/stations.json").json()["stations"]
+mine = [s for s in cj if s["name"] == "Pine Bluff river station"]
+check("the Coverage Map's AIS feed has the shown receiver with an outline, and not the hidden one", len(mine) == 1 and mine[0]["sectors"] and len(mine[0]["sectors"]) == 36 and mine[0]["reach_km"] and all(s["name"] != "Hidden station" for s in cj), cj)
+cv = anon.get(B + "/coverage").text
+check("the Coverage Map has the AIS layer", 'id: "ais"' in cv and "/api/ais/stations.json" in cv)
 mp = anon.get(B + "/ais/feeders/").text
 check("the Feeders page has a map with the shown receiver (near its vessels, rounded) and not the hidden one", 'id="feedermap"' in mp and "Pine Bluff river station" in mp and '"lat": 34.8' in mp and "Hidden station" not in mp.split("<script")[-1], re.findall(r'var pts = [^;]*', mp)[:1])
 check("a feeder has its own page with its chart and the vessels it heard", d.status_code == 200 and "Messages per Hour" in d.text and "<svg" in d.text and "/ais/366123456" in d.text and "Uptime" in d.text, d.text[:200])
@@ -93,7 +99,7 @@ psql("UPDATE ais_stations SET last_report = now() WHERE name = 'Pine Bluff river
 # ---- the statistics (metrics for Grafana)
 mt = requests.get(B + "/metrics").text
 check("the metrics list the receivers by name, shown ones only, and no upload address or place",
-      'adsb_portal_ais_station_online{station="Pine Bluff river station"} 1' in mt and 'adsb_portal_ais_station_messages_total{station="Pine Bluff river station"} 2' in mt
+      'adsb_portal_ais_station_online{station="Pine Bluff river station"} 1' in mt and 'adsb_portal_ais_station_messages_total{station="Pine Bluff river station"} 3' in mt
       and "Hidden station" not in mt and "/ais/push/" not in mt and "adsb_portal_ais_stations_total 2" in mt and "adsb_portal_ais_vessels_24h 3" in mt, [l for l in mt.splitlines() if "ais" in l][:12])
 check("the metrics carry uptime and vessel counts per receiver", 'adsb_portal_ais_station_uptime_percent_24h{station="Pine Bluff river station"}' in mt and 'adsb_portal_ais_station_vessels_24h{station="Pine Bluff river station"} 2' in mt)
 

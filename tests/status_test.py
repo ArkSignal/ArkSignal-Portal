@@ -21,7 +21,7 @@ check("the public data does not show administrator detail", "Stack Updater" not 
 check("the footer links to Status", 'href="/status"' in pub.text)
 check("the address search and Planefence are listed", "Address Search (Photon)" in names and "Planefence" in names)
 srcs = [s for s in api["services"] if s["group"] == "sources"]
-check("there is a section of outside data sources with the main ones named, each saying if it is reachable", all(w in " | ".join(s["name"] for s in srcs) for w in ("OurAirports", "US Census Locator", "CMS Hospital List", "OpenStreetMap Map Tiles", "Aviation Weather", "Plane-Alert Database")) and any("Reachable" in s["summary"] for s in srcs))
+check("there is a section of outside data sources with the main ones named, each saying if it is reachable", all(w in " | ".join(s["name"] for s in srcs) for w in ("OurAirports", "UN/LOCODE Port List", "US Census Locator", "CMS Hospital List", "OpenStreetMap Map Tiles", "Aviation Weather", "Plane-Alert Database")) and any("Reachable" in s["summary"] for s in srcs))
 check("the public data shows no addresses or timings of the sources", all("answered in" not in s["summary"] and "https://" not in s["summary"] for s in srcs))
 check("rows are marked services or sources", {s["group"] for s in api["services"]} == {"services", "sources"})
 check("the admin page needs sign-in and an ordinary user cannot open it or its data", all(c in (302, 401, 403, 404) for c in (requests.get(B + "/admin/status", allow_redirects=False).status_code, plain.get(B + "/admin/status", allow_redirects=False).status_code, plain.get(B + "/admin/status/data.json", allow_redirects=False).status_code, requests.get(B + "/admin/status/data.json", allow_redirects=False).status_code)))

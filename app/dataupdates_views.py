@@ -20,7 +20,7 @@ def _ctx():
         b = du.blocking_job(j.key)
         st["blocked_by"] = (b.label if b.key != j.key else "") if b else ""   # a related source is running: this one waits
         jobs.append(st)
-    return {"busy": ", ".join(x.label for x in running), "jobs": jobs, "time": cfg("airports_update_time"), "trauma_url": cfg("trauma_source_url"), "tzname": cfg("timezone"), "active": "dataupdates"}
+    return {"busy": ", ".join(x.label for x in running), "jobs": jobs, "time": cfg("airports_update_time"), "trauma_url": cfg("trauma_source_url"), "ports_url": cfg("ports_source_url"), "tzname": cfg("timezone"), "active": "dataupdates"}
 
 
 def _respond(ok, msg):
@@ -69,6 +69,18 @@ def trauma_url():
     set_setting("trauma_source_url", u)
     audit("dataupdate.trauma_url", detail="set" if u else "cleared")
     return _respond(True, "Source address saved." if u else "Source address cleared.")
+
+
+@bp.route("/ports-url", methods=["POST"])
+@permission_required("manage_map_data")
+def ports_url():
+    from urllib.parse import urlparse
+    u = request.form.get("url", "").strip()
+    if not (u.startswith("https://") and urlparse(u).netloc and " " not in u and len(u) <= 500):
+        return _respond(False, "The address must be a full https:// address of a CSV file.")
+    set_setting("ports_source_url", u)
+    audit("dataupdate.ports_url", detail="set")
+    return _respond(True, "Source address saved.")
 
 
 @bp.route("/<key>/run", methods=["POST"])

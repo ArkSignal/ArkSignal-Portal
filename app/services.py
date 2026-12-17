@@ -379,7 +379,7 @@ def _nets_attention():
     return [("info", f"{n} net or Winlink gateway {'entries are' if n != 1 else 'entry is'} waiting for an editor.", "/admin/nets?status=pending", "Nets")] if n else []
 
 
-# ------------------------------------------------------------------ river traffic (AIS)
+# ------------------------------------------------------------------ vessel traffic (AIS)
 
 def _ais_layers():
     from . import ais
@@ -531,7 +531,7 @@ SERVICES = [
      "about": ("/aprs/", "APRS", "the amateur radio packet network read around Arkansas: digipeaters and gateways, weather stations (many in the Citizen Weather Observer Program) and, optionally, moving stations, on a list, a map and station pages."),
      "home_layers": _aprs_layers, "home_pill": _aprs_pill, "home_now": _aprs_now, "admin_tiles": _aprs_tiles, "admin_attention": _aprs_attention},
     {"key": "ais", "label": "Vessel Traffic", "enabled": _on("ais_enabled"), "permission": "manage_feeders", "status_key": "ais",
-     "about": ("/ais/", "Vessel Traffic", "the towboats, barges and boats on the Arkansas, White and Mississippi rivers and the lakes, heard by members' own AIS receivers, on a list, a map and a page for each vessel."),
+     "about": ("/ais/", "Vessel Traffic", "the ships, barges, towboats and boats anywhere in the world, heard by members' own AIS receivers, on a list, a map, a page for each vessel and a page for each receiver."),
      "feed": ("AIS", "/feed/ais"),
      "home_layers": _ais_layers, "home_pill": _ais_pill, "home_now": _ais_now, "admin_tiles": _ais_tiles, "admin_attention": _ais_attention, "admin_data": _ais_data},
     {"key": "drones", "label": "Drones", "enabled": _on("rid_enabled"), "permission": "manage_feeders", "status_key": "drones",

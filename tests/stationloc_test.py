@@ -19,7 +19,7 @@ AJAX = {"X-Requested-With": "XMLHttpRequest"}
 subprocess.run(["scp", "-q", "stationloc_tick.py", "nastemp:adsb-portal/stationloc_tick.py"], check=True, capture_output=True)
 subprocess.run(["ssh", "-q", "nastemp", f"{DK} cp ~/adsb-portal/stationloc_tick.py adsb-portal:/tmp/stationloc_tick.py"], check=True, capture_output=True)
 HOME = (25.50, -135.00)   # an empty piece of ocean: no real airport is near
-me = sess("plain1", "plainpassword1"); anon = requests.Session()
+me = sess("plain1", "plainpassword1"); anon = requests.Session(); adm = sess("marty", PW)
 for k in ("ais_enabled", "rid_enabled", "station_auto_location", "station_auto_name", "other_station_min_positions"):
     psql(f"DELETE FROM settings WHERE key = '{k}'")
 psql("DELETE FROM ais_stations"); psql("DELETE FROM rid_stations"); psql("DELETE FROM ais_vessels"); psql("DELETE FROM rid_drones")
@@ -29,6 +29,8 @@ print(tick("ports"))
 pg = anon.get(B + "/ports/")
 check("the Ports list is public and has the port, not the places that are not ports or have no position", pg.status_code == 200 and "Test Harbor" in pg.text and "Not a Port" not in pg.text and "No Coordinates" not in pg.text and "25.500, -135.000" in pg.text, pg.text[-600:])
 check("it can be searched and filtered by country", "Test Harbor" in anon.get(B + "/ports/?q=harb&country=ZZ").text and "Test Harbor" not in anon.get(B + "/ports/?q=zzzz").text)
+check("Data Updates has the Ports source with its address and schedule", all(w in adm.get(B + "/admin/data-updates/").text for w in ('id="du-ports"', 'id="du-purl"', "/admin/data-updates/ports/schedule")))
+check("the About page credits the port list", "UN/LOCODE" in anon.get(B + "/about").text)
 check("the Vessel Traffic menu links to it", 'href="/ports/"' in anon.get(B + "/ais/").text)
 
 # ---- AIS: the form, an unnamed station without a location

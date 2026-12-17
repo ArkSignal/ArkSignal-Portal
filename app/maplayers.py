@@ -157,7 +157,7 @@ def ensure_ais_layer(conn):
                  "VALUES ('ais', 'Marine Traffic', 'Radio', 'geojson', '/api/ais.geojson', "
                  "'label=event,headline;colorby=KIND:tow=#ffb454;cargo=#4fb3ff;tanker=#ff6b6b;passenger=#c58bff;pleasure=#3ee6a8;fishing=#8fe36e;service=#ffd24f;other=#9fb0c8;unknown=#7b8794', "
                  "'AIS: vessels heard by members'' own receivers', 0.6, 5, 19, '#4fb3ff', 440, FALSE, FALSE, 1, "
-                 "'Towboats, barges, ships and boats on the rivers and lakes, heard by members'' own AIS receivers. Colors show the kind (orange towboats and tugs, blue cargo, red tankers, purple passenger vessels, green pleasure craft). Click one for its speed, course, size and where it is going.') ON CONFLICT DO NOTHING")
+                 "'Ships, barges, towboats and boats, heard by members'' own AIS receivers. Colors show the kind (orange towboats and tugs, blue cargo, red tankers, purple passenger vessels, green pleasure craft). Click one for its speed, course, size and where it is going.') ON CONFLICT DO NOTHING")
     conn.execute("INSERT INTO settings (key, value) VALUES ('layer_ais_seeded', '1') ON CONFLICT DO NOTHING")
 
 

@@ -21,8 +21,9 @@
 {% endcall %}
 
 {% call sec('how', 'How to Send What You Hear', False) %}
-  <p style="margin-top:0">Run the <a href="/static/ais_bridge.py">ArkSignal AIS bridge</a> next to your receiver and give it the upload address from the station's card. It listens for the sentences your receiver sends over UDP and passes them on over https. The whole recipe, with AIS-catcher settings, is on <a href="/feed/ais">How to Feed AIS</a>.</p>
-  <pre class="code">python3 ais_bridge.py UPLOAD_ADDRESS</pre>
-  <p class="dim" style="margin-bottom:0">Without the bridge, any program that can post text works: <span class="mono">curl --data-binary @sentences.txt UPLOAD_ADDRESS</span> (one sentence per line, like <span class="mono">!AIVDM,1,1,,A,...</span>).</p>
+  <p style="margin-top:0">If you run <a href="https://github.com/jvde-github/AIS-catcher" target="_blank" rel="noopener">AIS-catcher</a>, add one option to its command line. Nothing else is needed:</p>
+  <pre class="code">AIS-catcher -H UPLOAD_ADDRESS interval 10 gzip on</pre>
+  <p>UPLOAD_ADDRESS is the private address on the station's card. With Docker, add the same text to the container's command. The whole recipe is on <a href="/feed/ais">How to Feed AIS</a>.</p>
+  <p class="dim" style="margin-bottom:0">Other software (rtl_ais and others) can send over UDP through the <a href="/static/ais_bridge.py">ArkSignal AIS bridge</a> (<span class="mono">python3 ais_bridge.py UPLOAD_ADDRESS</span>). Any program that can post text works too: <span class="mono">curl --data-binary @sentences.txt UPLOAD_ADDRESS</span> (one sentence per line, like <span class="mono">!AIVDM,1,1,,A,...</span>).</p>
 {% endcall %}
 {% endblock %}

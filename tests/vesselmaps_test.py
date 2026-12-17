@@ -16,7 +16,7 @@ vm = adm.get(B + "/ais/map").text
 check("the vessel map has an Aircraft layer, the shared icons and the quiet-vessel choice", 'id="av-air"' in vm and "/static/vesselicons.js" in vm and "Just now (quiet ones fade out)" in vm)
 check("the shared icon file is served and has every kind of vessel", all(k in requests.get(B + "/static/vesselicons.js").text for k in ("tow:", "cargo:", "tanker:", "passenger:", "pleasure:", "fishing:", "service:", "other:", "unknown:")))
 check("the time a quiet vessel stays is a setting (default 30 minutes)", '"ais_persist_minutes": "30"' in read("app", "settings.py") and '"ais_persist_minutes"' in read("app", "setting_specs.py"))
-check("no page still calls it River Traffic", all("River Traffic" not in adm.get(B + p).text for p in ("/ais/", "/ais/map", "/about")))
+check("no page still calls it River Traffic", all("River Traffic" not in adm.get(B + p).text and "<span>River</span>" not in adm.get(B + p).text for p in ("/ais/", "/ais/map", "/about")))
 src = read("app", "live.py")
 check("a feeder's own map drops the home area so it opens on the station", re.search(r'"zoom": cfg_js\["zoom"\] \+ 1, "area": None', src) is not None)
 rows = re.findall(r'href="/feeders/([^"/?#]+)"', requests.get(B + "/feeders/").text)

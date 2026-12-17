@@ -3,7 +3,7 @@
 {% block title %}AIS | How to Feed{% endblock %}
 {% block feed_body %}
 <h1>How to <span>Feed</span> AIS</h1>
-<div class="sub">Share the boats, barges and towboats your AIS receiver hears with {{ site_name }}. They appear on <a href="/ais/">Vessel Traffic</a>, on its <a href="/ais/map">map</a> and as a layer on the other maps. If you already run an AIS receiver (AIS-catcher or rtl_ais), it takes one small extra program.</div>
+<div class="sub">Share the ships, boats and barges your AIS receiver hears with {{ site_name }}. They appear on <a href="/ais/">Vessel Traffic</a>, on its <a href="/ais/map">map</a> and as a layer on the other maps. If you already run an AIS receiver (AIS-catcher or rtl_ais), it takes one small extra program.</div>
 
 {% call sec('the-short-version', 'The Short Version', True) %}
   <p style="margin:0 0 10px">If you run AIS-catcher, add one option to its command line. No bridge is needed:</p>
@@ -13,11 +13,11 @@
 {% endcall %}
 
 {% call sec('how-it-works', 'How It Works', True) %}
-  <p style="margin-top:0"><b>AIS</b> (Automatic Identification System) is a radio beacon on 161.975 and 162.025 MHz. Every commercial vessel, including every towboat on the river, must send it, and so do many pleasure boats. A message says who the vessel is (a nine-digit MMSI number and a name), where it is, how fast and which way, and, every few minutes, what it is, how big and where it is going.</p>
+  <p style="margin-top:0"><b>AIS</b> (Automatic Identification System) is a radio beacon on 161.975 and 162.025 MHz. Every commercial vessel, including every towboat, must send it, and so do many pleasure boats. A message says who the vessel is (a nine-digit MMSI number and a name), where it is, how fast and which way, and, every few minutes, what it is, how big and where it is going.</p>
   <p>Your receiver decodes those messages into text sentences that begin <span class="mono">!AIVDM</span>. The bridge collects them and sends them over https to an address on this site that only you know. The site decodes them, keeps each vessel's newest position and details and a short trail of where it has been, and shows them to everyone.</p>
   <table style="width:100%">
     <tr><th style="width:190px">What you hear</th><th>What it adds</th></tr>
-    <tr><td><b>Towboats, barges, cargo ships</b></td><td>The working river traffic. A good antenna near the Arkansas, White or Mississippi river will hear them for many miles.</td></tr>
+    <tr><td><b>Towboats, barges, cargo ships</b></td><td>The working traffic on rivers, lakes and coasts. A good antenna near the water will hear them for many miles.</td></tr>
     <tr><td><b>Pleasure craft</b></td><td>Many send a smaller Class B signal. The site shows them as pleasure craft; an administrator setting can hide that kind.</td></tr>
   </table>
   <p style="margin-bottom:0">{% if area == "-90,-180,90,180" %}Stations anywhere in the world are welcome: the site keeps vessels heard wherever they are.{% else %}The site keeps vessels heard in the area it covers (<span class="mono">{{ area }}</span>: south, west, north, east) and ignores the rest.{% endif %} A station that sends far too much, or data that cannot be true, is paused.</p>
@@ -45,7 +45,7 @@
 
 {% call sec('hardware-setup', 'Hardware Setup', True) %}
   <ol>
-    <li>Mount the antenna outdoors, vertical, as high as you can, with a view of the river or lake. Keep it away from metal and other antennas.</li>
+    <li>Mount the antenna outdoors, vertical, as high as you can, with a view of the water. Keep it away from metal and other antennas.</li>
     <li>Connect the receiver with the shortest coax you can, then plug it into the computer.</li>
     <li>Check the dongle is seen (on Linux, <span class="mono">rtl_test</span>).</li>
   </ol>

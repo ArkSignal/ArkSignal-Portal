@@ -1,5 +1,20 @@
 [
  {
+  "version": "1.9.32",
+  "released": "2026-12-17",
+  "title": "AIS on the Coverage Map; Vessel Traffic is worldwide",
+  "added": [
+   "Coverage Map: an AIS receiving stations layer, each station at its own location with an outline of how far it has heard vessels in every direction",
+   "Service Status lists the UN/LOCODE port list as an outside data source, and Admin > Data Updates has the Ports source address next to its schedule",
+   "About credits the port list"
+  ],
+  "changed": [
+   "The Vessel Traffic page and every description of it now say worldwide, not the Arkansas rivers",
+   "My AIS Stations explains the AIS-Catcher -H option first; the bridge is for other software",
+   "Admin > Settings: the farthest reach counted for a station's coverage outline"
+  ]
+ },
+ {
   "version": "1.9.31",
   "released": "2026-12-16",
   "title": "Ports list; location and automatic names for AIS and drone stations",

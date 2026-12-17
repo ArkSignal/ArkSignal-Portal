@@ -140,6 +140,29 @@
         n++;
       });
       return n + " mesh node" + (n === 1 ? "" : "s") + " with a position" + (gw ? ", " + gw + " gateway" + (gw === 1 ? "" : "s") + " measured; the longest reach is " + ArkUnits.text.dist(far) : "");
+    }},
+    {id: "ais", label: "AIS receiving stations", note: "Receivers that hear boats and ships, each with an outline of how far it has heard a vessel in every direction. Owners choose how precisely a station is shown. Click one for its page.", on: false, enabled: {{ 'true' if ais_on else 'false' }}, load: async function (g) { var A = this.area || {test: function () { return true; }};
+      var d = await (await fetch("/api/ais/stations.json")).json(), n = 0, far = 0, farId = "";
+      (d.stations || []).forEach(function (s) {
+        if (!A.test(s.lat, s.lon)) return;
+        var col = "hsl(" + hueOf(String(s.id)) + ",70%," + (s.online ? 60 : 45) + "%)";
+        if (s.sectors) {
+          var sec = s.sectors.slice(), k = sec.length, pts = [];
+          for (var i = 0; i < k; i++) if (!sec[i]) { var a1 = sec[(i + k - 1) % k], b1 = sec[(i + 1) % k]; sec[i] = a1 && b1 ? (a1 + b1) / 2 : 0; }
+          for (var j = 0; j < k; j++) {
+            var r = sec[j] * 1000, br = (j * 360 / k + 360 / k / 2) * Math.PI / 180, lat = s.lat * Math.PI / 180, lon = s.lon * Math.PI / 180, dd = r / 6371008.8;
+            var la = Math.asin(Math.sin(lat) * Math.cos(dd) + Math.cos(lat) * Math.sin(dd) * Math.cos(br));
+            var lo = lon + Math.atan2(Math.sin(br) * Math.sin(dd) * Math.cos(lat), Math.cos(dd) - Math.sin(lat) * Math.sin(la));
+            pts.push([la * 180 / Math.PI, lo * 180 / Math.PI]);
+          }
+          L.polygon(pts, {color: col, weight: 1.5, opacity: .85, fillColor: col, fillOpacity: .1, interactive: false}).addTo(g);
+        }
+        var m = s.radius_m ? L.circle([s.lat, s.lon], {radius: s.radius_m, color: col, weight: 2, fillOpacity: s.online ? .25 : .08}) : L.circleMarker([s.lat, s.lon], {radius: 7, color: col, fillOpacity: s.online ? .75 : .2});
+        if (!s.radius_m) Colocate.track(map, "ais", m, s.lat, s.lon);
+        m.bindPopup("<b>" + esc(s.name) + "</b>" + (s.reach_km ? "<br>Farthest vessel heard: " + ArkUnits.text.dist(s.reach_km) : "<br>No outline yet") + (s.online ? "" : "<br>Not reporting right now") + "<br><a href=\"" + esc(s.href) + "\">AIS feeder</a>").addTo(g);
+        n++; if ((s.reach_km || 0) > far) { far = s.reach_km; farId = s.name; }
+      });
+      return n + " AIS receiving station" + (n === 1 ? "" : "s") + (far ? "; the longest reach is " + ArkUnits.text.dist(far) + " (" + esc(farId) + ")" : "");
     }}
   ];
   var box = document.getElementById("layers"), state = {};

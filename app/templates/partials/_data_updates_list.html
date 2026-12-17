@@ -20,6 +20,15 @@
       {% if j.error %}<tr><th>Last error</th><td style="color:var(--err)">{{ j.error }}</td></tr>{% endif %}
       <tr><th>Next automatic run</th><td>{{ j.next }}</td></tr>
     </table>
+    {% if j.key == 'ports' %}
+    <form method="post" action="/admin/data-updates/ports-url" data-async data-async-target="#du-list" style="margin-top:10px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="du-purl">Source address (a CSV file)</label>
+      <input type="text" id="du-purl" name="url" value="{{ ports_url }}" maxlength="500" required>
+      <div class="help">The UN/LOCODE code list, a CSV with the columns Country, Location, Name, NameWoDiacritics, Subdivision, Function and Coordinates. Places whose function code starts with 1 are the ports. The same address is in Settings &gt; Places and Search.</div>
+      <button class="btn small" type="submit">Save Address</button>
+    </form>
+    {% endif %}
     {% if j.key == 'trauma' %}
     <form method="post" action="/admin/data-updates/trauma-url" data-async data-async-target="#du-list" style="margin-top:10px">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

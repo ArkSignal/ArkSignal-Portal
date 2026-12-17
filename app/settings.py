@@ -361,6 +361,7 @@ DEFAULTS = {
     "ais_trail_seconds": "60",
     "ais_keep_hours": "72",
     "ais_vessel_days": "60",
+    "ais_reach_max_km": "400",
     "ais_stats_days": "30",
     "ais_feeder_online_minutes": "15",
     "ais_list_hours": "24",

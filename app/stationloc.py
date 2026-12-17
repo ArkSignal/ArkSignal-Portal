@@ -50,6 +50,8 @@ def save(kind, rid, typed_name, loc, old=None):
     if lat is None and old is not None and old["loc_source"] == "estimated":
         lat, lon, src = old["lat"], old["lon"], "estimated"
     d.execute(f"UPDATE {k['table']} SET name=%s, name_auto=%s, lat=%s, lon=%s, privacy=%s, loc_source=%s WHERE id=%s", (name, auto, lat, lon, loc["privacy"], src, rid))
+    if kind == "ais" and (old is None or (old["lat"], old["lon"]) != (lat, lon)):
+        d.execute("UPDATE ais_stations SET reach_sectors=NULL, reach_km=NULL WHERE id=%s", (rid,))   # an outline measured from another place no longer fits
     d.commit()
     name_station(kind, rid)
 
@@ -103,6 +105,8 @@ def estimate(kind):
         if pos is None or (r["lat"] is not None and _km(r["lat"], r["lon"], pos[0], pos[1]) < MOVE_KM):
             continue
         n += d.execute(f"UPDATE {k['table']} SET lat=%s, lon=%s, loc_source='estimated' WHERE id=%s AND (lat IS NULL OR loc_source = 'estimated')", (pos[0], pos[1], r["id"])).rowcount
+        if kind == "ais":
+            d.execute("UPDATE ais_stations SET reach_sectors=NULL, reach_km=NULL WHERE id=%s", (r["id"],))
     d.commit()
     return n
 

@@ -561,6 +561,7 @@ def _sources():
     from .hospitals import CATALOG
     s = [
         ("src_boundaries", "Natural Earth Boundaries (GitHub)", "countries, states and provinces for the list filters", cfg("boundaries_source_url"), "boundaries"),
+        ("src_ports", "UN/LOCODE Port List (GitHub)", "sea, river and lake ports for the Ports list and for naming vessel stations", cfg("ports_source_url"), "ports"),
         ("src_airports", "OurAirports", "airports, runways and radio frequencies", cfg("airports_source_url"), "airports"),
         ("src_places", "US Census Gazetteer", "cities, ZIP areas and counties for place search", cfg("places_base_url"), "places"),
         ("src_census", "US Census Locator", "where an address is (hospitals, address lookup)", cfg("census_oneline_url") + "?address=1600+Pennsylvania+Ave+NW+Washington+DC&benchmark=Public_AR_Current&format=json", ""),
