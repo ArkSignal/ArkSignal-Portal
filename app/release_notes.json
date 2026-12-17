@@ -1,5 +1,17 @@
 [
  {
+  "version": "1.9.34",
+  "released": "2026-12-17",
+  "title": "Vessel Replay icons, and fewer stored points for vessels that are not underway",
+  "added": [
+   "A vessel that is not underway (moored, at anchor or barely moving and still where it was) is stored once every half hour instead of every trail interval, and positions already stored for such vessels are thinned the same way; the speed, distance and spacing are in Admin > Settings"
+  ],
+  "changed": [
+   "Vessel Replay draws the same vessel icons as the live map, turned the way each vessel is headed, instead of dots"
+  ],
+  "fixed": []
+ },
+ {
   "version": "1.9.33",
   "released": "2026-12-17",
   "title": "Feeder pages match, and Vessel Traffic gets history, replay, photos and downloads",

@@ -183,11 +183,35 @@ def _store(d, station_id, msgs, now, seen=None):
         d.execute(f"UPDATE ais_vessels SET {sets}, last_seen=now(), station_id=%s, msgs=msgs+%s WHERE mmsi=%s", [v[c] for c in cols] + [station_id, n, mmsi])
         if "lat" in v and "lon" in v:
             d.execute("UPDATE ais_vessels SET pos_at=%s WHERE mmsi=%s", (now, mmsi))
-            if now - _trail.get(mmsi, 0) >= cfg_int("ais_trail_seconds"):
+            if now - _trail.get(mmsi, 0) >= _trail_gap(mmsi, v, now):
                 d.execute("INSERT INTO ais_positions (mmsi, lat, lon, speed, course) VALUES (%s,%s,%s,%s,%s)", (mmsi, v["lat"], v["lon"], v.get("speed"), v.get("course")))
                 _trail[mmsi] = now
+                _still[mmsi] = (v["lat"], v["lon"])
         stored += 1
     return stored
+
+
+_still = {}   # mmsi -> (lat, lon) of the last stored trail point
+
+
+def _trail_gap(mmsi, v, now):
+    """Seconds to wait before the next trail point: the usual spacing, or the long one for a vessel that is not underway (moored or at anchor, or barely moving, and still where its last stored point is),
+    so a boat tied up all month does not fill the table with the same place."""
+    gap = cfg_int("ais_trail_seconds")
+    last = _still.get(mmsi)
+    sp = v.get("speed")
+    if last is None or sp is None:
+        return gap
+    try:
+        if sp >= float(cfg("ais_still_knots")) or sp >= 102:
+            return gap
+        dy = (v["lat"] - last[0]) * 111320.0
+        dx = (v["lon"] - last[1]) * 111320.0 * max(0.2, __import__("math").cos(__import__("math").radians(v["lat"])))
+        if (dx * dx + dy * dy) ** 0.5 <= cfg_int("ais_still_meters"):
+            return max(gap, cfg_int("ais_still_seconds"))
+    except (TypeError, ValueError):
+        pass
+    return gap
 
 
 def _sector_km(la, lo, plat, plon):
@@ -224,6 +248,9 @@ def _clean(d, now):
         return
     _state["cleaned"] = now
     d.execute("DELETE FROM ais_positions WHERE ts < now() - make_interval(hours => %s)", (cfg_int("ais_keep_hours"),))
+    d.execute("DELETE FROM ais_positions WHERE id IN (SELECT id FROM (SELECT id, row_number() OVER (PARTITION BY mmsi, floor(extract(epoch FROM ts) / %s), round(lat::numeric, 3), round(lon::numeric, 3) ORDER BY ts) AS rn "
+              "FROM ais_positions WHERE ts BETWEEN now() - interval '3 hours' AND now() - interval '1 hour' AND speed IS NOT NULL AND speed < %s) x WHERE rn > 1)",   # trim what an earlier, busier setting stored for vessels that were not underway
+              (cfg_int("ais_still_seconds"), float(cfg("ais_still_knots"))))
     d.execute("DELETE FROM ais_vessels WHERE last_seen < now() - make_interval(days => %s)", (cfg_int("ais_vessel_days"),))
     d.execute("DELETE FROM ais_station_hours WHERE hour < now() - make_interval(days => %s)", (cfg_int("ais_stats_days"),))
     d.commit()

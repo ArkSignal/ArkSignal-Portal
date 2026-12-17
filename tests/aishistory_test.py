@@ -59,4 +59,21 @@ check("the flight page has the Messages Heard panel", "Messages Heard" in anon.g
 psql("DELETE FROM ais_positions WHERE mmsi = %d" % M); psql("DELETE FROM ais_vessels WHERE mmsi = %d" % M); psql("DELETE FROM ais_photos WHERE imo = 9777001")
 for k in ("ais_enabled", "export_enabled", "ais_photos_enabled"):
     psql(f"DELETE FROM settings WHERE key = '{k}'")
+# a vessel that is not underway is stored far less often
+src = open("../app/ais.py", encoding="utf-8").read()
+check("a vessel not underway has a long trail gap and its old points are thinned", "_trail_gap" in src and "ais_still_seconds" in src and "rn > 1" in src)
+check("the not-underway settings are in Admin > Settings", all(k in open("../app/setting_specs.py", encoding="utf-8").read() for k in ("ais_still_knots", "ais_still_meters", "ais_still_seconds")))
+psql("DELETE FROM ais_positions WHERE mmsi=999000222")
+psql("INSERT INTO ais_vessels (mmsi, name, ship_type, lat, lon) VALUES (999000222,'MOORED',70,34.7,-92.3) ON CONFLICT DO NOTHING")
+psql("INSERT INTO ais_positions (mmsi, ts, lat, lon, speed, course) SELECT 999000222, now() - interval '2 hours' + (g || ' minutes')::interval, 34.7, -92.3, 0.0, 10 FROM generate_series(0, 40) g")
+before = psql("SELECT count(*) FROM ais_positions WHERE mmsi=999000222")
+check("41 once-a-minute points of a moored vessel exist to be thinned", before == "41", before)
+src_sql = open("../app/ais.py", encoding="utf-8").read().split('d.execute("DELETE FROM ais_positions WHERE id IN (')[1].split('",   #')[0]
+sql = ("DELETE FROM ais_positions WHERE id IN (" + src_sql.replace('" "', "").replace('"\n              "', "")).replace("%s", "1800", 1).replace("%s", "0.5", 1)
+sql = re.sub(r'"\s*"', "", sql)
+sql = sql.replace("now() - interval '3 hours' AND now() - interval '1 hour'", "now() - interval '3 hours' AND now() - interval '1 hour'")
+psql(sql)
+after = psql("SELECT count(*) FROM ais_positions WHERE mmsi=999000222")
+check("thinning keeps about one point per half hour for a moored vessel (and its first point)", after.isdigit() and 2 <= int(after) <= 6, after)
+psql("DELETE FROM ais_positions WHERE mmsi=999000222"); psql("DELETE FROM ais_vessels WHERE mmsi=999000222")
 print("ALL PASS" if ok_all else "SOME FAILED")

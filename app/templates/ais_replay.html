@@ -21,6 +21,7 @@
   </div></div>
 <div class="dim" style="font-size:.78rem;margin-top:6px">A vessel is shown with the last position it sent and is dropped after {{ 15 }} minutes of silence. Click a vessel for its page.</div>
 <script nonce="{{ csp_nonce() }}" src="{{ leaflet_base }}/leaflet.js" crossorigin="anonymous"></script><script nonce="{{ csp_nonce() }}" src="/static/worldwrap.js?v={{ app_version }}"></script>
+<script nonce="{{ csp_nonce() }}" src="/static/vesselicons.js"></script>
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var $ = function (i) { return document.getElementById(i); };
@@ -41,9 +42,10 @@
       if (old) { if (m) { map.removeLayer(m); delete marks[k]; } return; }
       shown++;
       var c = D.colors[D.vessels[k][1]] || "#9fb0c8";
-      if (!m) { m = marks[k] = L.circleMarker([s.lat, s.lon], {radius: 6, color: "#fff", weight: 1.5, fillColor: c, fillOpacity: .95}).addTo(map).bindTooltip(D.vessels[k][0] || ("MMSI " + k));
-        m.on("click", function () { location.href = "/ais/" + k; }); }
-      else m.setLatLng([s.lat, s.lon]);
+      var v = {category: D.vessels[k][1], course: s.course, speed: s.course == null ? 0 : 1}, hd = VesselIcons.heading(v);   // the same icons as the live map, turned the way the vessel is headed
+      if (!m) { m = marks[k] = L.marker([s.lat, s.lon], {icon: VesselIcons.divIcon(v, c, 100, true, false), keyboard: false}).addTo(map).bindTooltip(D.vessels[k][0] || ("MMSI " + k));
+        m._hd = hd; m.on("click", function () { location.href = "/ais/" + k; }); }
+      else { m.setLatLng([s.lat, s.lon]); if (hd !== m._hd) { m._hd = hd; m.setIcon(VesselIcons.divIcon(v, c, 100, true, false)); } }
     });
     $("rp-clock").textContent = new Date(T * 1000).toLocaleString();
     $("rp-count").textContent = shown + " vessels";
@@ -52,7 +54,7 @@
   function advance(to) {   // move the state to time `to` (seconds from the start); going back starts over
     if (to < t) { state = {}; ptr = 0; }
     t = to;
-    while (ptr < D.pts.length && D.pts[ptr][1] <= t) { var p = D.pts[ptr++]; state[p[0]] = {t: D.start + p[1], lat: p[2], lon: p[3]}; }
+    while (ptr < D.pts.length && D.pts[ptr][1] <= t) { var p = D.pts[ptr++]; state[p[0]] = {t: D.start + p[1], lat: p[2], lon: p[3], course: p[4]}; }
     draw();
   }
   function tick(ts) {
